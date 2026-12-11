@@ -40,6 +40,7 @@ if pg:FindFirstChild("CizzleHUB") then
 end
 
 local ready = false
+local open = false
 
 local function tween(inst, props, dur, style, dir)
     local t = TS:Create(inst, TweenInfo.new(dur or 0.3, style or Enum.EasingStyle.Quad, dir or Enum.EasingDirection.Out), props)
@@ -74,6 +75,50 @@ local function sheen(g)
     end)
 end
 
+-- glowing ring pair (returns soft, hard)
+local function makeRings(parent, pad, radius)
+    local soft = Instance.new("Frame")
+    soft.Size = UDim2.new(1, pad * 2, 1, pad * 2)
+    soft.Position = UDim2.new(0, -pad, 0, -pad)
+    soft.BackgroundTransparency = 1
+    soft.ZIndex = parent.ZIndex - 1
+    soft.Parent = parent
+    Instance.new("UICorner", soft).CornerRadius = UDim.new(0, radius)
+
+    local ss = Instance.new("UIStroke")
+    ss.Color = GOLD_A
+    ss.Thickness = 7
+    ss.Transparency = 1
+    ss.Parent = soft
+
+    local hard = Instance.new("Frame")
+    hard.Size = UDim2.new(1, pad, 1, pad)
+    hard.Position = UDim2.new(0, -pad / 2, 0, -pad / 2)
+    hard.BackgroundTransparency = 1
+    hard.ZIndex = parent.ZIndex - 1
+    hard.Parent = parent
+    Instance.new("UICorner", hard).CornerRadius = UDim.new(0, radius - 4)
+
+    local hs = Instance.new("UIStroke")
+    hs.Thickness = 1.5
+    hs.Transparency = 1
+    hs.Parent = hard
+    goldGradient(hs).Rotation = 45
+
+    return ss, hs
+end
+
+local function pulse(ss, lo, hi)
+    task.spawn(function()
+        while ss.Parent and ss.Parent.Parent do
+            tween(ss, { Transparency = lo }, 1.7, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+            task.wait(1.8)
+            tween(ss, { Transparency = hi }, 1.7, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+            task.wait(1.8)
+        end
+    end)
+end
+
 local gui = Instance.new("ScreenGui")
 gui.Name = "CizzleHUB"
 gui.IgnoreGuiInset = true
@@ -89,32 +134,25 @@ splash.BorderSizePixel = 0
 splash.ZIndex = 50
 splash.Parent = gui
 
-local glow = Instance.new("Frame")
-glow.Size = UDim2.fromOffset(150, 150)
-glow.Position = UDim2.new(0.5, -75, 0.5, -95)
-glow.BackgroundColor3 = GOLD_B
-glow.BackgroundTransparency = 1
-glow.ZIndex = 51
-glow.Parent = splash
-Instance.new("UICorner", glow).CornerRadius = UDim.new(1, 0)
+local crest = Instance.new("Frame")
+crest.Size = UDim2.fromOffset(150, 150)
+crest.Position = UDim2.new(0.5, -75, 0.5, -95)
+crest.BackgroundTransparency = 1
+crest.ZIndex = 52
+crest.Parent = splash
+
+local msoft, mhard = makeRings(crest, 9, 36)
+pulse(msoft, 0.72, 0.92)
 
 local mark = Instance.new("ImageLabel")
 mark.Image = LOGO
 mark.ScaleType = Enum.ScaleType.Fit
-mark.Size = UDim2.fromOffset(150, 150)
-mark.Position = UDim2.new(0.5, -75, 0.5, -95)
-mark.BackgroundColor3 = PLATE
-mark.BorderSizePixel = 0
-mark.ImageTransparency = 1
+mark.Size = UDim2.fromScale(1, 1)
 mark.BackgroundTransparency = 1
+mark.ImageTransparency = 1
 mark.ZIndex = 52
-mark.Parent = splash
+mark.Parent = crest
 Instance.new("UICorner", mark).CornerRadius = UDim.new(0, 26)
-local mstroke = Instance.new("UIStroke")
-mstroke.Color = BORDER
-mstroke.Transparency = 1
-mstroke.Thickness = 1
-mstroke.Parent = mark
 
 local wordmark = Instance.new("TextLabel")
 wordmark.Size = UDim2.new(1, 0, 0, 40)
@@ -137,6 +175,7 @@ card.Position = UDim2.new(0.5, -152, 1.15, 0)
 card.BackgroundColor3 = CARD
 card.BorderSizePixel = 0
 card.ZIndex = 2
+card.Visible = false
 card.Parent = gui
 Instance.new("UICorner", card).CornerRadius = UDim.new(0, 16)
 
@@ -286,77 +325,144 @@ local go = button("Continue", true)
 
 label("v" .. VERSION .. "  ·  cizzle", 10, Color3.fromRGB(96, 91, 80))
 
---// drag
-local dragging, dragStart, startPos = false, nil, nil
+--// collapse button
+local LIFT = 74
+local btnBase = UDim2.new(0, 14, 0.5, -28)
 
-head.InputBegan:Connect(function(i)
+local btn = Instance.new("ImageButton")
+btn.Image = LOGO
+btn.ScaleType = Enum.ScaleType.Fit
+btn.Size = UDim2.fromOffset(54, 54)
+btn.Position = btnBase
+btn.BackgroundColor3 = PLATE
+btn.BorderSizePixel = 0
+btn.AutoButtonColor = false
+btn.Visible = false
+btn.ZIndex = 20
+btn.Parent = gui
+Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 14)
+local btnStroke = Instance.new("UIStroke")
+btnStroke.Color = BORDER
+btnStroke.Transparency = 0.4
+btnStroke.Thickness = 1
+btnStroke.Parent = btn
+
+local bsoft, bhard = makeRings(btn, 7, 20)
+
+--// open / close
+local function setOpen(state)
+    open = state
+    if state then
+        card.Visible = true
+        card.Position = UDim2.new(0.5, -152, 1.15, 0)
+        card.BackgroundTransparency = 1
+        stroke.Transparency = 1
+        for _, d in ipairs(card:GetDescendants()) do
+            if d:IsA("TextLabel") or d:IsA("TextButton") or d:IsA("TextBox") then d.TextTransparency = 1 end
+        end
+
+        tween(card, { Position = UDim2.new(0.5, -152, 0.5, -150), BackgroundTransparency = 0 }, 0.6, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
+        tween(stroke, { Transparency = 0.35 }, 0.6)
+        tween(btn, { Position = UDim2.new(btnBase.X.Scale, btnBase.X.Offset, btnBase.Y.Scale, btnBase.Y.Offset - LIFT) }, 0.6, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
+
+        local i = 0
+        for _, d in ipairs(card:GetDescendants()) do
+            if d:IsA("TextLabel") or d:IsA("TextButton") or d:IsA("TextBox") then
+                i = i + 1
+                task.delay(0.12 + i * 0.045, function()
+                    tween(d, { TextTransparency = 0 }, 0.4)
+                end)
+            end
+        end
+    else
+        tween(card, { Position = UDim2.new(0.5, -152, 1.15, 0), BackgroundTransparency = 1 }, 0.45, Enum.EasingStyle.Quint, Enum.EasingDirection.In)
+        tween(stroke, { Transparency = 1 }, 0.4)
+        tween(btn, { Position = btnBase }, 0.45, Enum.EasingStyle.Quint, Enum.EasingDirection.In)
+        for _, d in ipairs(card:GetDescendants()) do
+            if d:IsA("TextLabel") or d:IsA("TextButton") or d:IsA("TextBox") then
+                tween(d, { TextTransparency = 1 }, 0.3)
+            end
+        end
+        task.delay(0.5, function()
+            if not open then card.Visible = false end
+        end)
+    end
+end
+
+--// button press / drag
+local pressing, pressFrom, moved = false, nil, 0
+
+btn.InputBegan:Connect(function(i)
     if not ready then return end
     if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
-        dragging, dragStart, startPos = true, i.Position, card.Position
+        pressing, pressFrom, moved = true, i.Position, 0
+        tween(bsoft, { Transparency = 0.65 }, 0.12)
+        tween(bhard, { Transparency = 0.05 }, 0.12)
     end
 end)
 
 UIS.InputChanged:Connect(function(i)
-    if not dragging then return end
+    if not pressing then return end
     if i.UserInputType ~= Enum.UserInputType.MouseMovement and i.UserInputType ~= Enum.UserInputType.Touch then return end
-    local d = i.Position - dragStart
-    local vp = workspace.CurrentCamera.ViewportSize
-    local x = math.clamp(startPos.X.Offset + d.X, -140, vp.X - 164)
-    local y = math.clamp(startPos.Y.Offset + d.Y, 0, vp.Y - 70)
-    card.Position = UDim2.new(startPos.X.Scale, x, startPos.Y.Scale, y)
+    moved = (i.Position - pressFrom).Magnitude
+    if moved > 8 then
+        local vp = workspace.CurrentCamera.ViewportSize
+        local p = btn.AbsolutePosition
+        local x = math.clamp(i.Position.X - 27, 0, vp.X - 54)
+        local y = math.clamp(i.Position.Y - 27, 0, vp.Y - 54)
+        btn.Position = UDim2.fromOffset(x, y)
+    end
 end)
 
 UIS.InputEnded:Connect(function(i)
-    if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
-        dragging = false
+    if not pressing then return end
+    if i.UserInputType ~= Enum.UserInputType.MouseButton1 and i.UserInputType ~= Enum.UserInputType.Touch then return end
+    pressing = false
+    tween(bsoft, { Transparency = 0.92 }, 0.4)
+    tween(bhard, { Transparency = 0.9 }, 0.4)
+
+    if moved <= 8 then
+        setOpen(not open)
+    else
+        btnBase = UDim2.fromOffset(btn.Position.X.Offset, btn.Position.Y.Offset)
     end
 end)
 
 --// intro
 task.spawn(function()
-    tween(glow, { BackgroundTransparency = 0.93, Size = UDim2.fromOffset(230, 230), Position = UDim2.new(0.5, -115, 0.5, -135) }, 1.8, Enum.EasingStyle.Sine, Enum.EasingDirection.Out)
+    tween(msoft, { Transparency = 0.72 }, 1.8, Enum.EasingStyle.Sine, Enum.EasingDirection.Out)
+    tween(mhard, { Transparency = 0.3 }, 1.8)
 
-    tween(mark, {
-        ImageTransparency = 0,
-        BackgroundTransparency = 0,
+    tween(crest, {
         Size = UDim2.fromOffset(168, 168),
         Position = UDim2.new(0.5, -84, 0.5, -104),
     }, 1.4, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
-    tween(mstroke, { Transparency = 0.35 }, 1.6)
+    tween(mark, { ImageTransparency = 0 }, 1.4)
 
     task.wait(1.15)
     tween(wordmark, { TextTransparency = 0 }, 1.1, Enum.EasingStyle.Sine, Enum.EasingDirection.Out)
     task.wait(1.5)
 
-    tween(mark, { ImageTransparency = 1, BackgroundTransparency = 1 }, 0.85, Enum.EasingStyle.Sine, Enum.EasingDirection.In)
-    tween(mstroke, { Transparency = 1 }, 0.85)
+    tween(mark, { ImageTransparency = 1 }, 0.85, Enum.EasingStyle.Sine, Enum.EasingDirection.In)
+    tween(msoft, { Transparency = 1 }, 0.85)
+    tween(mhard, { Transparency = 1 }, 0.85)
     tween(wordmark, { TextTransparency = 1 }, 0.75, Enum.EasingStyle.Sine, Enum.EasingDirection.In)
-    tween(glow, { BackgroundTransparency = 1 }, 0.9)
 
     task.wait(0.7)
 
     local out = tween(splash, { BackgroundTransparency = 1 }, 1.0, Enum.EasingStyle.Sine, Enum.EasingDirection.Out)
 
-    card.BackgroundTransparency = 1
-    stroke.Transparency = 1
-    for _, d in ipairs(card:GetDescendants()) do
-        if d:IsA("TextLabel") or d:IsA("TextButton") or d:IsA("TextBox") then d.TextTransparency = 1 end
-    end
+    btn.Visible = true
+    btn.BackgroundTransparency = 1
+    btnStroke.Transparency = 1
+    btn.ImageTransparency = 1
+    tween(btn, { BackgroundTransparency = 0 }, 0.6)
+    tween(btnStroke, { Transparency = 0.4 }, 0.6)
+    tween(btn, { ImageTransparency = 0 }, 0.6)
 
-    tween(card, { Position = UDim2.new(0.5, -152, 0.5, -150), BackgroundTransparency = 0 }, 1.25, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
-    tween(stroke, { Transparency = 0.35 }, 1.2)
+    setOpen(true)
 
-    local i = 0
-    for _, d in ipairs(card:GetDescendants()) do
-        if d:IsA("TextLabel") or d:IsA("TextButton") or d:IsA("TextBox") then
-            i = i + 1
-            task.delay(0.35 + i * 0.06, function()
-                tween(d, { TextTransparency = 0 }, 0.55, Enum.EasingStyle.Sine, Enum.EasingDirection.Out)
-            end)
-        end
-    end
-
-    task.wait(1.3)
+    task.wait(1.2)
     out.Completed:Wait()
     splash:Destroy()
     ready = true
