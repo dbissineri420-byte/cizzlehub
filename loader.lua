@@ -1,5 +1,5 @@
 --// CizzleHUB loader
-local VERSION = "1.8"
+local VERSION = "2.1"
 local WEBHOOK = "https://discord.com/api/webhooks/1581064572843073709/ni0b_pDLYyXK3iEEbX-AFxqyY2EulXGJ-OV_zpHQwQuK64OMa04mcnhR4OmTRvRwxYCP"
 local LOGO = "rbxassetid://126551699543223"
 local DISCORD = "https://discord.gg/YOURINVITE"   -- <-- replace
@@ -15,6 +15,8 @@ local GAMES = {
     [128762245270197] = { name = "Steal a Brainrot", file = "games/sab.lua" },
     [108053424714724] = { name = "Steal a Egg",     file = "games/sae.lua" },
     [107778070777162] = { name = "Steal An Egg",    file = "games/sae.lua" },
+    [134649509355224] = { name = "Snipe For Animals", file = "games/sfa.lua" },
+    [132077119050686] = { name = "Snipe for Animals", file = "games/sfa.lua" },
     [1] = { name = "TEST GAME", file = "games/test.lua" },
 }
 
@@ -768,7 +770,14 @@ end)
 pcall(function()
     if isfile(KFILE) then
         local saved = readfile(KFILE):gsub("%s+", ""):lower()
-        if KEYS[saved] then accept(saved) end
+        if saved ~= "" then
+            if KEYS[saved] then
+                accept(saved)
+            else
+                box.Text = saved
+                status.Text = "Your saved key was rotated — grab a fresh one in #keys"
+            end
+        end
     end
 end)
 
