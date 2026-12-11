@@ -1,4 +1,4 @@
---// CizzleHUB · Snipe For Animals — UI shell v3.3
+--// CizzleHUB · Snipe For Animals — UI shell v3.4
 local hub = ...
 local plr = game:GetService("Players").LocalPlayer
 local pg = plr:WaitForChild("PlayerGui")
@@ -6,7 +6,7 @@ local UIS = game:GetService("UserInputService")
 local TS = game:GetService("TweenService")
 
 local LOGO    = "rbxassetid://126551699543223"
-local VERSION = hub and hub.version or "3.3"
+local VERSION = hub and hub.version or "3.4"
 local DISCORD = (hub and hub.discord) or "https://discord.gg/Qwq7BKEmyZ"
 local TFILE   = "cizzle_sfa_theme.txt"
 
@@ -29,7 +29,6 @@ local function tween(inst, props, dur, style, dir)
     return t
 end
 
---// theme registry
 local reg = { card = {}, plate = {}, plate2 = {}, border = {}, accentStroke = {}, accentText = {}, accentBg = {}, text = {}, muted = {}, ink = {}, grads = {} }
 local repainters = {}
 
@@ -89,7 +88,6 @@ gui.ResetOnSpawn = false
 gui.DisplayOrder = 9998
 gui.Parent = pg
 
---// glow
 local glow = Instance.new("Frame")
 glow.Size = UDim2.new(1, 10, 1, 10)
 glow.Position = UDim2.new(0, -5, 0, -5)
@@ -103,7 +101,6 @@ gs.Transparency = 0.86
 gs.Parent = glow
 add("accentStroke", gs)
 
---// card
 local card = Instance.new("Frame")
 card.Size = UDim2.fromOffset(254, 300)
 card.Position = UDim2.new(0, 12, 0.5, -150)
@@ -133,7 +130,6 @@ task.spawn(function()
     end
 end)
 
---// header
 local head = Instance.new("Frame")
 head.Size = UDim2.new(1, 0, 0, 44)
 head.BackgroundTransparency = 1
@@ -229,7 +225,6 @@ hrule.ZIndex = 3
 hrule.Parent = card
 add("plate", hrule)
 
---// sidebar
 local side = Instance.new("Frame")
 side.Size = UDim2.fromOffset(54, 210)
 side.Position = UDim2.new(0, 11, 0, 52)
@@ -246,7 +241,6 @@ vrule.BackgroundColor3 = TH.border
 vrule.Parent = card
 add("plate", vrule)
 
---// content
 local content = Instance.new("ScrollingFrame")
 content.Size = UDim2.fromOffset(164, 210)
 content.Position = UDim2.new(0, 78, 0, 52)
@@ -261,7 +255,6 @@ content.ElasticBehavior = Enum.ElasticBehavior.WhenScrollable
 content.Parent = card
 add("accentBg", content)
 
---// bubble
 local bubble = Instance.new("ImageButton")
 bubble.Image = LOGO
 bubble.ScaleType = Enum.ScaleType.Fit
@@ -306,11 +299,10 @@ foot.TextColor3 = Color3.fromRGB(98, 92, 80)
 foot.Text = "v" .. VERSION .. " · " .. tostring(game.PlaceId)
 foot.Parent = card
 
---// pages
 local pages = {}
 local tabs = {}
 
-local function page(name, icon)
+local function page(name, code)
     local p = Instance.new("Frame")
     p.Size = UDim2.new(1, 0, 0, 0)
     p.AutomaticSize = Enum.AutomaticSize.Y
@@ -328,19 +320,28 @@ local function page(name, icon)
     h.LayoutOrder = 0
     h.Parent = p
 
+    local hb = Instance.new("Frame")
+    hb.Size = UDim2.fromOffset(24, 12)
+    hb.Position = UDim2.new(0, 0, 0, 2)
+    hb.BackgroundColor3 = TH.plate2
+    hb.BorderSizePixel = 0
+    hb.Parent = h
+    add("plate2", hb)
+    Instance.new("UICorner", hb).CornerRadius = UDim.new(0, 3)
+
     local hi = Instance.new("TextLabel")
-    hi.Size = UDim2.fromOffset(12, 16)
+    hi.Size = UDim2.fromScale(1, 1)
     hi.BackgroundTransparency = 1
     hi.Font = Enum.Font.GothamBold
-    hi.TextSize = 9
+    hi.TextSize = 7
     hi.TextColor3 = TH.accent
-    hi.Text = icon
-    hi.Parent = h
+    hi.Text = code
+    hi.Parent = hb
     add("accentText", hi)
 
     local hl = Instance.new("TextLabel")
-    hl.Size = UDim2.new(1, -15, 0, 16)
-    hl.Position = UDim2.new(0, 15, 0, 0)
+    hl.Size = UDim2.new(1, -28, 0, 16)
+    hl.Position = UDim2.new(0, 28, 0, 0)
     hl.BackgroundTransparency = 1
     hl.Font = Enum.Font.GothamBold
     hl.TextSize = 9
@@ -364,7 +365,7 @@ local function page(name, icon)
     return p
 end
 
-local function tab(name, icon, order)
+local function tab(name, code, order)
     local b = Instance.new("TextButton")
     b.Size = UDim2.new(1, 0, 0, 34)
     b.BackgroundColor3 = TH.plate
@@ -380,29 +381,18 @@ local function tab(name, icon, order)
     s.Parent = b
     add("border", s)
 
-    local gi = Instance.new("TextLabel")
-    gi.Size = UDim2.new(1, 0, 0, 16)
-    gi.Position = UDim2.new(0, 0, 0, 3)
-    gi.BackgroundTransparency = 1
-    gi.Font = Enum.Font.GothamBold
-    gi.TextSize = 10
-    gi.TextColor3 = TH.muted
-    gi.Text = icon
-    gi.Parent = b
-    add("muted", gi)
-
     local gl = Instance.new("TextLabel")
-    gl.Size = UDim2.new(1, 0, 0, 10)
-    gl.Position = UDim2.new(0, 0, 0, 19)
+    gl.Size = UDim2.new(1, 0, 0, 12)
+    gl.Position = UDim2.new(0, 0, 0, 11)
     gl.BackgroundTransparency = 1
-    gl.Font = Enum.Font.GothamMedium
-    gl.TextSize = 7
+    gl.Font = Enum.Font.GothamBold
+    gl.TextSize = 9
     gl.TextColor3 = TH.muted
-    gl.Text = name
+    gl.Text = code
     gl.Parent = b
     add("muted", gl)
 
-    tabs[name] = { btn = b, stroke = s, icon = gi, label = gl }
+    tabs[name] = { btn = b, stroke = s, label = gl }
     return b
 end
 
@@ -411,8 +401,7 @@ local function paintTabs(active)
         local on = name == active
         tween(t.btn, { BackgroundColor3 = on and TH.plate2 or TH.plate }, 0.16)
         tween(t.stroke, { Transparency = on and 0 or 0.5 }, 0.16)
-        tween(t.icon, { TextColor3 = on and TH.accent or TH.muted }, 0.16)
-        tween(t.label, { TextColor3 = on and TH.hi or TH.muted }, 0.16)
+        tween(t.label, { TextColor3 = on and TH.accent or TH.muted }, 0.16)
     end
 end
 
@@ -422,7 +411,6 @@ local function showPage(name)
     paintTabs(name)
 end
 
---// rows
 local function rowFrame(parent, order)
     local r = Instance.new("Frame")
     r.Size = UDim2.new(1, 0, 0, 26)
@@ -439,20 +427,29 @@ local function rowFrame(parent, order)
     return r
 end
 
-local function rowLabel(r, icon, text)
-    local i = Instance.new("TextLabel")
-    i.Size = UDim2.fromOffset(11, 26)
-    i.BackgroundTransparency = 1
-    i.Font = Enum.Font.GothamBold
-    i.TextSize = 9
-    i.TextColor3 = TH.gdark
-    i.Text = icon
-    i.Parent = r
-    add("accentText", i)
+local function rowLabel(r, code, text)
+    local cb = Instance.new("Frame")
+    cb.Size = UDim2.fromOffset(22, 13)
+    cb.Position = UDim2.new(0, 0, 0.5, -6.5)
+    cb.BackgroundColor3 = TH.plate2
+    cb.BorderSizePixel = 0
+    cb.Parent = r
+    add("plate2", cb)
+    Instance.new("UICorner", cb).CornerRadius = UDim.new(0, 3)
+
+    local c = Instance.new("TextLabel")
+    c.Size = UDim2.fromScale(1, 1)
+    c.BackgroundTransparency = 1
+    c.Font = Enum.Font.GothamBold
+    c.TextSize = 7
+    c.TextColor3 = TH.gdark
+    c.Text = code
+    c.Parent = cb
+    add("accentText", c)
 
     local l = Instance.new("TextLabel")
-    l.Size = UDim2.new(1, -62, 1, 0)
-    l.Position = UDim2.new(0, 14, 0, 0)
+    l.Size = UDim2.new(1, -70, 1, 0)
+    l.Position = UDim2.new(0, 26, 0, 0)
     l.BackgroundTransparency = 1
     l.Font = Enum.Font.GothamMedium
     l.TextSize = 10
@@ -464,9 +461,9 @@ local function rowLabel(r, icon, text)
     return l
 end
 
-local function toggleRow(parent, icon, text, key, order)
+local function toggleRow(parent, code, text, key, order)
     local r = rowFrame(parent, order)
-    rowLabel(r, icon, text)
+    rowLabel(r, code, text)
 
     local sw = Instance.new("TextButton")
     sw.Size = UDim2.fromOffset(32, 17)
@@ -516,9 +513,9 @@ local function toggleRow(parent, icon, text, key, order)
     return r
 end
 
-local function cycleRow(parent, icon, text, key, options, order, onPick)
+local function cycleRow(parent, code, text, key, options, order, onPick)
     local r = rowFrame(parent, order)
-    rowLabel(r, icon, text)
+    rowLabel(r, code, text)
 
     local idx = 1
     state[key] = options[1]
@@ -558,9 +555,9 @@ local function cycleRow(parent, icon, text, key, options, order, onPick)
     return { row = r, setIdx = setIdx, get = function() return idx end }
 end
 
-local function actionRow(parent, icon, text, fn, order)
+local function actionRow(parent, code, text, fn, order)
     local r = rowFrame(parent, order)
-    rowLabel(r, icon, text)
+    rowLabel(r, code, text)
     local b = Instance.new("TextButton")
     b.Size = UDim2.fromOffset(44, 17)
     b.Position = UDim2.new(1, -44, 0.5, -8)
@@ -581,7 +578,6 @@ local function actionRow(parent, icon, text, fn, order)
     return r
 end
 
---// theme apply
 local themeRow
 
 local function applyTheme(i, silent)
@@ -609,9 +605,8 @@ local function applyTheme(i, silent)
         })
     end
     for _, fn in ipairs(repainters) do fn(false) end
-    paintTabs(nil)
-    for name, t in pairs(tabs) do
-        if pages[name] and pages[name].Visible then paintTabs(name) end
+    for name, p in pairs(pages) do
+        if p.Visible then paintTabs(name) end
     end
     if themeRow then themeRow.setIdx(i, true) end
     if not silent then
@@ -620,53 +615,51 @@ local function applyTheme(i, silent)
     end
 end
 
---// pages
-tab("Aim", "○", 1)
-tab("Shoot", "●", 2)
-tab("Auto", "♻", 3)
-tab("Config", "◆", 4)
+tab("Aim", "AIM", 1)
+tab("Shoot", "SHT", 2)
+tab("Auto", "AUT", 3)
+tab("Config", "CFG", 4)
 
-local pAim = page("Aim", "○")
-toggleRow(pAim, "○", "Auto Aim", "autoAim", 2)
-toggleRow(pAim, "◇", "Prediction", "prediction", 3)
-cycleRow(pAim, "◐", "Smoothing", "smoothing", { "Off", "Low", "Med", "High" }, 4)
-cycleRow(pAim, "◎", "FOV", "fov", { "60", "90", "140", "200" }, 5)
-cycleRow(pAim, "▲", "Aim Part", "aimPart", { "Head", "Torso" }, 6)
-toggleRow(pAim, "●", "Visible Only", "visibleOnly", 7)
-toggleRow(pAim, "■", "Wall Check", "wallCheck", 8)
+local pAim = page("Aim", "AIM")
+toggleRow(pAim, "AA", "Auto Aim", "autoAim", 2)
+toggleRow(pAim, "PR", "Prediction", "prediction", 3)
+cycleRow(pAim, "SM", "Smoothing", "smoothing", { "Off", "Low", "Med", "High" }, 4)
+cycleRow(pAim, "FV", "FOV", "fov", { "60", "90", "140", "200" }, 5)
+cycleRow(pAim, "AP", "Aim Part", "aimPart", { "Head", "Torso" }, 6)
+toggleRow(pAim, "VO", "Visible Only", "visibleOnly", 7)
+toggleRow(pAim, "WC", "Wall Check", "wallCheck", 8)
 
-local pShoot = page("Shoot", "●")
-toggleRow(pShoot, "●", "Auto Shoot", "autoShoot", 2)
-cycleRow(pShoot, "◐", "Fire Rate", "fireRate", { "Fast", "Med", "Slow" }, 3)
-toggleRow(pShoot, "○", "Instant Reload", "instantReload", 4)
-toggleRow(pShoot, "◎", "Infinite Ammo", "infiniteAmmo", 5)
-toggleRow(pShoot, "◇", "No Spread", "noSpread", 6)
+local pShoot = page("Shoot", "SHT")
+toggleRow(pShoot, "AS", "Auto Shoot", "autoShoot", 2)
+cycleRow(pShoot, "FR", "Fire Rate", "fireRate", { "Fast", "Med", "Slow" }, 3)
+toggleRow(pShoot, "IR", "Instant Reload", "instantReload", 4)
+toggleRow(pShoot, "IA", "Infinite Ammo", "infiniteAmmo", 5)
+toggleRow(pShoot, "NS", "No Spread", "noSpread", 6)
 
-local pAuto = page("Auto", "♻")
-toggleRow(pAuto, "▲", "Auto Train", "autoTrain", 2)
-toggleRow(pAuto, "▼", "Auto Sell", "autoSell", 3)
-cycleRow(pAuto, "◐", "Sell At", "sellAt", { "10", "25", "50", "Full" }, 4)
-toggleRow(pAuto, "○", "Respawn Guard", "respawnGuard", 5)
-toggleRow(pAuto, "●", "Anti AFK", "antiAfk", 6)
+local pAuto = page("Auto", "AUT")
+toggleRow(pAuto, "AT", "Auto Train", "autoTrain", 2)
+toggleRow(pAuto, "SL", "Auto Sell", "autoSell", 3)
+cycleRow(pAuto, "SA", "Sell At", "sellAt", { "10", "25", "50", "Full" }, 4)
+toggleRow(pAuto, "RG", "Respawn Guard", "respawnGuard", 5)
+toggleRow(pAuto, "AF", "Anti AFK", "antiAfk", 6)
 
-local pCfg = page("Config", "◆")
-actionRow(pCfg, "◆", "Copy Discord", function()
+local pCfg = page("Config", "CFG")
+actionRow(pCfg, "DC", "Copy Discord", function()
     pcall(setclipboard, DISCORD)
     toast("invite copied")
 end, 2)
 
-themeRow = cycleRow(pCfg, "◑", "Theme", "theme", {
+themeRow = cycleRow(pCfg, "TH", "Theme", "theme", {
     "Gold", "Gold+", "Void", "Mint", "Bloodrave", "Hacker",
 }, 3, function(_, i) applyTheme(i) end)
 
-toggleRow(pCfg, "○", "HUD Overlay", "hud", 4)
-actionRow(pCfg, "▲", "Rejoin", function() toast("rejoin not wired") end, 5)
-actionRow(pCfg, "×", "Unload", function()
+toggleRow(pCfg, "HUD", "HUD Overlay", "hud", 4)
+actionRow(pCfg, "RJ", "Rejoin", function() toast("rejoin not wired") end, 5)
+actionRow(pCfg, "UN", "Unload", function()
     if hub and hub.unload then pcall(hub.unload) end
     gui:Destroy()
 end, 6)
 
---// wiring
 for name, t in pairs(tabs) do
     t.btn.MouseButton1Click:Connect(function() showPage(name) end)
 end
@@ -680,7 +673,6 @@ bubble.MouseButton1Click:Connect(function()
     bubble.Visible = false
 end)
 
---// drag
 local pressing, pressFrom, moved, wasDrag, grabOff, activeTouch = false, nil, 0, false, Vector2.zero, nil
 
 head.InputBegan:Connect(function(input)
@@ -739,4 +731,4 @@ pcall(function()
 end)
 
 toast("Snipe For Animals · shell v" .. VERSION)
-print("[CizzleHUB/sfa] shell built, place " .. tostring(game.GetPlaceId and game.PlaceId))
+print("[CizzleHUB/sfa] shell built, place " .. tostring(game.PlaceId))
