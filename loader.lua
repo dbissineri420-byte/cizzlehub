@@ -3,6 +3,7 @@ local VERSION = 1
 local LOGO = "rbxassetid://126551699543223"
 local DISCORD = "https://discord.gg/YOURINVITE"   -- <-- replace
 local BASE = "https://raw.githubusercontent.com/dbissineri420-byte/cizzlehub/main/"
+local STAMP = "?t=" .. os.time()
 local KEYS = { ["cizzle-beta"] = true }
 local KFILE = "cizzle_key.txt"
 
@@ -32,7 +33,7 @@ local TEXT    = Color3.fromRGB(240, 236, 226)
 local MUTED   = Color3.fromRGB(150, 143, 126)
 local INK     = Color3.fromRGB(20, 16, 6)
 
-print("CizzleHUB: build 4 | v" .. VERSION)
+print("CizzleHUB: build 5 | v" .. VERSION)
 
 if pg:FindFirstChild("CizzleHUB") then
     print("CizzleHUB: menu already open")
@@ -582,7 +583,7 @@ local function loadGame()
     getgenv().CizzleHUB = hub
 
     local ok, err = pcall(function()
-        local src = game:HttpGet(BASE .. entry.file)
+        local src = game:HttpGet(BASE .. entry.file .. STAMP)
         local chunk = loadstring(src)
         if not chunk then error("compile failed") end
         chunk(hub)
