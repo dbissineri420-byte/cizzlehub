@@ -33,7 +33,7 @@ local TEXT    = Color3.fromRGB(240, 236, 226)
 local MUTED   = Color3.fromRGB(150, 143, 126)
 local INK     = Color3.fromRGB(20, 16, 6)
 
-print("CizzleHUB: build 5 | v" .. VERSION)
+print("CizzleHUB: build 7 | v" .. VERSION)
 
 if pg:FindFirstChild("CizzleHUB") then
     print("CizzleHUB: menu already open")
@@ -392,7 +392,6 @@ end
 local pressing, pressFrom, moved, wasDrag = false, nil, 0, false
 
 btn.InputBegan:Connect(function(i)
-    if not ready then return end
     if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
         pressing, pressFrom, moved, wasDrag = true, i.Position, 0, false
         tween(bsoft, { Transparency = 0.6 }, 0.12)
@@ -431,28 +430,35 @@ end)
 
 --// intro
 task.spawn(function()
-    tween(msoft, { Transparency = 0.68 }, 1.8, Enum.EasingStyle.Sine, Enum.EasingDirection.Out)
-    tween(mhard, { Transparency = 0.3 }, 1.8)
+    local ok, err = pcall(function()
+        print("[intro] start")
+        tween(msoft, { Transparency = 0.68 }, 1.8, Enum.EasingStyle.Sine, Enum.EasingDirection.Out)
+        tween(mhard, { Transparency = 0.3 }, 1.8)
 
-    tween(crest, {
-        Size = UDim2.fromOffset(168, 168),
-        Position = UDim2.new(0.5, -84, 0.5, -104),
-    }, 1.4, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
-    tween(mark, { ImageTransparency = 0 }, 1.4)
+        tween(crest, {
+            Size = UDim2.fromOffset(168, 168),
+            Position = UDim2.new(0.5, -84, 0.5, -104),
+        }, 1.4, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
+        tween(mark, { ImageTransparency = 0 }, 1.4)
 
-    task.wait(1.15)
-    tween(wordmark, { TextTransparency = 0 }, 1.1, Enum.EasingStyle.Sine, Enum.EasingDirection.Out)
-    task.wait(1.5)
+        task.wait(1.15)
+        tween(wordmark, { TextTransparency = 0 }, 1.1, Enum.EasingStyle.Sine, Enum.EasingDirection.Out)
+        task.wait(1.5)
+        print("[intro] fading")
 
-    pulsing = false
-    tween(mark, { ImageTransparency = 1 }, 0.85, Enum.EasingStyle.Sine, Enum.EasingDirection.In)
-    tween(msoft, { Transparency = 1 }, 0.85)
-    tween(mhard, { Transparency = 1 }, 0.85)
-    tween(wordmark, { TextTransparency = 1 }, 0.75, Enum.EasingStyle.Sine, Enum.EasingDirection.In)
+        pulsing = false
+        tween(mark, { ImageTransparency = 1 }, 0.85, Enum.EasingStyle.Sine, Enum.EasingDirection.In)
+        tween(msoft, { Transparency = 1 }, 0.85)
+        tween(mhard, { Transparency = 1 }, 0.85)
+        tween(wordmark, { TextTransparency = 1 }, 0.75, Enum.EasingStyle.Sine, Enum.EasingDirection.In)
+        task.wait(0.7)
+    end)
 
-    task.wait(0.7)
+    if not ok then
+        warn("[intro] FAILED: " .. tostring(err))
+    end
 
-    local out = tween(splash, { BackgroundTransparency = 1 }, 1.0, Enum.EasingStyle.Sine, Enum.EasingDirection.Out)
+    tween(splash, { BackgroundTransparency = 1 }, 0.8, Enum.EasingStyle.Sine, Enum.EasingDirection.Out)
 
     btn.Visible = true
     btn.BackgroundTransparency = 1
@@ -463,11 +469,33 @@ task.spawn(function()
     tween(btn, { ImageTransparency = 0 }, 0.6)
 
     setOpen(true)
-
-    task.wait(1.2)
-    out.Completed:Wait()
-    splash:Destroy()
     ready = true
+    print("[intro] armed")
+
+    task.delay(0.9, function()
+        if splash and splash.Parent then splash:Destroy() end
+    end)
+end)
+
+--// watchdog
+task.delay(11, function()
+    if ready then return end
+    warn("[watchdog] forcing UI open")
+    ready = true
+    pulsing = false
+    if splash and splash.Parent then splash:Destroy() end
+    card.Visible = true
+    card.Position = UDim2.new(0.5, -152, 0.5, -150)
+    card.BackgroundTransparency = 0
+    stroke.Transparency = 0.35
+    for _, d in ipairs(card:GetDescendants()) do
+        if d:IsA("TextLabel") or d:IsA("TextButton") or d:IsA("TextBox") then d.TextTransparency = 0 end
+    end
+    btn.Visible = true
+    btn.BackgroundTransparency = 0
+    btn.ImageTransparency = 0
+    btnStroke.Transparency = 0.4
+    open = true
 end)
 
 --// panel helpers
