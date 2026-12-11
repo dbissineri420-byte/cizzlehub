@@ -41,6 +41,7 @@ end
 
 local ready = false
 local open = false
+local pulsing = true
 
 local function tween(inst, props, dur, style, dir)
     local t = TS:Create(inst, TweenInfo.new(dur or 0.3, style or Enum.EasingStyle.Quad, dir or Enum.EasingDirection.Out), props)
@@ -75,7 +76,6 @@ local function sheen(g)
     end)
 end
 
--- glowing ring pair (returns soft, hard)
 local function makeRings(parent, pad, radius)
     local soft = Instance.new("Frame")
     soft.Size = UDim2.new(1, pad * 2, 1, pad * 2)
@@ -87,7 +87,7 @@ local function makeRings(parent, pad, radius)
 
     local ss = Instance.new("UIStroke")
     ss.Color = GOLD_A
-    ss.Thickness = 7
+    ss.Thickness = 6
     ss.Transparency = 1
     ss.Parent = soft
 
@@ -97,7 +97,7 @@ local function makeRings(parent, pad, radius)
     hard.BackgroundTransparency = 1
     hard.ZIndex = parent.ZIndex - 1
     hard.Parent = parent
-    Instance.new("UICorner", hard).CornerRadius = UDim.new(0, radius - 4)
+    Instance.new("UICorner", hard).CornerRadius = UDim.new(0, radius - 3)
 
     local hs = Instance.new("UIStroke")
     hs.Thickness = 1.5
@@ -106,17 +106,6 @@ local function makeRings(parent, pad, radius)
     goldGradient(hs).Rotation = 45
 
     return ss, hs
-end
-
-local function pulse(ss, lo, hi)
-    task.spawn(function()
-        while ss.Parent and ss.Parent.Parent do
-            tween(ss, { Transparency = lo }, 1.7, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
-            task.wait(1.8)
-            tween(ss, { Transparency = hi }, 1.7, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
-            task.wait(1.8)
-        end
-    end)
 end
 
 local gui = Instance.new("ScreenGui")
@@ -141,8 +130,7 @@ crest.BackgroundTransparency = 1
 crest.ZIndex = 52
 crest.Parent = splash
 
-local msoft, mhard = makeRings(crest, 9, 36)
-pulse(msoft, 0.72, 0.92)
+local msoft, mhard = makeRings(crest, 3, 28)
 
 local mark = Instance.new("ImageLabel")
 mark.Image = LOGO
@@ -154,9 +142,19 @@ mark.ZIndex = 52
 mark.Parent = crest
 Instance.new("UICorner", mark).CornerRadius = UDim.new(0, 26)
 
+task.spawn(function()
+    while pulsing and msoft.Parent do
+        tween(msoft, { Transparency = 0.68 }, 1.7, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+        task.wait(1.8)
+        if not pulsing then break end
+        tween(msoft, { Transparency = 0.92 }, 1.7, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+        task.wait(1.8)
+    end
+end)
+
 local wordmark = Instance.new("TextLabel")
 wordmark.Size = UDim2.new(1, 0, 0, 40)
-wordmark.Position = UDim2.new(0, 0, 0.5, 58)
+wordmark.Position = UDim2.new(0, 0, 0.5, 96)
 wordmark.BackgroundTransparency = 1
 wordmark.Font = Enum.Font.Garamond
 wordmark.TextSize = 26
@@ -327,12 +325,12 @@ label("v" .. VERSION .. "  ·  cizzle", 10, Color3.fromRGB(96, 91, 80))
 
 --// collapse button
 local LIFT = 74
-local btnBase = UDim2.new(0, 14, 0.5, -28)
+local btnBase = UDim2.new(0, 16, 0.62, 0)
 
 local btn = Instance.new("ImageButton")
 btn.Image = LOGO
 btn.ScaleType = Enum.ScaleType.Fit
-btn.Size = UDim2.fromOffset(54, 54)
+btn.Size = UDim2.fromOffset(44, 44)
 btn.Position = btnBase
 btn.BackgroundColor3 = PLATE
 btn.BorderSizePixel = 0
@@ -340,14 +338,14 @@ btn.AutoButtonColor = false
 btn.Visible = false
 btn.ZIndex = 20
 btn.Parent = gui
-Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 14)
+Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 12)
 local btnStroke = Instance.new("UIStroke")
 btnStroke.Color = BORDER
 btnStroke.Transparency = 0.4
 btnStroke.Thickness = 1
 btnStroke.Parent = btn
 
-local bsoft, bhard = makeRings(btn, 7, 20)
+local bsoft, bhard = makeRings(btn, 5, 16)
 
 --// open / close
 local function setOpen(state)
@@ -389,14 +387,14 @@ local function setOpen(state)
     end
 end
 
---// button press / drag
-local pressing, pressFrom, moved = false, nil, 0
+--// button press / drag / tap
+local pressing, pressFrom, moved, wasDrag = false, nil, 0, false
 
 btn.InputBegan:Connect(function(i)
     if not ready then return end
     if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
-        pressing, pressFrom, moved = true, i.Position, 0
-        tween(bsoft, { Transparency = 0.65 }, 0.12)
+        pressing, pressFrom, moved, wasDrag = true, i.Position, 0, false
+        tween(bsoft, { Transparency = 0.6 }, 0.12)
         tween(bhard, { Transparency = 0.05 }, 0.12)
     end
 end)
@@ -406,10 +404,10 @@ UIS.InputChanged:Connect(function(i)
     if i.UserInputType ~= Enum.UserInputType.MouseMovement and i.UserInputType ~= Enum.UserInputType.Touch then return end
     moved = (i.Position - pressFrom).Magnitude
     if moved > 8 then
+        wasDrag = true
         local vp = workspace.CurrentCamera.ViewportSize
-        local p = btn.AbsolutePosition
-        local x = math.clamp(i.Position.X - 27, 0, vp.X - 54)
-        local y = math.clamp(i.Position.Y - 27, 0, vp.Y - 54)
+        local x = math.clamp(i.Position.X - 22, 0, vp.X - 44)
+        local y = math.clamp(i.Position.Y - 22, 0, vp.Y - 44)
         btn.Position = UDim2.fromOffset(x, y)
     end
 end)
@@ -421,16 +419,25 @@ UIS.InputEnded:Connect(function(i)
     tween(bsoft, { Transparency = 0.92 }, 0.4)
     tween(bhard, { Transparency = 0.9 }, 0.4)
 
-    if moved <= 8 then
-        setOpen(not open)
+    if wasDrag then
+        local y = btn.Position.Y.Offset
+        if open then y = y + LIFT end
+        btnBase = UDim2.fromOffset(btn.Position.X.Offset, y)
     else
-        btnBase = UDim2.fromOffset(btn.Position.X.Offset, btn.Position.Y.Offset)
+        setOpen(not open)
+    end
+end)
+
+btn.MouseButton1Click:Connect(function()
+    if wasDrag then
+        wasDrag = false
+        return
     end
 end)
 
 --// intro
 task.spawn(function()
-    tween(msoft, { Transparency = 0.72 }, 1.8, Enum.EasingStyle.Sine, Enum.EasingDirection.Out)
+    tween(msoft, { Transparency = 0.68 }, 1.8, Enum.EasingStyle.Sine, Enum.EasingDirection.Out)
     tween(mhard, { Transparency = 0.3 }, 1.8)
 
     tween(crest, {
@@ -443,6 +450,7 @@ task.spawn(function()
     tween(wordmark, { TextTransparency = 0 }, 1.1, Enum.EasingStyle.Sine, Enum.EasingDirection.Out)
     task.wait(1.5)
 
+    pulsing = false
     tween(mark, { ImageTransparency = 1 }, 0.85, Enum.EasingStyle.Sine, Enum.EasingDirection.In)
     tween(msoft, { Transparency = 1 }, 0.85)
     tween(mhard, { Transparency = 1 }, 0.85)
