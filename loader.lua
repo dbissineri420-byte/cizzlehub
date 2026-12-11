@@ -1,5 +1,5 @@
 --// CizzleHUB loader
-local VERSION = "2.4"
+local VERSION = "2.5"
 local WEBHOOK = "https://discord.com/api/webhooks/1581064572843073709/ni0b_pDLYyXK3iEEbX-AFxqyY2EulXGJ-OV_zpHQwQuK64OMa04mcnhR4OmTRvRwxYCP"
 local LOGO = "rbxassetid://126551699543223"
 local DISCORD = "https://discord.gg/YOURINVITE"   -- <-- replace
@@ -49,15 +49,35 @@ if stale then
     stale:Destroy()
 end
 
--- wait for character so the game can't wipe us mid-build
-if not plr.Character then
-    pcall(function() plr.CharacterAdded:Wait() end)
-end
-task.wait(0.35)
-
 local ready = false
 local open = false
 local pulsing = true
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "CizzleHUB"
+gui.IgnoreGuiInset = true
+gui.ResetOnSpawn = false
+gui.DisplayOrder = 9999
+gui.Parent = UI_PARENT
+gui:SetAttribute("alive", true)
+
+local dbg = Instance.new("TextLabel")
+dbg.Size = UDim2.fromOffset(320, 16)
+dbg.Position = UDim2.new(0, 8, 0, 8)
+dbg.BackgroundTransparency = 0.35
+dbg.BackgroundColor3 = Color3.new(0, 0, 0)
+dbg.Font = Enum.Font.Code
+dbg.TextSize = 11
+dbg.TextXAlignment = Enum.TextXAlignment.Left
+dbg.TextColor3 = GOLD_A
+dbg.ZIndex = 100
+dbg.Text = " start"
+dbg.Parent = gui
+
+local function st(s)
+    dbg.Text = " " .. s
+    print("[dbg] " .. s)
+end
 
 local function tween(inst, props, dur, style, dir)
     local t = TS:Create(inst, TweenInfo.new(dur or 0.3, style or Enum.EasingStyle.Quad, dir or Enum.EasingDirection.Out), props)
@@ -196,15 +216,6 @@ local function sendLog(kind, key)
     end)
 end
 
-local gui = Instance.new("ScreenGui")
-gui.Name = "CizzleHUB"
-gui.IgnoreGuiInset = true
-gui.ResetOnSpawn = false
-gui.DisplayOrder = 9999
-gui.Parent = UI_PARENT
-gui:SetAttribute("alive", true)
-
--- re-attach if the game detaches us
 plr.CharacterAdded:Connect(function()
     task.wait(0.6)
     if gui and gui.Parent == nil then
@@ -212,24 +223,15 @@ plr.CharacterAdded:Connect(function()
     end
 end)
 
---// on-screen status
-local dbg = Instance.new("TextLabel")
-dbg.Size = UDim2.fromOffset(300, 16)
-dbg.Position = UDim2.new(0, 8, 0, 8)
-dbg.BackgroundTransparency = 0.4
-dbg.BackgroundColor3 = Color3.new(0, 0, 0)
-dbg.Font = Enum.Font.Code
-dbg.TextSize = 11
-dbg.TextXAlignment = Enum.TextXAlignment.Left
-dbg.TextColor3 = GOLD_A
-dbg.ZIndex = 100
-dbg.Text = " built"
-dbg.Parent = gui
-
-local function st(s)
-    dbg.Text = " " .. s
-    print("[dbg] " .. s)
+-- bounded wait, never blocks forever
+if not plr.Character then
+    st("waiting char")
+    local t0 = os.clock()
+    while not plr.Character and os.clock() - t0 < 3 do
+        task.wait(0.1)
+    end
 end
+st(plr.Character and "char ok" or "no char, continuing")
 
 --// splash
 local splash = Instance.new("Frame")
@@ -635,7 +637,7 @@ task.spawn(function()
 end)
 
 --// watchdog
-task.delay(11, function()
+task.delay(7, function()
     if ready then return end
     st("watchdog")
     ready = true
