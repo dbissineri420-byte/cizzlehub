@@ -1,5 +1,5 @@
 --// CizzleHUB loader
-local VERSION = "1.1"
+local VERSION = "1.2"
 local LOGO = "rbxassetid://126551699543223"
 local DISCORD = "https://discord.gg/YOURINVITE"   -- <-- replace
 local BASE = "https://raw.githubusercontent.com/dbissineri420-byte/cizzlehub/main/"
@@ -405,7 +405,7 @@ btn.InputChanged:Connect(function(i)
     if not pressing then return end
     if i.UserInputType ~= Enum.UserInputType.MouseMovement and i.UserInputType ~= Enum.UserInputType.Touch then return end
     moved = (i.Position - pressFrom).Magnitude
-    if moved > 3 then wasDrag = true end
+    if moved > 14 then wasDrag = true end
     if wasDrag then
         local vp = workspace.CurrentCamera.ViewportSize
         local size = btn.AbsoluteSize
