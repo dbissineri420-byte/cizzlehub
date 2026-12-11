@@ -1,108 +1,412 @@
---// CizzleHUB loader — M1
-print("CizzleHUB: loader starting")
-
+--// CizzleHUB loader
+local VERSION = 1
+local LOGO = "rbxassetid://135141077953067"
 local DISCORD = "https://discord.gg/YOURINVITE"   -- <-- replace
+local BASE = "https://raw.githubusercontent.com/dbissineri420-byte/cizzlehub/main/"
 local KEYS = { ["cizzle-beta"] = true }
 local KFILE = "cizzle_key.txt"
 
+local GAMES = {
+    [109983668079237] = { name = "Steal a Brainrot", file = "games/sab.lua" },
+    [83226640573679]  = { name = "Steal a Brainrot", file = "games/sab.lua" },
+    [96342491571673]  = { name = "Steal a Brainrot", file = "games/sab.lua" },
+    [128762245270197] = { name = "Steal a Brainrot", file = "games/sab.lua" },
+    [108053424714724] = { name = "Steal a Egg",     file = "games/sae.lua" },
+    [107778070777162] = { name = "Steal An Egg",    file = "games/sae.lua" },
+    [1] = { name = "TEST GAME", file = "games/test.lua" },
+}
+
+local TS = game:GetService("TweenService")
 local plr = game:GetService("Players").LocalPlayer
 local pg = plr:WaitForChild("PlayerGui")
 
--- only skip if a card is actually on screen
+local CARD    = Color3.fromRGB(14, 13, 11)
+local BORDER  = Color3.fromRGB(58, 48, 28)
+local GOLD_A  = Color3.fromRGB(243, 217, 139)
+local GOLD_B  = Color3.fromRGB(198, 160, 43)
+local TEXT    = Color3.fromRGB(240, 236, 226)
+local MUTED   = Color3.fromRGB(150, 143, 126)
+local INK     = Color3.fromRGB(20, 16, 6)
+
+print("CizzleHUB: loader starting v" .. VERSION)
+
 if pg:FindFirstChild("CizzleHUB") then
     print("CizzleHUB: menu already open")
     return
+end
+
+local function tween(inst, props, dur, style, dir)
+    local t = TS:Create(inst, TweenInfo.new(dur or 0.3, style or Enum.EasingStyle.Quad, dir or Enum.EasingDirection.Out), props)
+    t:Play()
+    return t
+end
+
+local function goldGradient(parent)
+    local g = Instance.new("UIGradient")
+    g.Color = ColorSequence.new(GOLD_A, GOLD_B)
+    g.Rotation = 90
+    g.Parent = parent
+    return g
 end
 
 local gui = Instance.new("ScreenGui")
 gui.Name = "CizzleHUB"
 gui.IgnoreGuiInset = true
 gui.ResetOnSpawn = false
+gui.DisplayOrder = 99
 gui.Parent = pg
 
+--// splash
+local splash = Instance.new("Frame")
+splash.Size = UDim2.fromScale(1, 1)
+splash.BackgroundColor3 = Color3.new(0, 0, 0)
+splash.BorderSizePixel = 0
+splash.ZIndex = 50
+splash.Parent = gui
+
+local glow = Instance.new("Frame")
+glow.Size = UDim2.fromOffset(180, 180)
+glow.Position = UDim2.new(0.5, -90, 0.5, -110)
+glow.BackgroundColor3 = GOLD_B
+glow.BackgroundTransparency = 1
+glow.ZIndex = 51
+glow.Parent = splash
+Instance.new("UICorner", glow).CornerRadius = UDim.new(1, 0)
+
+local mark = Instance.new("ImageLabel")
+mark.Image = LOGO
+mark.Size = UDim2.fromOffset(150, 150)
+mark.Position = UDim2.new(0.5, -75, 0.5, -95)
+mark.BackgroundTransparency = 1
+mark.ImageTransparency = 1
+mark.ZIndex = 52
+mark.Parent = splash
+
+local wordmark = Instance.new("TextLabel")
+wordmark.Size = UDim2.new(1, 0, 0, 40)
+wordmark.Position = UDim2.new(0, 0, 0.5, 60)
+wordmark.BackgroundTransparency = 1
+wordmark.Font = Enum.Font.Garamond
+wordmark.TextSize = 26
+wordmark.TextColor3 = GOLD_A
+wordmark.TextTransparency = 1
+wordmark.Text = "CIZZLE"
+wordmark.ZIndex = 52
+wordmark.Parent = splash
+goldGradient(wordmark)
+
+--// card
 local card = Instance.new("Frame")
-card.Size = UDim2.fromOffset(300, 0)
+card.Size = UDim2.fromOffset(304, 0)
 card.AutomaticSize = Enum.AutomaticSize.Y
-card.Position = UDim2.new(0.5, -150, 0.35, 0)
-card.BackgroundColor3 = Color3.fromRGB(18, 18, 21)
+card.Position = UDim2.new(0.5, -152, 0.5, -150)
+card.BackgroundColor3 = CARD
 card.BorderSizePixel = 0
+card.ZIndex = 2
 card.Parent = gui
-Instance.new("UICorner", card).CornerRadius = UDim.new(0, 14)
+Instance.new("UICorner", card).CornerRadius = UDim.new(0, 16)
+
+local stroke = Instance.new("UIStroke")
+stroke.Color = BORDER
+stroke.Thickness = 1
+stroke.Transparency = 0.35
+stroke.Parent = card
 
 local pad = Instance.new("UIPadding")
-pad.PaddingLeft = UDim.new(0, 16)
-pad.PaddingRight = UDim.new(0, 16)
-pad.PaddingTop = UDim.new(0, 16)
-pad.PaddingBottom = UDim.new(0, 16)
+pad.PaddingLeft = UDim.new(0, 18)
+pad.PaddingRight = UDim.new(0, 18)
+pad.PaddingTop = UDim.new(0, 20)
+pad.PaddingBottom = UDim.new(0, 18)
 pad.Parent = card
 
 local list = Instance.new("UIListLayout")
-list.Padding = UDim.new(0, 8)
+list.Padding = UDim.new(0, 10)
 list.Parent = card
 
-local function label(text, size, color, bold)
+local function label(text, size, color, font)
     local l = Instance.new("TextLabel")
     l.Size = UDim2.new(1, 0, 0, 0)
     l.AutomaticSize = Enum.AutomaticSize.Y
     l.BackgroundTransparency = 1
-    l.Font = bold and Enum.Font.GothamBold or Enum.Font.Gotham
+    l.Font = font or Enum.Font.Gotham
     l.TextSize = size
     l.TextWrapped = true
     l.TextXAlignment = Enum.TextXAlignment.Left
-    l.TextColor3 = color or Color3.fromRGB(235, 235, 240)
+    l.TextColor3 = color or TEXT
     l.Text = text
+    l.ZIndex = 3
     l.Parent = card
     return l
 end
 
-label("CIZZLEHUB", 22, Color3.new(1, 1, 1), true)
-label("Join the Discord for a key", 13, Color3.fromRGB(160, 160, 170))
+local function button(text, gold)
+    local b = Instance.new("TextButton")
+    b.Size = UDim2.new(1, 0, 0, 40)
+    b.BackgroundColor3 = gold and GOLD_A or CARD
+    b.TextColor3 = gold and INK or TEXT
+    b.Font = Enum.Font.GothamBold
+    b.TextSize = 14
+    b.AutoButtonColor = false
+    b.Text = text
+    b.ZIndex = 3
+    b.Parent = card
+    Instance.new("UICorner", b).CornerRadius = UDim.new(0, 8)
+    if gold then
+        goldGradient(b)
+    else
+        local s = Instance.new("UIStroke")
+        s.Color = BORDER
+        s.Transparency = 0.2
+        s.Parent = b
+    end
+    return b
+end
 
-local copy = Instance.new("TextButton")
-copy.Size = UDim2.new(1, 0, 0, 38)
-copy.BackgroundColor3 = Color3.fromRGB(88, 101, 242)
-copy.TextColor3 = Color3.new(1, 1, 1)
-copy.Font = Enum.Font.GothamBold
-copy.TextSize = 14
-copy.AutoButtonColor = false
-copy.Text = "Copy invite"
-copy.Parent = card
-Instance.new("UICorner", copy).CornerRadius = UDim.new(0, 8)
+local head = Instance.new("Frame")
+head.Size = UDim2.new(1, 0, 0, 54)
+head.BackgroundTransparency = 1
+head.ZIndex = 3
+head.Parent = card
 
+local hmark = Instance.new("ImageLabel")
+hmark.Image = LOGO
+hmark.Size = UDim2.fromOffset(46, 46)
+hmark.BackgroundTransparency = 1
+hmark.ZIndex = 3
+hmark.Parent = head
+
+local hname = Instance.new("TextLabel")
+hname.Size = UDim2.new(1, -54, 0, 26)
+hname.Position = UDim2.new(0, 54, 0, 2)
+hname.BackgroundTransparency = 1
+hname.Font = Enum.Font.Garamond
+hname.TextSize = 21
+hname.TextXAlignment = Enum.TextXAlignment.Left
+hname.TextColor3 = GOLD_A
+hname.Text = "Cizzle"
+hname.ZIndex = 3
+hname.Parent = head
+goldGradient(hname)
+
+local hsub = Instance.new("TextLabel")
+hsub.Size = UDim2.new(1, -54, 0, 16)
+hsub.Position = UDim2.new(0, 54, 0, 28)
+hsub.BackgroundTransparency = 1
+hsub.Font = Enum.Font.Gotham
+hsub.TextSize = 10
+hsub.TextXAlignment = Enum.TextXAlignment.Left
+hsub.TextColor3 = MUTED
+hsub.Text = "HUB ACCESS"
+hsub.ZIndex = 3
+hsub.Parent = head
+
+local rule = Instance.new("Frame")
+rule.Size = UDim2.new(1, 0, 0, 1)
+rule.BackgroundColor3 = BORDER
+rule.BorderSizePixel = 0
+rule.BackgroundTransparency = 0.4
+rule.ZIndex = 3
+rule.Parent = card
+
+label("Join the Discord, then grab the key in #keys", 12, MUTED)
+
+local copy = button("Copy invite link", true)
 copy.MouseButton1Click:Connect(function()
     pcall(setclipboard, DISCORD)
-    copy.Text = "Copied"
-    task.delay(2, function() copy.Text = "Copy invite" end)
+    copy.Text = "Copied — join, then #keys"
+    task.delay(2.5, function() copy.Text = "Copy invite link" end)
 end)
 
 local box = Instance.new("TextBox")
-box.Size = UDim2.new(1, 0, 0, 38)
-box.BackgroundColor3 = Color3.fromRGB(32, 32, 37)
+box.Size = UDim2.new(1, 0, 0, 40)
+box.BackgroundColor3 = Color3.fromRGB(20, 18, 15)
+box.BorderSizePixel = 0
 box.Font = Enum.Font.Code
 box.TextSize = 14
 box.PlaceholderText = "paste key"
+box.PlaceholderColor3 = Color3.fromRGB(90, 85, 74)
 box.ClearTextOnFocus = false
-box.TextColor3 = Color3.new(1, 1, 1)
+box.TextColor3 = GOLD_A
+box.Text = ""
+box.ZIndex = 3
 box.Parent = card
 Instance.new("UICorner", box).CornerRadius = UDim.new(0, 8)
+local bstroke = Instance.new("UIStroke")
+bstroke.Color = BORDER
+bstroke.Transparency = 0.3
+bstroke.Parent = box
+box.Focused:Connect(function() tween(bstroke, { Transparency = 0 }, 0.15) end)
+box.FocusLost:Connect(function() tween(bstroke, { Transparency = 0.3 }, 0.15) end)
 
-local status = label("", 12, Color3.fromRGB(255, 120, 120))
+local status = label("", 11, Color3.fromRGB(226, 118, 106))
+local go = button("Continue", true)
 
-local go = Instance.new("TextButton")
-go.Size = UDim2.new(1, 0, 0, 38)
-go.BackgroundColor3 = Color3.fromRGB(0, 140, 70)
-go.TextColor3 = Color3.new(1, 1, 1)
-go.Font = Enum.Font.GothamBold
-go.TextSize = 14
-go.AutoButtonColor = false
-go.Text = "Continue"
-go.Parent = card
-Instance.new("UICorner", go).CornerRadius = UDim.new(0, 8)
+label("v" .. VERSION .. "  ·  cizzle", 10, Color3.fromRGB(96, 91, 80))
+
+--// intro animation
+task.spawn(function()
+    tween(glow, { BackgroundTransparency = 0.9, Size = UDim2.fromOffset(240, 240), Position = UDim2.new(0.5, -120, 0.5, -140) }, 0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+    tween(mark, { ImageTransparency = 0, Size = UDim2.fromOffset(170, 170), Position = UDim2.new(0.5, -85, 0.5, -105) }, 0.7, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+    task.wait(0.45)
+    tween(wordmark, { TextTransparency = 0 }, 0.5)
+    task.wait(0.9)
+
+    local out = tween(splash, { BackgroundTransparency = 1 }, 0.45)
+    tween(mark, { ImageTransparency = 1 }, 0.35)
+    tween(wordmark, { TextTransparency = 1 }, 0.3)
+    tween(glow, { BackgroundTransparency = 1 }, 0.35)
+
+    card.Position = UDim2.new(0.5, -152, 0.5, -110)
+    card.BackgroundTransparency = 1
+    for _, d in ipairs(card:GetDescendants()) do
+        if d:IsA("TextLabel") or d:IsA("TextButton") or d:IsA("TextBox") then d.TextTransparency = 1 end
+    end
+    tween(card, { Position = UDim2.new(0.5, -152, 0.5, -150), BackgroundTransparency = 0 }, 0.5, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
+    for _, d in ipairs(card:GetDescendants()) do
+        if d:IsA("TextLabel") or d:IsA("TextButton") or d:IsA("TextBox") then
+            tween(d, { TextTransparency = 0 }, 0.45)
+        end
+    end
+    task.wait(0.5)
+    out.Completed:Wait()
+    splash:Destroy()
+end)
+
+--// panel helpers
+local function panel()
+    local g2 = Instance.new("ScreenGui")
+    g2.IgnoreGuiInset = true
+    g2.DisplayOrder = 99
+    g2.Parent = pg
+
+    local c2 = Instance.new("Frame")
+    c2.Size = UDim2.fromOffset(304, 0)
+    c2.AutomaticSize = Enum.AutomaticSize.Y
+    c2.Position = UDim2.new(0.5, -152, 0.35, 0)
+    c2.BackgroundColor3 = CARD
+    c2.BorderSizePixel = 0
+    c2.Parent = g2
+    Instance.new("UICorner", c2).CornerRadius = UDim.new(0, 16)
+
+    local s2 = Instance.new("UIStroke")
+    s2.Color = BORDER
+    s2.Transparency = 0.35
+    s2.Parent = c2
+
+    local p2 = Instance.new("UIPadding")
+    p2.PaddingLeft = UDim.new(0, 18)
+    p2.PaddingRight = UDim.new(0, 18)
+    p2.PaddingTop = UDim.new(0, 20)
+    p2.PaddingBottom = UDim.new(0, 18)
+    p2.Parent = c2
+
+    Instance.new("UIListLayout", c2).Padding = UDim.new(0, 10)
+    return g2, c2
+end
+
+local function plabel(parent, text, size, color, font)
+    local l = Instance.new("TextLabel")
+    l.Size = UDim2.new(1, 0, 0, 0)
+    l.AutomaticSize = Enum.AutomaticSize.Y
+    l.BackgroundTransparency = 1
+    l.Font = font or Enum.Font.Gotham
+    l.TextSize = size
+    l.TextWrapped = true
+    l.TextXAlignment = Enum.TextXAlignment.Left
+    l.TextColor3 = color or TEXT
+    l.Text = text
+    l.Parent = parent
+    return l
+end
+
+local function pbutton(parent, text, gold)
+    local b = Instance.new("TextButton")
+    b.Size = UDim2.new(1, 0, 0, 40)
+    b.BackgroundColor3 = gold and GOLD_A or CARD
+    b.TextColor3 = gold and INK or TEXT
+    b.Font = Enum.Font.GothamBold
+    b.TextSize = 14
+    b.AutoButtonColor = false
+    b.Text = text
+    b.Parent = parent
+    Instance.new("UICorner", b).CornerRadius = UDim.new(0, 8)
+    if gold then
+        goldGradient(b)
+    else
+        local s = Instance.new("UIStroke")
+        s.Color = BORDER
+        s.Transparency = 0.2
+        s.Parent = b
+    end
+    return b
+end
+
+--// loading
+local function loadGame()
+    local entry = GAMES[game.PlaceId]
+
+    if not entry then
+        gui:Destroy()
+        local g2, c2 = panel()
+        plabel(c2, "Unsupported game", 19, TEXT, Enum.Font.Garamond)
+        plabel(c2, (game.Name or "This game") .. " isn't supported yet.", 12, MUTED)
+        local cb = pbutton(c2, "Copy Discord — request it", true)
+        cb.MouseButton1Click:Connect(function() pcall(setclipboard, DISCORD) end)
+        local cl = pbutton(c2, "Close", false)
+        cl.MouseButton1Click:Connect(function() g2:Destroy() end)
+        return
+    end
+
+    gui:Destroy()
+
+    local hub = {
+        name = "CizzleHUB",
+        game = entry.name,
+        version = VERSION,
+        discord = DISCORD,
+        toast = function(msg)
+            local t = Instance.new("TextLabel")
+            t.Size = UDim2.fromOffset(280, 42)
+            t.Position = UDim2.new(0.5, -140, 0.85, 0)
+            t.BackgroundColor3 = CARD
+            t.TextColor3 = GOLD_A
+            t.Font = Enum.Font.GothamMedium
+            t.TextSize = 13
+            t.Text = msg
+            t.Parent = pg
+            Instance.new("UICorner", t).CornerRadius = UDim.new(0, 8)
+            local s = Instance.new("UIStroke")
+            s.Color = BORDER
+            s.Transparency = 0.2
+            s.Parent = t
+            task.delay(3, function() t:Destroy() end)
+        end,
+    }
+    getgenv().CizzleHUB = hub
+
+    local ok, err = pcall(function()
+        local src = game:HttpGet(BASE .. entry.file)
+        local chunk = loadstring(src)
+        if not chunk then error("compile failed") end
+        chunk(hub)
+    end)
+
+    if not ok then
+        warn("CizzleHUB: " .. tostring(err))
+        local g2, c2 = panel()
+        plabel(c2, "Load failed", 19, Color3.fromRGB(240, 150, 140), Enum.Font.Garamond)
+        plabel(c2, tostring(err), 12, MUTED, Enum.Font.Code)
+        local cb = pbutton(c2, "Copy Discord", true)
+        cb.MouseButton1Click:Connect(function() pcall(setclipboard, DISCORD) end)
+        local cl = pbutton(c2, "Close", false)
+        cl.MouseButton1Click:Connect(function() g2:Destroy() end)
+    end
+end
 
 local function accept(k)
     pcall(function() writefile(KFILE, k) end)
-    gui:Destroy()
     print("CizzleHUB: key accepted")
+    loadGame()
 end
 
 go.MouseButton1Click:Connect(function()
@@ -114,11 +418,10 @@ go.MouseButton1Click:Connect(function()
     if KEYS[entered] then
         accept(entered)
     else
-        status.Text = "Invalid key."
+        status.Text = "Invalid or rotated key — grab a fresh one in #keys"
     end
 end)
 
--- auto-skip if a saved key still works
 pcall(function()
     if isfile(KFILE) then
         local saved = readfile(KFILE):gsub("%s+", ""):lower()
