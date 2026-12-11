@@ -1,4 +1,4 @@
---// CizzleHUB · Snipe For Animals — UI shell v3.1
+--// CizzleHUB · Snipe For Animals — UI shell v3.2
 local hub = ...
 local plr = game:GetService("Players").LocalPlayer
 local pg = plr:WaitForChild("PlayerGui")
@@ -6,7 +6,7 @@ local UIS = game:GetService("UserInputService")
 local TS = game:GetService("TweenService")
 
 local LOGO    = "rbxassetid://126551699543223"
-local VERSION = hub and hub.version or "3.1"
+local VERSION = hub and hub.version or "3.2"
 local DISCORD = (hub and hub.discord) or "https://discord.gg/Qwq7BKEmyZ"
 
 local VOID    = Color3.fromRGB(4, 4, 4)
@@ -59,12 +59,12 @@ end
 local function toast(msg)
     if hub and hub.toast then return hub.toast(msg) end
     local t = Instance.new("TextLabel")
-    t.Size = UDim2.fromOffset(280, 42)
-    t.Position = UDim2.new(0.5, -140, 0.85, 0)
+    t.Size = UDim2.fromOffset(250, 34)
+    t.Position = UDim2.new(0.5, -125, 0.85, 0)
     t.BackgroundColor3 = CARD
     t.TextColor3 = GOLD_A
     t.Font = Enum.Font.GothamMedium
-    t.TextSize = 13
+    t.TextSize = 11
     t.Text = msg
     t.Parent = pg
     Instance.new("UICorner", t).CornerRadius = UDim.new(0, 8)
@@ -84,22 +84,21 @@ gui.Parent = pg
 
 --// outer glow
 local glow = Instance.new("Frame")
-glow.Size = UDim2.new(1, 14, 1, 14)
-glow.Position = UDim2.new(0, -7, 0, -7)
+glow.Size = UDim2.new(1, 10, 1, 10)
+glow.Position = UDim2.new(0, -5, 0, -5)
 glow.BackgroundTransparency = 1
-glow.Parent = nil
-Instance.new("UICorner", glow).CornerRadius = UDim.new(0, 24)
+Instance.new("UICorner", glow).CornerRadius = UDim.new(0, 18)
 
 local gs = Instance.new("UIStroke")
 gs.Color = GOLD_A
-gs.Thickness = 7
+gs.Thickness = 5
 gs.Transparency = 0.86
 gs.Parent = glow
 
 --// card
 local card = Instance.new("Frame")
-card.Size = UDim2.fromOffset(350, 392)
-card.Position = UDim2.new(0, 16, 0.5, -196)
+card.Size = UDim2.fromOffset(254, 300)
+card.Position = UDim2.new(0, 12, 0.5, -150)
 card.BackgroundColor3 = CARD
 card.BorderSizePixel = 0
 card.ClipsDescendants = false
@@ -108,10 +107,10 @@ card.Parent = gui
 glow.Parent = card
 glow.ZIndex = -1
 
-Instance.new("UICorner", card).CornerRadius = UDim.new(0, 18)
+Instance.new("UICorner", card).CornerRadius = UDim.new(0, 13)
 
 local stroke = Instance.new("UIStroke")
-stroke.Thickness = 1.5
+stroke.Thickness = 1.2
 stroke.Transparency = 0.1
 stroke.Parent = card
 grad(stroke, 45)
@@ -127,7 +126,7 @@ end)
 
 --// header
 local head = Instance.new("Frame")
-head.Size = UDim2.new(1, 0, 0, 54)
+head.Size = UDim2.new(1, 0, 0, 44)
 head.BackgroundTransparency = 1
 head.Active = true
 head.ZIndex = 4
@@ -136,13 +135,13 @@ head.Parent = card
 local mark = Instance.new("ImageLabel")
 mark.Image = LOGO
 mark.ScaleType = Enum.ScaleType.Fit
-mark.Size = UDim2.fromOffset(38, 38)
-mark.Position = UDim2.new(0, 14, 0, 9)
+mark.Size = UDim2.fromOffset(28, 28)
+mark.Position = UDim2.new(0, 11, 0, 8)
 mark.BackgroundColor3 = PLATE
 mark.BorderSizePixel = 0
 mark.ZIndex = 4
 mark.Parent = head
-Instance.new("UICorner", mark).CornerRadius = UDim.new(0, 10)
+Instance.new("UICorner", mark).CornerRadius = UDim.new(0, 8)
 local mstroke = Instance.new("UIStroke")
 mstroke.Color = GOLD_B
 mstroke.Thickness = 1
@@ -150,11 +149,11 @@ mstroke.Transparency = 0.35
 mstroke.Parent = mark
 
 local title = Instance.new("TextLabel")
-title.Size = UDim2.new(1, -160, 0, 26)
-title.Position = UDim2.new(0, 60, 0, 8)
+title.Size = UDim2.fromOffset(44, 20)
+title.Position = UDim2.new(0, 45, 0, 5)
 title.BackgroundTransparency = 1
 title.Font = Enum.Font.Garamond
-title.TextSize = 21
+title.TextSize = 16
 title.TextXAlignment = Enum.TextXAlignment.Left
 title.TextColor3 = GOLD_A
 title.Text = "Cizzle"
@@ -163,11 +162,11 @@ title.Parent = head
 sheen(grad(title))
 
 local titleHUB = Instance.new("TextLabel")
-titleHUB.Size = UDim2.fromOffset(48, 26)
-titleHUB.Position = UDim2.new(0, 118, 0, 8)
+titleHUB.Size = UDim2.fromOffset(38, 20)
+titleHUB.Position = UDim2.new(0, 83, 0, 5)
 titleHUB.BackgroundTransparency = 1
 titleHUB.Font = Enum.Font.Garamond
-titleHUB.TextSize = 21
+titleHUB.TextSize = 16
 titleHUB.TextXAlignment = Enum.TextXAlignment.Left
 titleHUB.TextColor3 = GOLD_HI
 titleHUB.Text = "HUB"
@@ -176,11 +175,11 @@ titleHUB.Parent = head
 sheen(grad(titleHUB))
 
 local sub = Instance.new("TextLabel")
-sub.Size = UDim2.new(1, -160, 0, 12)
-sub.Position = UDim2.new(0, 60, 0, 32)
+sub.Size = UDim2.new(1, -130, 0, 10)
+sub.Position = UDim2.new(0, 45, 0, 24)
 sub.BackgroundTransparency = 1
 sub.Font = Enum.Font.Gotham
-sub.TextSize = 9
+sub.TextSize = 7
 sub.TextXAlignment = Enum.TextXAlignment.Left
 sub.TextColor3 = MUTED
 sub.Text = "SNIPE FOR ANIMALS"
@@ -188,25 +187,25 @@ sub.ZIndex = 4
 sub.Parent = head
 
 local closeBtn = Instance.new("TextButton")
-closeBtn.Size = UDim2.fromOffset(24, 24)
-closeBtn.Position = UDim2.new(1, -34, 0, 14)
+closeBtn.Size = UDim2.fromOffset(20, 20)
+closeBtn.Position = UDim2.new(1, -27, 0, 11)
 closeBtn.BackgroundColor3 = PLATE2
 closeBtn.TextColor3 = GOLD_A
 closeBtn.Font = Enum.Font.GothamBold
-closeBtn.TextSize = 14
+closeBtn.TextSize = 12
 closeBtn.AutoButtonColor = false
 closeBtn.Text = "×"
 closeBtn.ZIndex = 4
 closeBtn.Parent = head
-Instance.new("UICorner", closeBtn).CornerRadius = UDim.new(0, 7)
+Instance.new("UICorner", closeBtn).CornerRadius = UDim.new(0, 6)
 local cst = Instance.new("UIStroke")
 cst.Color = BORDER
 cst.Transparency = 0.3
 cst.Parent = closeBtn
 
 local hrule = Instance.new("Frame")
-hrule.Size = UDim2.new(1, -28, 0, 1)
-hrule.Position = UDim2.new(0, 14, 0, 53)
+hrule.Size = UDim2.new(1, -22, 0, 1)
+hrule.Position = UDim2.new(0, 11, 0, 43)
 hrule.BackgroundColor3 = BORDER
 hrule.BorderSizePixel = 0
 hrule.BackgroundTransparency = 0.3
@@ -215,39 +214,47 @@ hrule.Parent = card
 
 --// sidebar
 local side = Instance.new("Frame")
-side.Size = UDim2.fromOffset(78, 292)
-side.Position = UDim2.new(0, 14, 0, 64)
+side.Size = UDim2.fromOffset(54, 210)
+side.Position = UDim2.new(0, 11, 0, 52)
 side.BackgroundTransparency = 1
 side.Parent = card
-Instance.new("UIListLayout", side).Padding = UDim.new(0, 6)
+Instance.new("UIListLayout", side).Padding = UDim.new(0, 4)
 
 local vrule = Instance.new("Frame")
-vrule.Size = UDim2.new(0, 1, 0, 292)
-vrule.Position = UDim2.new(0, 100, 0, 64)
+vrule.Size = UDim2.new(0, 1, 0, 210)
+vrule.Position = UDim2.new(0, 71, 0, 52)
 vrule.BackgroundColor3 = BORDER
 vrule.BorderSizePixel = 0
 vrule.BackgroundTransparency = 0.55
 vrule.Parent = card
 
---// content
-local content = Instance.new("Frame")
-content.Size = UDim2.fromOffset(232, 292)
-content.Position = UDim2.new(0, 108, 0, 64)
+--// content (scrolls)
+local content = Instance.new("ScrollingFrame")
+content.Size = UDim2.fromOffset(164, 210)
+content.Position = UDim2.new(0, 78, 0, 52)
 content.BackgroundTransparency = 1
+content.BorderSizePixel = 0
+content.ScrollBarThickness = 2
+content.ScrollBarImageColor3 = GOLD_B
+content.ScrollBarImageTransparency = 0.25
+content.CanvasSize = UDim2.new(0, 0, 0, 0)
+content.AutomaticCanvasSize = Enum.AutomaticSize.Y
+content.ScrollingDirection = Enum.ScrollingDirection.Y
+content.ElasticBehavior = Enum.ElasticBehavior.WhenScrollable
 content.Parent = card
 
 --// reopen bubble
 local bubble = Instance.new("ImageButton")
 bubble.Image = LOGO
 bubble.ScaleType = Enum.ScaleType.Fit
-bubble.Size = UDim2.fromOffset(44, 44)
-bubble.Position = UDim2.new(0, 16, 0.5, -22)
+bubble.Size = UDim2.fromOffset(36, 36)
+bubble.Position = UDim2.new(0, 12, 0.5, -18)
 bubble.BackgroundColor3 = PLATE
 bubble.BorderSizePixel = 0
 bubble.AutoButtonColor = false
 bubble.Visible = false
 bubble.Parent = gui
-Instance.new("UICorner", bubble).CornerRadius = UDim.new(0, 12)
+Instance.new("UICorner", bubble).CornerRadius = UDim.new(0, 10)
 local bst = Instance.new("UIStroke")
 bst.Color = GOLD_B
 bst.Transparency = 0.35
@@ -257,22 +264,22 @@ local state = {}
 getgenv().CizzleSFA = state
 
 local status = Instance.new("TextLabel")
-status.Size = UDim2.new(1, -28, 0, 14)
-status.Position = UDim2.new(0, 14, 1, -22)
+status.Size = UDim2.new(1, -90, 0, 12)
+status.Position = UDim2.new(0, 11, 1, -18)
 status.BackgroundTransparency = 1
 status.Font = Enum.Font.Gotham
-status.TextSize = 10
+status.TextSize = 8
 status.TextXAlignment = Enum.TextXAlignment.Left
 status.TextColor3 = GOLD_B
 status.Text = "shell only · nothing wired"
 status.Parent = card
 
 local foot = Instance.new("TextLabel")
-foot.Size = UDim2.fromOffset(90, 14)
-foot.Position = UDim2.new(1, -104, 1, -22)
+foot.Size = UDim2.fromOffset(76, 12)
+foot.Position = UDim2.new(1, -87, 1, -18)
 foot.BackgroundTransparency = 1
 foot.Font = Enum.Font.Gotham
-foot.TextSize = 9
+foot.TextSize = 7
 foot.TextXAlignment = Enum.TextXAlignment.Right
 foot.TextColor3 = Color3.fromRGB(98, 92, 80)
 foot.Text = "v" .. VERSION .. " · " .. tostring(game.PlaceId)
@@ -281,40 +288,40 @@ foot.Parent = card
 --// page builder
 local pages = {}
 local tabs = {}
-local activePage = nil
 
 local function page(name, icon)
     local p = Instance.new("Frame")
-    p.Size = UDim2.fromScale(1, 1)
+    p.Size = UDim2.new(1, 0, 0, 0)
+    p.AutomaticSize = Enum.AutomaticSize.Y
     p.BackgroundTransparency = 1
     p.Visible = false
     p.Parent = content
     local l = Instance.new("UIListLayout")
-    l.Padding = UDim.new(0, 6)
+    l.Padding = UDim.new(0, 4)
     l.SortOrder = Enum.SortOrder.LayoutOrder
     l.Parent = p
 
     local h = Instance.new("Frame")
-    h.Size = UDim2.new(1, 0, 0, 22)
+    h.Size = UDim2.new(1, 0, 0, 16)
     h.BackgroundTransparency = 1
     h.LayoutOrder = 0
     h.Parent = p
 
     local hi = Instance.new("TextLabel")
-    hi.Size = UDim2.fromOffset(16, 22)
+    hi.Size = UDim2.fromOffset(12, 16)
     hi.BackgroundTransparency = 1
     hi.Font = Enum.Font.GothamBold
-    hi.TextSize = 12
+    hi.TextSize = 9
     hi.TextColor3 = GOLD_A
     hi.Text = icon
     hi.Parent = h
 
     local hl = Instance.new("TextLabel")
-    hl.Size = UDim2.new(1, -20, 0, 22)
-    hl.Position = UDim2.new(0, 20, 0, 0)
+    hl.Size = UDim2.new(1, -15, 0, 16)
+    hl.Position = UDim2.new(0, 15, 0, 0)
     hl.BackgroundTransparency = 1
     hl.Font = Enum.Font.GothamBold
-    hl.TextSize = 11
+    hl.TextSize = 9
     hl.TextXAlignment = Enum.TextXAlignment.Left
     hl.TextColor3 = GOLD_A
     hl.Text = name
@@ -335,34 +342,34 @@ end
 
 local function tab(name, icon, order)
     local b = Instance.new("TextButton")
-    b.Size = UDim2.new(1, 0, 0, 44)
+    b.Size = UDim2.new(1, 0, 0, 34)
     b.BackgroundColor3 = PLATE
     b.AutoButtonColor = false
     b.Text = ""
     b.LayoutOrder = order
     b.Parent = side
-    Instance.new("UICorner", b).CornerRadius = UDim.new(0, 10)
+    Instance.new("UICorner", b).CornerRadius = UDim.new(0, 8)
     local s = Instance.new("UIStroke")
     s.Color = BORDER
     s.Transparency = 0.5
     s.Parent = b
 
     local gi = Instance.new("TextLabel")
-    gi.Size = UDim2.new(1, 0, 0, 20)
-    gi.Position = UDim2.new(0, 0, 0, 4)
+    gi.Size = UDim2.new(1, 0, 0, 16)
+    gi.Position = UDim2.new(0, 0, 0, 3)
     gi.BackgroundTransparency = 1
     gi.Font = Enum.Font.GothamBold
-    gi.TextSize = 13
+    gi.TextSize = 10
     gi.TextColor3 = MUTED
     gi.Text = icon
     gi.Parent = b
 
     local gl = Instance.new("TextLabel")
-    gl.Size = UDim2.new(1, 0, 0, 12)
-    gl.Position = UDim2.new(0, 0, 0, 24)
+    gl.Size = UDim2.new(1, 0, 0, 10)
+    gl.Position = UDim2.new(0, 0, 0, 19)
     gl.BackgroundTransparency = 1
     gl.Font = Enum.Font.GothamMedium
-    gl.TextSize = 9
+    gl.TextSize = 7
     gl.TextColor3 = MUTED
     gl.Text = name
     gl.Parent = b
@@ -383,42 +390,42 @@ end
 
 local function showPage(name)
     for n, p in pairs(pages) do p.Visible = (n == name) end
-    activePage = name
+    content.CanvasPosition = Vector2.zero
     paintTabs(name)
 end
 
 --// rows
 local function rowFrame(parent, order)
     local r = Instance.new("Frame")
-    r.Size = UDim2.new(1, 0, 0, 30)
+    r.Size = UDim2.new(1, 0, 0, 26)
     r.BackgroundColor3 = PLATE
     r.BorderSizePixel = 0
     r.LayoutOrder = order
     r.Parent = parent
-    Instance.new("UICorner", r).CornerRadius = UDim.new(0, 8)
+    Instance.new("UICorner", r).CornerRadius = UDim.new(0, 7)
     local p = Instance.new("UIPadding")
-    p.PaddingLeft = UDim.new(0, 7)
-    p.PaddingRight = UDim.new(0, 7)
+    p.PaddingLeft = UDim.new(0, 6)
+    p.PaddingRight = UDim.new(0, 6)
     p.Parent = r
     return r
 end
 
 local function rowLabel(r, icon, text)
     local i = Instance.new("TextLabel")
-    i.Size = UDim2.fromOffset(14, 30)
+    i.Size = UDim2.fromOffset(11, 26)
     i.BackgroundTransparency = 1
     i.Font = Enum.Font.GothamBold
-    i.TextSize = 11
+    i.TextSize = 9
     i.TextColor3 = GOLD_B
     i.Text = icon
     i.Parent = r
 
     local l = Instance.new("TextLabel")
-    l.Size = UDim2.new(1, -92, 1, 0)
-    l.Position = UDim2.new(0, 18, 0, 0)
+    l.Size = UDim2.new(1, -62, 1, 0)
+    l.Position = UDim2.new(0, 14, 0, 0)
     l.BackgroundTransparency = 1
     l.Font = Enum.Font.GothamMedium
-    l.TextSize = 11
+    l.TextSize = 10
     l.TextXAlignment = Enum.TextXAlignment.Left
     l.TextColor3 = TEXT
     l.Text = text
@@ -431,8 +438,8 @@ local function toggleRow(parent, icon, text, key, order)
     rowLabel(r, icon, text)
 
     local sw = Instance.new("TextButton")
-    sw.Size = UDim2.fromOffset(38, 20)
-    sw.Position = UDim2.new(1, -38, 0.5, -10)
+    sw.Size = UDim2.fromOffset(32, 17)
+    sw.Position = UDim2.new(1, -32, 0.5, -8)
     sw.BackgroundColor3 = PLATE2
     sw.AutoButtonColor = false
     sw.Text = ""
@@ -444,8 +451,8 @@ local function toggleRow(parent, icon, text, key, order)
     s.Parent = sw
 
     local knob = Instance.new("Frame")
-    knob.Size = UDim2.fromOffset(14, 14)
-    knob.Position = UDim2.new(0, 3, 0.5, -7)
+    knob.Size = UDim2.fromOffset(12, 12)
+    knob.Position = UDim2.new(0, 3, 0.5, -6)
     knob.BackgroundColor3 = Color3.fromRGB(112, 106, 92)
     knob.Parent = sw
     Instance.new("UICorner", knob).CornerRadius = UDim.new(1, 0)
@@ -454,7 +461,7 @@ local function toggleRow(parent, icon, text, key, order)
     state[key] = false
 
     local function paint(animate)
-        local target = on and UDim2.new(1, -17, 0.5, -7) or UDim2.new(0, 3, 0.5, -7)
+        local target = on and UDim2.new(1, -15, 0.5, -6) or UDim2.new(0, 3, 0.5, -6)
         if animate then
             tween(knob, { Position = target, BackgroundColor3 = on and INK or Color3.fromRGB(112, 106, 92) }, 0.16)
             tween(sw, { BackgroundColor3 = on and GOLD_A or PLATE2 }, 0.16)
@@ -485,16 +492,16 @@ local function cycleRow(parent, icon, text, key, options, order)
     state[key] = options[1]
 
     local b = Instance.new("TextButton")
-    b.Size = UDim2.fromOffset(52, 20)
-    b.Position = UDim2.new(1, -52, 0.5, -10)
+    b.Size = UDim2.fromOffset(44, 17)
+    b.Position = UDim2.new(1, -44, 0.5, -8)
     b.BackgroundColor3 = PLATE2
     b.AutoButtonColor = false
     b.Font = Enum.Font.GothamBold
-    b.TextSize = 9
+    b.TextSize = 8
     b.TextColor3 = GOLD_A
     b.Text = options[1]
     b.Parent = r
-    Instance.new("UICorner", b).CornerRadius = UDim.new(0, 6)
+    Instance.new("UICorner", b).CornerRadius = UDim.new(0, 5)
     local s = Instance.new("UIStroke")
     s.Color = BORDER
     s.Transparency = 0.35
@@ -514,16 +521,16 @@ local function actionRow(parent, icon, text, fn, order)
     local r = rowFrame(parent, order)
     rowLabel(r, icon, text)
     local b = Instance.new("TextButton")
-    b.Size = UDim2.fromOffset(52, 20)
-    b.Position = UDim2.new(1, -52, 0.5, -10)
+    b.Size = UDim2.fromOffset(44, 17)
+    b.Position = UDim2.new(1, -44, 0.5, -8)
     b.BackgroundColor3 = GOLD_A
     b.AutoButtonColor = false
     b.Font = Enum.Font.GothamBold
-    b.TextSize = 9
+    b.TextSize = 8
     b.TextColor3 = INK
     b.Text = "RUN"
     b.Parent = r
-    Instance.new("UICorner", b).CornerRadius = UDim.new(0, 6)
+    Instance.new("UICorner", b).CornerRadius = UDim.new(0, 5)
     sheen(grad(b))
     b.MouseButton1Click:Connect(fn)
     return r
