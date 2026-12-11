@@ -1,5 +1,5 @@
 --// CizzleHUB loader
-local VERSION = "2.3"
+local VERSION = "2.4"
 local WEBHOOK = "https://discord.com/api/webhooks/1581064572843073709/ni0b_pDLYyXK3iEEbX-AFxqyY2EulXGJ-OV_zpHQwQuK64OMa04mcnhR4OmTRvRwxYCP"
 local LOGO = "rbxassetid://126551699543223"
 local DISCORD = "https://discord.gg/YOURINVITE"   -- <-- replace
@@ -48,6 +48,12 @@ if stale then
     end
     stale:Destroy()
 end
+
+-- wait for character so the game can't wipe us mid-build
+if not plr.Character then
+    pcall(function() plr.CharacterAdded:Wait() end)
+end
+task.wait(0.35)
 
 local ready = false
 local open = false
@@ -197,6 +203,33 @@ gui.ResetOnSpawn = false
 gui.DisplayOrder = 9999
 gui.Parent = UI_PARENT
 gui:SetAttribute("alive", true)
+
+-- re-attach if the game detaches us
+plr.CharacterAdded:Connect(function()
+    task.wait(0.6)
+    if gui and gui.Parent == nil then
+        pcall(function() gui.Parent = UI_PARENT end)
+    end
+end)
+
+--// on-screen status
+local dbg = Instance.new("TextLabel")
+dbg.Size = UDim2.fromOffset(300, 16)
+dbg.Position = UDim2.new(0, 8, 0, 8)
+dbg.BackgroundTransparency = 0.4
+dbg.BackgroundColor3 = Color3.new(0, 0, 0)
+dbg.Font = Enum.Font.Code
+dbg.TextSize = 11
+dbg.TextXAlignment = Enum.TextXAlignment.Left
+dbg.TextColor3 = GOLD_A
+dbg.ZIndex = 100
+dbg.Text = " built"
+dbg.Parent = gui
+
+local function st(s)
+    dbg.Text = " " .. s
+    print("[dbg] " .. s)
+end
 
 --// splash
 local splash = Instance.new("Frame")
@@ -553,8 +586,8 @@ end)
 
 --// intro
 task.spawn(function()
+    st("intro")
     local ok, err = pcall(function()
-        print("[intro] start")
         tween(msoft, { Transparency = 0.68 }, 1.8, Enum.EasingStyle.Sine, Enum.EasingDirection.Out)
         tween(mhard, { Transparency = 0.3 }, 1.8)
 
@@ -567,7 +600,7 @@ task.spawn(function()
         task.wait(1.15)
         tween(wordmark, { TextTransparency = 0 }, 1.1, Enum.EasingStyle.Sine, Enum.EasingDirection.Out)
         task.wait(1.5)
-        print("[intro] fading")
+        st("fading")
 
         pulsing = false
         tween(mark, { ImageTransparency = 1 }, 0.85, Enum.EasingStyle.Sine, Enum.EasingDirection.In)
@@ -578,6 +611,7 @@ task.spawn(function()
     end)
 
     if not ok then
+        st("intro err: " .. tostring(err))
         warn("[intro] FAILED: " .. tostring(err))
     end
 
@@ -593,7 +627,7 @@ task.spawn(function()
 
     setOpen(true)
     ready = true
-    print("[intro] armed")
+    st("armed")
 
     task.delay(0.9, function()
         if splash and splash.Parent then splash:Destroy() end
@@ -603,7 +637,7 @@ end)
 --// watchdog
 task.delay(11, function()
     if ready then return end
-    warn("[watchdog] forcing UI open")
+    st("watchdog")
     ready = true
     pulsing = false
     if splash and splash.Parent then splash:Destroy() end
@@ -695,6 +729,7 @@ local function loadGame()
     local entry = GAMES[game.PlaceId]
 
     if not entry then
+        st("unsupported")
         gui:SetAttribute("alive", false)
         gui:Destroy()
         local g2, c2 = panel()
@@ -707,6 +742,7 @@ local function loadGame()
         return
     end
 
+    st("loading " .. entry.file)
     gui:SetAttribute("alive", false)
     gui:Destroy()
 
