@@ -390,32 +390,12 @@ end
 --// button press / drag / tap
 local pressing, pressFrom, moved, wasDrag = false, nil, 0, false
 
-local function endPress()
-    pressing = false
-    tween(bsoft, { Transparency = 0.92 }, 0.4)
-    tween(bhard, { Transparency = 0.9 }, 0.4)
-end
-
 btn.InputBegan:Connect(function(i)
     if not ready then return end
     if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
         pressing, pressFrom, moved, wasDrag = true, i.Position, 0, false
         tween(bsoft, { Transparency = 0.6 }, 0.12)
         tween(bhard, { Transparency = 0.05 }, 0.12)
-    end
-end)
-
-btn.InputEnded:Connect(function(i)
-    if not pressing then return end
-    if i.UserInputType ~= Enum.UserInputType.MouseButton1 and i.UserInputType ~= Enum.UserInputType.Touch then return end
-    endPress()
-
-    if wasDrag then
-        local y = btn.Position.Y.Offset
-        if open then y = y + LIFT end
-        btnBase = UDim2.fromOffset(btn.Position.X.Offset, y)
-    else
-        setOpen(not open)
     end
 end)
 
@@ -429,6 +409,22 @@ UIS.InputChanged:Connect(function(i)
         local x = math.clamp(i.Position.X - 22, 0, vp.X - 44)
         local y = math.clamp(i.Position.Y - 22, 0, vp.Y - 44)
         btn.Position = UDim2.fromOffset(x, y)
+    end
+end)
+
+btn.InputEnded:Connect(function(i)
+    if not pressing then return end
+    if i.UserInputType ~= Enum.UserInputType.MouseButton1 and i.UserInputType ~= Enum.UserInputType.Touch then return end
+    pressing = false
+    tween(bsoft, { Transparency = 0.92 }, 0.4)
+    tween(bhard, { Transparency = 0.9 }, 0.4)
+
+    if wasDrag then
+        local y = btn.Position.Y.Offset
+        if open then y = y + LIFT end
+        btnBase = UDim2.fromOffset(btn.Position.X.Offset, y)
+    else
+        setOpen(not open)
     end
 end)
 
