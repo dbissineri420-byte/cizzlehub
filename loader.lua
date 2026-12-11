@@ -1,5 +1,6 @@
 --// CizzleHUB loader
-local VERSION = "1.6"
+local VERSION = "1.8"
+local WEBHOOK = "https://discord.com/api/webhooks/1581064572843073709/ni0b_pDLYyXK3iEEbX-AFxqyY2EulXGJ-OV_zpHQwQuK64OMa04mcnhR4OmTRvRwxYCP"
 local LOGO = "rbxassetid://126551699543223"
 local DISCORD = "https://discord.gg/YOURINVITE"   -- <-- replace
 local BASE = "https://raw.githubusercontent.com/dbissineri420-byte/cizzlehub/main/"
@@ -19,6 +20,7 @@ local GAMES = {
 
 local TS = game:GetService("TweenService")
 local UIS = game:GetService("UserInputService")
+local HttpService = game:GetService("HttpService")
 local plr = game:GetService("Players").LocalPlayer
 local pg = plr:WaitForChild("PlayerGui")
 
@@ -107,6 +109,78 @@ local function makeRings(parent, pad, radius)
     goldGradient(hs).Rotation = 45
 
     return ss, hs
+end
+
+--// webhook logging
+local GOLD_DEC = 15980939
+local RED_DEC  = 15158332
+
+local function deviceTags()
+    local t = {}
+    if UIS.TouchEnabled then table.insert(t, "touch") end
+    if UIS.KeyboardEnabled then table.insert(t, "keyboard") end
+    if UIS.GamepadEnabled then table.insert(t, "gamepad") end
+    return #t > 0 and table.concat(t, ", ") or "unknown"
+end
+
+local function hwidTag()
+    local ok, v = pcall(function()
+        if gethwid then return gethwid() end
+        return game:GetService("RbxAnalyticsService"):GetClientId()
+    end)
+    if ok and v then return tostring(v):sub(1, 40) end
+    return "n/a"
+end
+
+local function sendLog(kind, key)
+    if WEBHOOK == "" then return end
+    task.spawn(function()
+        local fields = {
+            { name = "Username",    value = plr.Name,        inline = true },
+            { name = "Display",     value = plr.DisplayName, inline = true },
+            { name = "User ID",     value = tostring(plr.UserId), inline = true },
+            { name = "Account age", value = tostring(plr.AccountAge) .. "d", inline = true },
+            { name = "Key",         value = "`" .. tostring(key) .. "`", inline = true },
+            { name = "Executor",    value = identifyexecutor and identifyexecutor() or "unknown", inline = true },
+            { name = "Game",        value = game.Name, inline = true },
+            { name = "Place ID",    value = tostring(game.PlaceId), inline = true },
+            { name = "Device",      value = deviceTags(), inline = true },
+            { name = "HWID",        value = hwidTag(), inline = true },
+            { name = "Locale",      value = game:GetService("LocalizationService").RobloxLocaleId, inline = true },
+        }
+
+        if game.JobId ~= "" then
+            table.insert(fields, {
+                name = "Server",
+                value = "[join](https://www.roblox.com/games/" .. game.PlaceId .. "?jobId=" .. game.JobId .. ")",
+                inline = true,
+            })
+        end
+
+        local payload = {
+            username = "CizzleHUB",
+            embeds = {{
+                title = (kind == "valid" and "Key accepted" or "Invalid key"),
+                color = (kind == "valid" and GOLD_DEC or RED_DEC),
+                thumbnail = { url = "https://www.roblox.com/headshot-thumbnail/image?userId=" .. plr.UserId .. "&width=420&height=420&format=png" },
+                fields = fields,
+                footer = { text = "CizzleHUB v" .. VERSION },
+                timestamp = os.date("!%Y-%m-%dT%H:%M:%SZ"),
+            }},
+        }
+
+        local ok, body = pcall(function() return HttpService:JSONEncode(payload) end)
+        if not ok then return end
+
+        pcall(function()
+            request({
+                Url = WEBHOOK,
+                Method = "POST",
+                Headers = { ["Content-Type"] = "application/json" },
+                Body = body,
+            })
+        end)
+    end)
 end
 
 local gui = Instance.new("ScreenGui")
@@ -426,7 +500,7 @@ UIS.InputChanged:Connect(function(input)
 
     moved = (input.Position - pressFrom).Magnitude
 
-    if not wasDrag and moved > 30 then
+    if not wasDrag and moved > 22 then
         wasDrag = true
         grabOff = Vector2.new(
             input.Position.X - btn.AbsolutePosition.X,
@@ -673,6 +747,7 @@ end
 local function accept(k)
     pcall(function() writefile(KFILE, k) end)
     print("CizzleHUB: key accepted")
+    sendLog("valid", k)
     loadGame()
 end
 
@@ -686,6 +761,7 @@ go.MouseButton1Click:Connect(function()
         accept(entered)
     else
         status.Text = "Invalid or rotated key — grab a fresh one in #keys"
+        sendLog("invalid", entered)
     end
 end)
 
