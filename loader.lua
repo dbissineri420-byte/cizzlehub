@@ -1,5 +1,5 @@
 --// CizzleHUB loader
-local VERSION = "2.5"
+local VERSION = "2.7"
 local WEBHOOK = "https://discord.com/api/webhooks/1581064572843073709/ni0b_pDLYyXK3iEEbX-AFxqyY2EulXGJ-OV_zpHQwQuK64OMa04mcnhR4OmTRvRwxYCP"
 local LOGO = "rbxassetid://126551699543223"
 local DISCORD = "https://discord.gg/YOURINVITE"   -- <-- replace
@@ -40,13 +40,8 @@ local INK     = Color3.fromRGB(20, 16, 6)
 
 print("CizzleHUB: v" .. VERSION)
 
-local stale = pg:FindFirstChild("CizzleHUB")
-if stale then
-    if stale:GetAttribute("alive") == true then
-        print("CizzleHUB: menu already open")
-        return
-    end
-    stale:Destroy()
+while pg:FindFirstChild("CizzleHUB") do
+    pg:FindFirstChild("CizzleHUB"):Destroy()
 end
 
 local ready = false
@@ -223,7 +218,6 @@ plr.CharacterAdded:Connect(function()
     end
 end)
 
--- bounded wait, never blocks forever
 if not plr.Character then
     st("waiting char")
     local t0 = os.clock()
@@ -689,7 +683,7 @@ local function panel()
     return g2, c2
 end
 
-local function plabel(parent, text, size, color, font)
+local function plabel(parent, text, size, color, font, order)
     local l = Instance.new("TextLabel")
     l.Size = UDim2.new(1, 0, 0, 0)
     l.AutomaticSize = Enum.AutomaticSize.Y
@@ -700,11 +694,12 @@ local function plabel(parent, text, size, color, font)
     l.TextXAlignment = Enum.TextXAlignment.Left
     l.TextColor3 = color or TEXT
     l.Text = text
+    l.LayoutOrder = order or 0
     l.Parent = parent
     return l
 end
 
-local function pbutton(parent, text, gold)
+local function pbutton(parent, text, gold, order)
     local b = Instance.new("TextButton")
     b.Size = UDim2.new(1, 0, 0, 40)
     b.BackgroundColor3 = gold and GOLD_A or CARD
@@ -713,6 +708,7 @@ local function pbutton(parent, text, gold)
     b.TextSize = 14
     b.AutoButtonColor = false
     b.Text = text
+    b.LayoutOrder = order or 0
     b.Parent = parent
     Instance.new("UICorner", b).CornerRadius = UDim.new(0, 8)
     if gold then
@@ -735,11 +731,11 @@ local function loadGame()
         gui:SetAttribute("alive", false)
         gui:Destroy()
         local g2, c2 = panel()
-        plabel(c2, "Unsupported game", 19, TEXT, Enum.Font.Garamond)
-        plabel(c2, (game.Name or "This game") .. " isn't supported yet.", 12, MUTED)
-        local cb = pbutton(c2, "Copy Discord — request it", true)
+        plabel(c2, "Unsupported game", 19, TEXT, Enum.Font.Garamond, 1)
+        plabel(c2, (game.Name or "This game") .. " isn't supported yet.", 12, MUTED, nil, 2)
+        local cb = pbutton(c2, "Copy Discord — request it", true, 3)
         cb.MouseButton1Click:Connect(function() pcall(setclipboard, DISCORD) end)
-        local cl = pbutton(c2, "Close", false)
+        local cl = pbutton(c2, "Close", false, 4)
         cl.MouseButton1Click:Connect(function() g2:Destroy() end)
         return
     end
@@ -783,11 +779,11 @@ local function loadGame()
     if not ok then
         warn("CizzleHUB: " .. tostring(err))
         local g2, c2 = panel()
-        plabel(c2, "Load failed", 19, Color3.fromRGB(240, 150, 140), Enum.Font.Garamond)
-        plabel(c2, tostring(err), 12, MUTED, Enum.Font.Code)
-        local cb = pbutton(c2, "Copy Discord", true)
+        plabel(c2, "Load failed", 19, Color3.fromRGB(240, 150, 140), Enum.Font.Garamond, 1)
+        plabel(c2, tostring(err), 12, MUTED, Enum.Font.Code, 2)
+        local cb = pbutton(c2, "Copy Discord", true, 3)
         cb.MouseButton1Click:Connect(function() pcall(setclipboard, DISCORD) end)
-        local cl = pbutton(c2, "Close", false)
+        local cl = pbutton(c2, "Close", false, 4)
         cl.MouseButton1Click:Connect(function() g2:Destroy() end)
     end
 end
