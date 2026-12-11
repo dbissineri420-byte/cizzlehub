@@ -1,5 +1,5 @@
 --// CizzleHUB loader
-local VERSION = "2.1"
+local VERSION = "2.2"
 local WEBHOOK = "https://discord.com/api/webhooks/1581064572843073709/ni0b_pDLYyXK3iEEbX-AFxqyY2EulXGJ-OV_zpHQwQuK64OMa04mcnhR4OmTRvRwxYCP"
 local LOGO = "rbxassetid://126551699543223"
 local DISCORD = "https://discord.gg/YOURINVITE"   -- <-- replace
@@ -26,6 +26,12 @@ local HttpService = game:GetService("HttpService")
 local plr = game:GetService("Players").LocalPlayer
 local pg = plr:WaitForChild("PlayerGui")
 
+local UI_PARENT = pg
+pcall(function()
+    local h = gethui()
+    if h then UI_PARENT = h end
+end)
+
 local VOID    = Color3.fromRGB(5, 5, 5)
 local CARD    = Color3.fromRGB(8, 7, 6)
 local PLATE   = Color3.fromRGB(14, 13, 11)
@@ -39,9 +45,13 @@ local INK     = Color3.fromRGB(20, 16, 6)
 
 print("CizzleHUB: v" .. VERSION)
 
-if pg:FindFirstChild("CizzleHUB") then
-    print("CizzleHUB: menu already open")
-    return
+local stale = pg:FindFirstChild("CizzleHUB")
+if stale then
+    if stale:GetAttribute("alive") == true then
+        print("CizzleHUB: menu already open")
+        return
+    end
+    stale:Destroy()
 end
 
 local ready = false
@@ -189,8 +199,9 @@ local gui = Instance.new("ScreenGui")
 gui.Name = "CizzleHUB"
 gui.IgnoreGuiInset = true
 gui.ResetOnSpawn = false
-gui.DisplayOrder = 99
-gui.Parent = pg
+gui.DisplayOrder = 9999
+gui.Parent = UI_PARENT
+gui:SetAttribute("alive", true)
 
 --// splash
 local splash = Instance.new("Frame")
@@ -619,8 +630,8 @@ end)
 local function panel()
     local g2 = Instance.new("ScreenGui")
     g2.IgnoreGuiInset = true
-    g2.DisplayOrder = 99
-    g2.Parent = pg
+    g2.DisplayOrder = 9999
+    g2.Parent = UI_PARENT
 
     local c2 = Instance.new("Frame")
     c2.Size = UDim2.fromOffset(304, 0)
@@ -689,6 +700,7 @@ local function loadGame()
     local entry = GAMES[game.PlaceId]
 
     if not entry then
+        gui:SetAttribute("alive", false)
         gui:Destroy()
         local g2, c2 = panel()
         plabel(c2, "Unsupported game", 19, TEXT, Enum.Font.Garamond)
@@ -700,6 +712,7 @@ local function loadGame()
         return
     end
 
+    gui:SetAttribute("alive", false)
     gui:Destroy()
 
     local hub = {
@@ -716,7 +729,7 @@ local function loadGame()
             t.Font = Enum.Font.GothamMedium
             t.TextSize = 13
             t.Text = msg
-            t.Parent = pg
+            t.Parent = UI_PARENT
             Instance.new("UICorner", t).CornerRadius = UDim.new(0, 8)
             local s = Instance.new("UIStroke")
             s.Color = BORDER
