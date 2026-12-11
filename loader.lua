@@ -33,7 +33,7 @@ local TEXT    = Color3.fromRGB(240, 236, 226)
 local MUTED   = Color3.fromRGB(150, 143, 126)
 local INK     = Color3.fromRGB(20, 16, 6)
 
-print("CizzleHUB: build 7 | v" .. VERSION)
+print("CizzleHUB: build 8 | v" .. VERSION)
 
 if pg:FindFirstChild("CizzleHUB") then
     print("CizzleHUB: menu already open")
@@ -390,10 +390,12 @@ end
 
 --// button press / drag / tap
 local pressing, pressFrom, moved, wasDrag = false, nil, 0, false
+local grabOff = Vector2.zero
 
 btn.InputBegan:Connect(function(i)
     if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
         pressing, pressFrom, moved, wasDrag = true, i.Position, 0, false
+        grabOff = Vector2.new(i.Position.X - btn.AbsolutePosition.X, i.Position.Y - btn.AbsolutePosition.Y)
         tween(bsoft, { Transparency = 0.6 }, 0.12)
         tween(bhard, { Transparency = 0.05 }, 0.12)
     end
@@ -403,11 +405,12 @@ UIS.InputChanged:Connect(function(i)
     if not pressing then return end
     if i.UserInputType ~= Enum.UserInputType.MouseMovement and i.UserInputType ~= Enum.UserInputType.Touch then return end
     moved = (i.Position - pressFrom).Magnitude
-    if moved > 8 then
-        wasDrag = true
+    if moved > 3 then wasDrag = true end
+    if wasDrag then
         local vp = workspace.CurrentCamera.ViewportSize
-        local x = math.clamp(i.Position.X - 22, 0, vp.X - 44)
-        local y = math.clamp(i.Position.Y - 22, 0, vp.Y - 44)
+        local size = btn.AbsoluteSize
+        local x = math.clamp(i.Position.X - grabOff.X, 0, vp.X - size.X)
+        local y = math.clamp(i.Position.Y - grabOff.Y, 0, vp.Y - size.Y)
         btn.Position = UDim2.fromOffset(x, y)
     end
 end)
