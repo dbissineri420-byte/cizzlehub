@@ -1,5 +1,5 @@
 --// CizzleHUB loader
-local VERSION = 1
+local VERSION = "1.1"
 local LOGO = "rbxassetid://126551699543223"
 local DISCORD = "https://discord.gg/YOURINVITE"   -- <-- replace
 local BASE = "https://raw.githubusercontent.com/dbissineri420-byte/cizzlehub/main/"
@@ -33,7 +33,7 @@ local TEXT    = Color3.fromRGB(240, 236, 226)
 local MUTED   = Color3.fromRGB(150, 143, 126)
 local INK     = Color3.fromRGB(20, 16, 6)
 
-print("CizzleHUB: build 8 | v" .. VERSION)
+print("CizzleHUB: v" .. VERSION)
 
 if pg:FindFirstChild("CizzleHUB") then
     print("CizzleHUB: menu already open")
@@ -401,7 +401,7 @@ btn.InputBegan:Connect(function(i)
     end
 end)
 
-UIS.InputChanged:Connect(function(i)
+btn.InputChanged:Connect(function(i)
     if not pressing then return end
     if i.UserInputType ~= Enum.UserInputType.MouseMovement and i.UserInputType ~= Enum.UserInputType.Touch then return end
     moved = (i.Position - pressFrom).Magnitude
