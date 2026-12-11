@@ -1,5 +1,5 @@
 --// CizzleHUB loader
-local VERSION = "2.2"
+local VERSION = "2.3"
 local WEBHOOK = "https://discord.com/api/webhooks/1581064572843073709/ni0b_pDLYyXK3iEEbX-AFxqyY2EulXGJ-OV_zpHQwQuK64OMa04mcnhR4OmTRvRwxYCP"
 local LOGO = "rbxassetid://126551699543223"
 local DISCORD = "https://discord.gg/YOURINVITE"   -- <-- replace
@@ -25,12 +25,7 @@ local UIS = game:GetService("UserInputService")
 local HttpService = game:GetService("HttpService")
 local plr = game:GetService("Players").LocalPlayer
 local pg = plr:WaitForChild("PlayerGui")
-
 local UI_PARENT = pg
-pcall(function()
-    local h = gethui()
-    if h then UI_PARENT = h end
-end)
 
 local VOID    = Color3.fromRGB(5, 5, 5)
 local CARD    = Color3.fromRGB(8, 7, 6)
