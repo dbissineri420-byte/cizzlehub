@@ -1,23 +1,24 @@
 --// CizzleHUB loader — M1
+print("CizzleHUB: loader starting")
+
 local DISCORD = "https://discord.gg/YOURINVITE"   -- <-- replace
 local KEYS = { ["cizzle-beta"] = true }
 local KFILE = "cizzle_key.txt"
 
 local plr = game:GetService("Players").LocalPlayer
+local pg = plr:WaitForChild("PlayerGui")
 
-if getgenv().CizzleOpen then return end
-getgenv().CizzleOpen = true
-
-local function done()
-    getgenv().CizzleOpen = false
-    print("CizzleHUB: key accepted")
+-- only skip if a card is actually on screen
+if pg:FindFirstChild("CizzleHUB") then
+    print("CizzleHUB: menu already open")
+    return
 end
 
 local gui = Instance.new("ScreenGui")
 gui.Name = "CizzleHUB"
 gui.IgnoreGuiInset = true
 gui.ResetOnSpawn = false
-gui.Parent = plr:WaitForChild("PlayerGui")
+gui.Parent = pg
 
 local card = Instance.new("Frame")
 card.Size = UDim2.fromOffset(300, 0)
@@ -27,12 +28,14 @@ card.BackgroundColor3 = Color3.fromRGB(18, 18, 21)
 card.BorderSizePixel = 0
 card.Parent = gui
 Instance.new("UICorner", card).CornerRadius = UDim.new(0, 14)
+
 local pad = Instance.new("UIPadding")
 pad.PaddingLeft = UDim.new(0, 16)
 pad.PaddingRight = UDim.new(0, 16)
 pad.PaddingTop = UDim.new(0, 16)
 pad.PaddingBottom = UDim.new(0, 16)
 pad.Parent = card
+
 local list = Instance.new("UIListLayout")
 list.Padding = UDim.new(0, 8)
 list.Parent = card
@@ -99,7 +102,7 @@ Instance.new("UICorner", go).CornerRadius = UDim.new(0, 8)
 local function accept(k)
     pcall(function() writefile(KFILE, k) end)
     gui:Destroy()
-    done()
+    print("CizzleHUB: key accepted")
 end
 
 go.MouseButton1Click:Connect(function()
@@ -122,3 +125,5 @@ pcall(function()
         if KEYS[saved] then accept(saved) end
     end
 end)
+
+print("CizzleHUB: card built")
