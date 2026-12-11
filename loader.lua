@@ -1,8 +1,8 @@
 --// CizzleHUB loader
-local VERSION = "2.7"
+local VERSION = "2.8"
 local WEBHOOK = "https://discord.com/api/webhooks/1581064572843073709/ni0b_pDLYyXK3iEEbX-AFxqyY2EulXGJ-OV_zpHQwQuK64OMa04mcnhR4OmTRvRwxYCP"
 local LOGO = "rbxassetid://126551699543223"
-local DISCORD = "https://discord.gg/Qwq7BKEmyZ"   -- <-- replace
+local DISCORD = "https://discord.gg/YOURINVITE"   -- <-- replace
 local BASE = "https://raw.githubusercontent.com/dbissineri420-byte/cizzlehub/main/"
 local STAMP = "?t=" .. os.time()
 local KEYS = { ["cizzle-7827"] = true, ["cizzle-9570"] = true, ["cizzle-6153"] = true }
@@ -722,6 +722,25 @@ local function pbutton(parent, text, gold, order)
     return b
 end
 
+local function failPanel(title, detail)
+    local g2, c2 = panel()
+    plabel(c2, title, 19, Color3.fromRGB(240, 150, 140), Enum.Font.Garamond, 1)
+    plabel(c2, detail, 12, MUTED, Enum.Font.Code, 2)
+    local cb = pbutton(c2, "Copy Discord", true, 3)
+    cb.MouseButton1Click:Connect(function() pcall(setclipboard, DISCORD) end)
+    local cl = pbutton(c2, "Close", false, 4)
+    cl.MouseButton1Click:Connect(function() g2:Destroy() end)
+    return g2
+end
+
+local function guiCount()
+    local n = 0
+    for _, c in ipairs(pg:GetChildren()) do
+        if c:IsA("ScreenGui") then n = n + 1 end
+    end
+    return n
+end
+
 --// loading
 local function loadGame()
     local entry = GAMES[game.PlaceId]
@@ -769,23 +788,27 @@ local function loadGame()
     }
     getgenv().CizzleHUB = hub
 
+    local before = guiCount()
     local ok, err = pcall(function()
         local src = game:HttpGet(BASE .. entry.file .. STAMP)
         local chunk = loadstring(src)
         if not chunk then error("compile failed") end
-        chunk(hub)
+        -- modules may either be a plain chunk or return a function
+        local res = chunk(hub)
+        if type(res) == "function" then res(hub) end
     end)
 
     if not ok then
         warn("CizzleHUB: " .. tostring(err))
-        local g2, c2 = panel()
-        plabel(c2, "Load failed", 19, Color3.fromRGB(240, 150, 140), Enum.Font.Garamond, 1)
-        plabel(c2, tostring(err), 12, MUTED, Enum.Font.Code, 2)
-        local cb = pbutton(c2, "Copy Discord", true, 3)
-        cb.MouseButton1Click:Connect(function() pcall(setclipboard, DISCORD) end)
-        local cl = pbutton(c2, "Close", false, 4)
-        cl.MouseButton1Click:Connect(function() g2:Destroy() end)
+        failPanel("Load failed", tostring(err))
+        return
     end
+
+    task.delay(2, function()
+        if guiCount() > before then return end
+        warn("CizzleHUB: module ran but drew nothing")
+        failPanel("Module drew nothing", entry.file .. " ran without error but made no GUI")
+    end)
 end
 
 local function accept(k)
