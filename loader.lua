@@ -32,7 +32,7 @@ local TEXT    = Color3.fromRGB(240, 236, 226)
 local MUTED   = Color3.fromRGB(150, 143, 126)
 local INK     = Color3.fromRGB(20, 16, 6)
 
-print("CizzleHUB: loader starting v" .. VERSION)
+print("CizzleHUB: build 3 | v" .. VERSION)
 
 if pg:FindFirstChild("CizzleHUB") then
     print("CizzleHUB: menu already open")
@@ -97,7 +97,7 @@ local function makeRings(parent, pad, radius)
     hard.BackgroundTransparency = 1
     hard.ZIndex = parent.ZIndex - 1
     hard.Parent = parent
-    Instance.new("UICorner", hard).CornerRadius = UDim.new(0, radius - 3)
+    Instance.new("UICorner", hard).CornerRadius = UDim.new(0, math.max(radius - 3, 1))
 
     local hs = Instance.new("UIStroke")
     hs.Thickness = 1.5
@@ -425,13 +425,6 @@ UIS.InputEnded:Connect(function(i)
         btnBase = UDim2.fromOffset(btn.Position.X.Offset, y)
     else
         setOpen(not open)
-    end
-end)
-
-btn.MouseButton1Click:Connect(function()
-    if wasDrag then
-        wasDrag = false
-        return
     end
 end)
 
