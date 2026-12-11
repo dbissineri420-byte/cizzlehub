@@ -1,6 +1,6 @@
 --// CizzleHUB loader
 local VERSION = 1
-local LOGO = "rbxassetid://70957024746531"
+local LOGO = "rbxassetid://126551699543223"
 local DISCORD = "https://discord.gg/YOURINVITE"   -- <-- replace
 local BASE = "https://raw.githubusercontent.com/dbissineri420-byte/cizzlehub/main/"
 local KEYS = { ["cizzle-beta"] = true }
@@ -78,6 +78,7 @@ Instance.new("UICorner", glow).CornerRadius = UDim.new(1, 0)
 
 local mark = Instance.new("ImageLabel")
 mark.Image = LOGO
+mark.ScaleType = Enum.ScaleType.Fit
 mark.Size = UDim2.fromOffset(150, 150)
 mark.Position = UDim2.new(0.5, -75, 0.5, -95)
 mark.BackgroundTransparency = 1
@@ -174,6 +175,7 @@ head.Parent = card
 
 local hmark = Instance.new("ImageLabel")
 hmark.Image = LOGO
+hmark.ScaleType = Enum.ScaleType.Fit
 hmark.Size = UDim2.fromOffset(46, 46)
 hmark.BackgroundTransparency = 1
 hmark.ZIndex = 3
@@ -337,6 +339,7 @@ end
 
 local function plabel(parent, text, size, color, font)
     local l = Instance.new("TextLabel")
+    l.Size = UDim.new(1, 0)
     l.Size = UDim2.new(1, 0, 0, 0)
     l.AutomaticSize = Enum.AutomaticSize.Y
     l.BackgroundTransparency = 1
