@@ -1,5 +1,5 @@
 --// CizzleHUB loader
-local VERSION = "1.3"
+local VERSION = "1.4"
 local LOGO = "rbxassetid://126551699543223"
 local DISCORD = "https://discord.gg/YOURINVITE"   -- <-- replace
 local BASE = "https://raw.githubusercontent.com/dbissineri420-byte/cizzlehub/main/"
@@ -391,12 +391,10 @@ end
 --// button press / drag / tap
 local pressing, pressFrom, moved, wasDrag = false, nil, 0, false
 local grabOff = Vector2.zero
-local pressAt = 0
 
 btn.InputBegan:Connect(function(i)
     if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
         pressing, pressFrom, moved, wasDrag = true, i.Position, 0, false
-        pressAt = os.clock()
         grabOff = Vector2.new(i.Position.X - btn.AbsolutePosition.X, i.Position.Y - btn.AbsolutePosition.Y)
         tween(bsoft, { Transparency = 0.6 }, 0.12)
         tween(bhard, { Transparency = 0.05 }, 0.12)
@@ -408,8 +406,9 @@ btn.InputChanged:Connect(function(i)
     if i.UserInputType ~= Enum.UserInputType.MouseMovement and i.UserInputType ~= Enum.UserInputType.Touch then return end
     moved = (i.Position - pressFrom).Magnitude
 
-    if not wasDrag and moved > 12 and (os.clock() - pressAt) > 0.12 then
+    if not wasDrag and moved > 30 then
         wasDrag = true
+        grabOff = Vector2.new(i.Position.X - btn.AbsolutePosition.X, i.Position.Y - btn.AbsolutePosition.Y)
     end
 
     if wasDrag then
