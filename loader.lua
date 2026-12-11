@@ -1,5 +1,5 @@
 --// CizzleHUB loader
-local VERSION = "1.4"
+local VERSION = "1.6"
 local LOGO = "rbxassetid://126551699543223"
 local DISCORD = "https://discord.gg/YOURINVITE"   -- <-- replace
 local BASE = "https://raw.githubusercontent.com/dbissineri420-byte/cizzlehub/main/"
@@ -325,14 +325,11 @@ local go = button("Continue", true)
 label("v" .. VERSION .. "  ·  cizzlehub", 10, Color3.fromRGB(96, 91, 80))
 
 --// collapse button
-local LIFT = 74
-local btnBase = UDim2.new(0, 16, 0.62, 0)
-
 local btn = Instance.new("ImageButton")
 btn.Image = LOGO
 btn.ScaleType = Enum.ScaleType.Fit
 btn.Size = UDim2.fromOffset(44, 44)
-btn.Position = btnBase
+btn.Position = UDim2.new(0, 16, 0.62, 0)
 btn.BackgroundColor3 = PLATE
 btn.BorderSizePixel = 0
 btn.AutoButtonColor = false
@@ -362,7 +359,6 @@ local function setOpen(state)
 
         tween(card, { Position = UDim2.new(0.5, -152, 0.5, -150), BackgroundTransparency = 0 }, 0.6, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
         tween(stroke, { Transparency = 0.35 }, 0.6)
-        tween(btn, { Position = UDim2.new(btnBase.X.Scale, btnBase.X.Offset, btnBase.Y.Scale, btnBase.Y.Offset - LIFT) }, 0.6, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
 
         local i = 0
         for _, d in ipairs(card:GetDescendants()) do
@@ -376,7 +372,6 @@ local function setOpen(state)
     else
         tween(card, { Position = UDim2.new(0.5, -152, 1.15, 0), BackgroundTransparency = 1 }, 0.45, Enum.EasingStyle.Quint, Enum.EasingDirection.In)
         tween(stroke, { Transparency = 1 }, 0.4)
-        tween(btn, { Position = btnBase }, 0.45, Enum.EasingStyle.Quint, Enum.EasingDirection.In)
         for _, d in ipairs(card:GetDescendants()) do
             if d:IsA("TextLabel") or d:IsA("TextButton") or d:IsA("TextBox") then
                 tween(d, { TextTransparency = 1 }, 0.3)
@@ -388,50 +383,88 @@ local function setOpen(state)
     end
 end
 
---// button press / drag / tap
-local pressing, pressFrom, moved, wasDrag = false, nil, 0, false
+--// button press / drag / tap (mobile + PC)
+local pressing = false
+local pressFrom = nil
+local moved = 0
+local wasDrag = false
 local grabOff = Vector2.zero
+local activeTouch = nil
 
-btn.InputBegan:Connect(function(i)
-    if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
-        pressing, pressFrom, moved, wasDrag = true, i.Position, 0, false
-        grabOff = Vector2.new(i.Position.X - btn.AbsolutePosition.X, i.Position.Y - btn.AbsolutePosition.Y)
-        tween(bsoft, { Transparency = 0.6 }, 0.12)
-        tween(bhard, { Transparency = 0.05 }, 0.12)
+local function beginPress(input)
+    pressing = true
+    pressFrom = input.Position
+    moved = 0
+    wasDrag = false
+    activeTouch = input.UserInputType == Enum.UserInputType.Touch and input or nil
+
+    grabOff = Vector2.new(
+        input.Position.X - btn.AbsolutePosition.X,
+        input.Position.Y - btn.AbsolutePosition.Y
+    )
+
+    tween(bsoft, { Transparency = 0.6 }, 0.12)
+    tween(bhard, { Transparency = 0.05 }, 0.12)
+end
+
+btn.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1
+        or input.UserInputType == Enum.UserInputType.Touch then
+        beginPress(input)
     end
 end)
 
-btn.InputChanged:Connect(function(i)
+UIS.InputChanged:Connect(function(input)
     if not pressing then return end
-    if i.UserInputType ~= Enum.UserInputType.MouseMovement and i.UserInputType ~= Enum.UserInputType.Touch then return end
-    moved = (i.Position - pressFrom).Magnitude
+
+    local isMouse = input.UserInputType == Enum.UserInputType.MouseMovement
+    local isTouch = input.UserInputType == Enum.UserInputType.Touch
+        and activeTouch ~= nil
+        and input == activeTouch
+
+    if not isMouse and not isTouch then return end
+
+    moved = (input.Position - pressFrom).Magnitude
 
     if not wasDrag and moved > 30 then
         wasDrag = true
-        grabOff = Vector2.new(i.Position.X - btn.AbsolutePosition.X, i.Position.Y - btn.AbsolutePosition.Y)
+        grabOff = Vector2.new(
+            input.Position.X - btn.AbsolutePosition.X,
+            input.Position.Y - btn.AbsolutePosition.Y
+        )
     end
 
     if wasDrag then
-        local vp = workspace.CurrentCamera.ViewportSize
+        local camera = workspace.CurrentCamera
+        if not camera then return end
+
+        local vp = camera.ViewportSize
         local size = btn.AbsoluteSize
-        local x = math.clamp(i.Position.X - grabOff.X, 0, vp.X - size.X)
-        local y = math.clamp(i.Position.Y - grabOff.Y, 0, vp.Y - size.Y)
+
+        local x = math.clamp(input.Position.X - grabOff.X, 0, vp.X - size.X)
+        local y = math.clamp(input.Position.Y - grabOff.Y, 0, vp.Y - size.Y)
+
         btn.Position = UDim2.fromOffset(x, y)
     end
 end)
 
-btn.InputEnded:Connect(function(i)
+UIS.InputEnded:Connect(function(input)
     if not pressing then return end
-    if i.UserInputType ~= Enum.UserInputType.MouseButton1 and i.UserInputType ~= Enum.UserInputType.Touch then return end
+
+    local isMouse = input.UserInputType == Enum.UserInputType.MouseButton1
+    local isTouch = input.UserInputType == Enum.UserInputType.Touch
+        and activeTouch ~= nil
+        and input == activeTouch
+
+    if not isMouse and not isTouch then return end
+
     pressing = false
+    activeTouch = nil
+
     tween(bsoft, { Transparency = 0.92 }, 0.4)
     tween(bhard, { Transparency = 0.9 }, 0.4)
 
-    if wasDrag then
-        local y = btn.Position.Y.Offset
-        if open then y = y + LIFT end
-        btnBase = UDim2.fromOffset(btn.Position.X.Offset, y)
-    else
+    if not wasDrag then
         setOpen(not open)
     end
 end)
