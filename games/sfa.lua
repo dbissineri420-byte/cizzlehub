@@ -1,4 +1,4 @@
---// CizzleHUB · Snipe For Animals — UI shell v3.7
+--// CizzleHUB · Snipe For Animals — UI shell v3.8
 local hub = ...
 local plr = game:GetService("Players").LocalPlayer
 local pg = plr:WaitForChild("PlayerGui")
@@ -6,7 +6,7 @@ local UIS = game:GetService("UserInputService")
 local TS = game:GetService("TweenService")
 
 local LOGO    = "rbxassetid://126551699543223"
-local VERSION = hub and hub.version or "3.7"
+local VERSION = hub and hub.version or "3.8"
 local DISCORD = (hub and hub.discord) or "https://discord.gg/Qwq7BKEmyZ"
 local TFILE   = "cizzle_sfa_theme.txt"
 
@@ -139,10 +139,14 @@ task.spawn(function()
     end
 end)
 
-local function iconInto(parent, size, key, cell, code)
+local function iconInto(parent, size, key, cell, code, centered, lift)
     local holder = Instance.new("Frame")
     holder.Size = UDim2.fromOffset(size, size)
-    holder.Position = UDim2.new(0, 0, 0.5, -size / 2)
+    if centered then
+        holder.Position = UDim2.new(0.5, -size / 2, 0.5, -size / 2 - (lift or 0))
+    else
+        holder.Position = UDim2.new(0, 0, 0.5, -size / 2)
+    end
     holder.BackgroundTransparency = 1
     holder.Parent = parent
 
@@ -178,7 +182,7 @@ local function iconInto(parent, size, key, cell, code)
     cb.BorderSizePixel = 0
     cb.Parent = holder
     add("plate2", cb)
-    Instance.new("UICorner", cb).CornerRadius = UDim.new(0, 3)
+    Instance.new("UICorner", cb).CornerRadius = UDim.new(0, 4)
 
     local c = Instance.new("TextLabel")
     c.Size = UDim2.fromScale(1, 1)
@@ -372,7 +376,7 @@ local function page(name, code, cell, key)
     p.Visible = false
     p.Parent = content
     local l = Instance.new("UIListLayout")
-    l.Padding = UDim.new(0, 4)
+    l.Padding = UDim.new(0, 6)
     l.SortOrder = Enum.SortOrder.LayoutOrder
     l.Parent = p
 
@@ -406,8 +410,22 @@ local function page(name, code, cell, key)
     sep.Parent = p
     add("plate", sep)
 
+    local grid = Instance.new("Frame")
+    grid.Size = UDim2.new(1, 0, 0, 0)
+    grid.AutomaticSize = Enum.AutomaticSize.Y
+    grid.BackgroundTransparency = 1
+    grid.LayoutOrder = 2
+    grid.Parent = p
+
+    local gl = Instance.new("UIGridLayout")
+    gl.CellSize = UDim2.fromOffset(48, 44)
+    gl.CellPadding = UDim2.fromOffset(6, 6)
+    gl.SortOrder = Enum.SortOrder.LayoutOrder
+    gl.HorizontalAlignment = Enum.HorizontalAlignment.Center
+    gl.Parent = grid
+
     pages[name] = p
-    return p
+    return grid
 end
 
 local function tab(name, code, cell, order, key)
@@ -426,20 +444,9 @@ local function tab(name, code, cell, order, key)
     s.Parent = b
     add("border", s)
 
-    iconInto(b, 16, key, cell, code)
+    iconInto(b, 18, key, cell, code, true)
 
-    local gl = Instance.new("TextLabel")
-    gl.Size = UDim2.new(1, 0, 0, 10)
-    gl.Position = UDim2.new(0, 0, 0, 21)
-    gl.BackgroundTransparency = 1
-    gl.Font = Enum.Font.GothamMedium
-    gl.TextSize = 7
-    gl.TextColor3 = TH.muted
-    gl.Text = name
-    gl.Parent = b
-    add("muted", gl)
-
-    tabs[name] = { btn = b, stroke = s, label = gl }
+    tabs[name] = { btn = b, stroke = s }
     return b
 end
 
@@ -448,7 +455,6 @@ local function paintTabs(active)
         local on = name == active
         tween(t.btn, { BackgroundColor3 = on and TH.plate2 or TH.plate }, 0.16)
         tween(t.stroke, { Transparency = on and 0 or 0.5 }, 0.16)
-        tween(t.label, { TextColor3 = on and TH.accent or TH.muted }, 0.16)
     end
 end
 
@@ -458,120 +464,75 @@ local function showPage(name)
     paintTabs(name)
 end
 
-local function rowFrame(parent, order)
-    local r = Instance.new("Frame")
-    r.Size = UDim2.new(1, 0, 0, 26)
-    r.BackgroundColor3 = TH.plate
-    r.BorderSizePixel = 0
-    r.LayoutOrder = order
-    r.Parent = parent
-    add("plate", r)
-    Instance.new("UICorner", r).CornerRadius = UDim.new(0, 7)
-    local p = Instance.new("UIPadding")
-    p.PaddingLeft = UDim.new(0, 6)
-    p.PaddingRight = UDim.new(0, 6)
-    p.Parent = r
-    return r
-end
-
-local function rowLabel(r, key, cell, code, text)
-    iconInto(r, 14, key, cell, code)
-
-    local l = Instance.new("TextLabel")
-    l.Size = UDim2.new(1, -66, 1, 0)
-    l.Position = UDim2.new(0, 20, 0, 0)
-    l.BackgroundTransparency = 1
-    l.Font = Enum.Font.GothamMedium
-    l.TextSize = 10
-    l.TextXAlignment = Enum.TextXAlignment.Left
-    l.TextColor3 = TH.text
-    l.Text = text
-    l.Parent = r
-    add("text", l)
-    return l
-end
-
-local function toggleRow(parent, code, cell, text, key, order)
-    local r = rowFrame(parent, order)
-    rowLabel(r, key, cell, code, text)
-
-    local sw = Instance.new("TextButton")
-    sw.Size = UDim2.fromOffset(32, 17)
-    sw.Position = UDim2.new(1, -32, 0.5, -8)
-    sw.BackgroundColor3 = TH.plate2
-    sw.AutoButtonColor = false
-    sw.Text = ""
-    sw.Parent = r
-    Instance.new("UICorner", sw).CornerRadius = UDim.new(1, 0)
+local function cellFrame(parent, key, cell, code, order)
+    local b = Instance.new("TextButton")
+    b.BackgroundColor3 = TH.plate
+    b.AutoButtonColor = false
+    b.Text = ""
+    b.LayoutOrder = order
+    b.Parent = parent
+    add("plate", b)
+    Instance.new("UICorner", b).CornerRadius = UDim.new(0, 8)
     local s = Instance.new("UIStroke")
-    s.Transparency = 0.4
     s.Color = TH.border
-    s.Parent = sw
+    s.Transparency = 0.4
+    s.Parent = b
+    add("border", s)
+    return b, s
+end
 
-    local knob = Instance.new("Frame")
-    knob.Size = UDim2.fromOffset(12, 12)
-    knob.Position = UDim2.new(0, 3, 0.5, -6)
-    knob.BackgroundColor3 = TH.muted
-    knob.Parent = sw
-    Instance.new("UICorner", knob).CornerRadius = UDim.new(1, 0)
+local function toggleCell(parent, code, cell, key, order)
+    local b, s = cellFrame(parent, key, cell, code, order)
+    iconInto(b, 18, key, cell, code, true)
 
     local on = false
     state[key] = false
 
     local function paint(animate)
-        local target = on and UDim2.new(1, -15, 0.5, -6) or UDim2.new(0, 3, 0.5, -6)
+        local bg = on and TH.accent or TH.plate
+        local tr = on and 0 or 0.4
         if animate then
-            tween(knob, { Position = target, BackgroundColor3 = on and TH.ink or TH.muted }, 0.16)
-            tween(sw, { BackgroundColor3 = on and TH.accent or TH.plate2 }, 0.16)
-            tween(s, { Transparency = on and 0 or 0.4 }, 0.16)
+            tween(b, { BackgroundColor3 = bg }, 0.16)
+            tween(s, { Transparency = tr }, 0.16)
         else
-            knob.Position = target
-            sw.BackgroundColor3 = on and TH.accent or TH.plate2
-            knob.BackgroundColor3 = on and TH.ink or TH.muted
-            s.Transparency = on and 0 or 0.4
+            b.BackgroundColor3 = bg
+            s.Transparency = tr
         end
     end
     table.insert(repainters, paint)
 
-    sw.MouseButton1Click:Connect(function()
+    b.MouseButton1Click:Connect(function()
         on = not on
         state[key] = on
         paint(true)
         print("[CizzleHUB/sfa] " .. key .. " = " .. tostring(on))
         status.Text = key .. " → " .. (on and "ON" or "OFF") .. " (stub)"
     end)
-    return r
+    return b
 end
 
-local function cycleRow(parent, code, cell, text, key, options, order, onPick)
-    local r = rowFrame(parent, order)
-    rowLabel(r, key, cell, code, text)
+local function cycleCell(parent, code, cell, key, options, order, onPick)
+    local b, s = cellFrame(parent, key, cell, code, order)
+    iconInto(b, 18, key, cell, code, true, 5)
 
     local idx = 1
     state[key] = options[1]
 
-    local b = Instance.new("TextButton")
-    b.Size = UDim2.fromOffset(44, 17)
-    b.Position = UDim2.new(1, -44, 0.5, -8)
-    b.BackgroundColor3 = TH.plate2
-    b.AutoButtonColor = false
-    b.Font = Enum.Font.GothamBold
-    b.TextSize = 8
-    b.TextColor3 = TH.accent
-    b.Text = options[1]
-    b.Parent = r
-    add("accentText", b)
-    Instance.new("UICorner", b).CornerRadius = UDim.new(0, 5)
-    local s = Instance.new("UIStroke")
-    s.Transparency = 0.35
-    s.Color = TH.border
-    s.Parent = b
-    add("border", s)
+    local v = Instance.new("TextLabel")
+    v.Size = UDim2.new(1, 0, 0, 8)
+    v.Position = UDim2.new(0, 0, 1, -10)
+    v.BackgroundTransparency = 1
+    v.Font = Enum.Font.GothamBold
+    v.TextSize = 6
+    v.TextColor3 = TH.gdark
+    v.Text = options[1]
+    v.Parent = b
+    add("accentText", v)
 
     local function setIdx(i, silent)
         idx = i
         state[key] = options[idx]
-        b.Text = options[idx]
+        v.Text = options[idx]
         if not silent then
             print("[CizzleHUB/sfa] " .. key .. " = " .. tostring(options[idx]))
             status.Text = key .. " → " .. tostring(options[idx]) .. " (stub)"
@@ -582,33 +543,34 @@ local function cycleRow(parent, code, cell, text, key, options, order, onPick)
         setIdx(idx % #options + 1)
         if onPick then onPick(options[idx], idx) end
     end)
-    return { row = r, setIdx = setIdx, get = function() return idx end }
+    return { btn = b, setIdx = setIdx, get = function() return idx end }
 end
 
-local function actionRow(parent, code, cell, text, fn, order)
-    local r = rowFrame(parent, order)
-    rowLabel(r, nil, cell, code, text)
-    local b = Instance.new("TextButton")
-    b.Size = UDim2.fromOffset(44, 17)
-    b.Position = UDim2.new(1, -44, 0.5, -8)
+local function actionCell(parent, code, cell, fn, order)
+    local b, s = cellFrame(parent, nil, cell, code, order)
     b.BackgroundColor3 = TH.accent
-    b.AutoButtonColor = false
-    b.Font = Enum.Font.GothamBold
-    b.TextSize = 8
-    b.TextColor3 = TH.ink
-    b.Text = "RUN"
-    b.Parent = r
-    Instance.new("UICorner", b).CornerRadius = UDim.new(0, 5)
-    sheen(grad(b))
+    s.Transparency = 0
+    iconInto(b, 18, nil, cell, code, true, 5)
+
+    local v = Instance.new("TextLabel")
+    v.Size = UDim2.new(1, 0, 0, 8)
+    v.Position = UDim2.new(0, 0, 1, -10)
+    v.BackgroundTransparency = 1
+    v.Font = Enum.Font.GothamBold
+    v.TextSize = 6
+    v.TextColor3 = TH.ink
+    v.Text = "RUN"
+    v.Parent = b
+
     table.insert(repainters, function()
         b.BackgroundColor3 = TH.accent
-        b.TextColor3 = TH.ink
+        v.TextColor3 = TH.ink
     end)
     b.MouseButton1Click:Connect(fn)
-    return r
+    return b
 end
 
-local themeRow
+local themeCell
 
 local function applyTheme(i, silent)
     TH = THEMES[i]
@@ -638,7 +600,7 @@ local function applyTheme(i, silent)
     for name, p in pairs(pages) do
         if p.Visible then paintTabs(name) end
     end
-    if themeRow then themeRow.setIdx(i, true) end
+    if themeCell then themeCell.setIdx(i, true) end
     if not silent then
         pcall(function() writefile(TFILE, tostring(i)) end)
         toast("theme → " .. TH.name)
@@ -650,42 +612,42 @@ tab("Shoot", "SHT", nil, 2, "autoShoot")
 tab("Auto", "AUT", nil, 3, "autoTrain")
 tab("Config", "CFG", nil, 4, "theme")
 
-local pAim = page("Aim", "AIM", nil, "autoAim")
-toggleRow(pAim, "AA", nil, "Auto Aim", "autoAim", 2)
-toggleRow(pAim, "PR", 1, "Prediction", "prediction", 3)
-cycleRow(pAim, "SM", 2, "Smoothing", "smoothing", { "Off", "Low", "Med", "High" }, 4)
-cycleRow(pAim, "FV", 3, "FOV", "fov", { "60", "90", "140", "200" }, 5)
-cycleRow(pAim, "AP", 4, "Aim Part", "aimPart", { "Head", "Torso" }, 6)
-toggleRow(pAim, "VO", 5, "Visible Only", "visibleOnly", 7)
-toggleRow(pAim, "WC", 6, "Wall Check", "wallCheck", 8)
+local gAim = page("Aim", "AIM", nil, "autoAim")
+toggleCell(gAim, "AA", nil, "autoAim", 2)
+toggleCell(gAim, "PR", 1, "prediction", 3)
+cycleCell(gAim, "SM", 2, "smoothing", { "Off", "Low", "Med", "High" }, 4)
+cycleCell(gAim, "FV", 3, "fov", { "60", "90", "140", "200" }, 5)
+cycleCell(gAim, "AP", 4, "aimPart", { "Head", "Torso" }, 6)
+toggleCell(gAim, "VO", 5, "visibleOnly", 7)
+toggleCell(gAim, "WC", 6, "wallCheck", 8)
 
-local pShoot = page("Shoot", "SHT", nil, "autoShoot")
-toggleRow(pShoot, "AS", nil, "Auto Shoot", "autoShoot", 2)
-cycleRow(pShoot, "FR", 8, "Fire Rate", "fireRate", { "Fast", "Med", "Slow" }, 3)
-toggleRow(pShoot, "IR", 9, "Instant Reload", "instantReload", 4)
-toggleRow(pShoot, "IA", 10, "Infinite Ammo", "infiniteAmmo", 5)
-toggleRow(pShoot, "NS", 7, "No Spread", "noSpread", 6)
+local gShoot = page("Shoot", "SHT", nil, "autoShoot")
+toggleCell(gShoot, "AS", nil, "autoShoot", 2)
+cycleCell(gShoot, "FR", 8, "fireRate", { "Fast", "Med", "Slow" }, 3)
+toggleCell(gShoot, "IR", 9, "instantReload", 4)
+toggleCell(gShoot, "IA", 10, "infiniteAmmo", 5)
+toggleCell(gShoot, "NS", 7, "noSpread", 6)
 
-local pAuto = page("Auto", "AUT", nil, "autoTrain")
-toggleRow(pAuto, "AT", nil, "Auto Train", "autoTrain", 2)
-toggleRow(pAuto, "SL", 13, "Auto Sell", "autoSell", 3)
-cycleRow(pAuto, "SA", 13, "Sell At", "sellAt", { "10", "25", "50", "Full" }, 4)
-toggleRow(pAuto, "RG", 14, "Respawn Guard", "respawnGuard", 5)
-toggleRow(pAuto, "AF", 15, "Anti AFK", "antiAfk", 6)
+local gAuto = page("Auto", "AUT", nil, "autoTrain")
+toggleCell(gAuto, "AT", nil, "autoTrain", 2)
+toggleCell(gAuto, "SL", 13, "autoSell", 3)
+cycleCell(gAuto, "SA", 13, "sellAt", { "10", "25", "50", "Full" }, 4)
+toggleCell(gAuto, "RG", 14, "respawnGuard", 5)
+toggleCell(gAuto, "AF", 15, "antiAfk", 6)
 
-local pCfg = page("Config", "CFG", nil, "theme")
-actionRow(pCfg, "DC", 16, "Copy Discord", function()
+local gCfg = page("Config", "CFG", nil, "theme")
+actionCell(gCfg, "DC", 16, function()
     pcall(setclipboard, DISCORD)
     toast("invite copied")
 end, 2)
 
-themeRow = cycleRow(pCfg, "TH", nil, "Theme", "theme", {
+themeCell = cycleCell(gCfg, "TH", nil, "theme", {
     "Gold", "Gold+", "Void", "Mint", "Bloodrave", "Hacker",
 }, 3, function(_, i) applyTheme(i) end)
 
-toggleRow(pCfg, "HUD", 17, "HUD Overlay", "hud", 4)
-actionRow(pCfg, "RJ", 18, "Rejoin", function() toast("rejoin not wired") end, 5)
-actionRow(pCfg, "UN", 19, "Unload", function()
+toggleCell(gCfg, "HUD", 17, "hud", 4)
+actionCell(gCfg, "RJ", 18, function() toast("rejoin not wired") end, 5)
+actionCell(gCfg, "UN", 19, function()
     if hub and hub.unload then pcall(hub.unload) end
     gui:Destroy()
 end, 6)
