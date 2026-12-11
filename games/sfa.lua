@@ -1,4 +1,4 @@
---// CizzleHUB · Snipe For Animals — UI shell v3.2
+--// CizzleHUB · Snipe For Animals — UI shell v3.3
 local hub = ...
 local plr = game:GetService("Players").LocalPlayer
 local pg = plr:WaitForChild("PlayerGui")
@@ -6,20 +6,20 @@ local UIS = game:GetService("UserInputService")
 local TS = game:GetService("TweenService")
 
 local LOGO    = "rbxassetid://126551699543223"
-local VERSION = hub and hub.version or "3.2"
+local VERSION = hub and hub.version or "3.3"
 local DISCORD = (hub and hub.discord) or "https://discord.gg/Qwq7BKEmyZ"
+local TFILE   = "cizzle_sfa_theme.txt"
 
-local VOID    = Color3.fromRGB(4, 4, 4)
-local CARD    = Color3.fromRGB(9, 8, 7)
-local PLATE   = Color3.fromRGB(17, 16, 13)
-local PLATE2  = Color3.fromRGB(23, 21, 17)
-local BORDER  = Color3.fromRGB(66, 54, 30)
-local GOLD_HI = Color3.fromRGB(255, 249, 224)
-local GOLD_A  = Color3.fromRGB(248, 222, 146)
-local GOLD_B  = Color3.fromRGB(196, 146, 44)
-local TEXT    = Color3.fromRGB(242, 238, 228)
-local MUTED   = Color3.fromRGB(152, 145, 128)
-local INK     = Color3.fromRGB(18, 14, 5)
+local THEMES = {
+    { name = "Gold",      card = Color3.fromRGB(9, 8, 7),     plate = Color3.fromRGB(17, 16, 13), plate2 = Color3.fromRGB(23, 21, 17), border = Color3.fromRGB(66, 54, 30),  gdark = Color3.fromRGB(196, 146, 44), accent = Color3.fromRGB(248, 222, 146), hi = Color3.fromRGB(255, 249, 224), text = Color3.fromRGB(242, 238, 228), muted = Color3.fromRGB(152, 145, 128), ink = Color3.fromRGB(18, 14, 5) },
+    { name = "Gold+",     card = Color3.fromRGB(12, 10, 6),   plate = Color3.fromRGB(26, 21, 11), plate2 = Color3.fromRGB(38, 30, 13), border = Color3.fromRGB(120, 92, 32), gdark = Color3.fromRGB(255, 168, 24), accent = Color3.fromRGB(255, 226, 120), hi = Color3.fromRGB(255, 255, 245), text = Color3.fromRGB(255, 250, 236), muted = Color3.fromRGB(186, 168, 128), ink = Color3.fromRGB(20, 12, 0) },
+    { name = "Void",      card = Color3.fromRGB(6, 5, 10),    plate = Color3.fromRGB(14, 12, 22), plate2 = Color3.fromRGB(21, 18, 33), border = Color3.fromRGB(52, 40, 86),  gdark = Color3.fromRGB(88, 62, 168),  accent = Color3.fromRGB(182, 158, 255), hi = Color3.fromRGB(240, 232, 255), text = Color3.fromRGB(232, 228, 244), muted = Color3.fromRGB(134, 126, 160), ink = Color3.fromRGB(10, 7, 20) },
+    { name = "Mint",      card = Color3.fromRGB(5, 10, 8),    plate = Color3.fromRGB(12, 22, 18), plate2 = Color3.fromRGB(18, 32, 26), border = Color3.fromRGB(34, 78, 60),  gdark = Color3.fromRGB(38, 158, 110), accent = Color3.fromRGB(146, 242, 198), hi = Color3.fromRGB(228, 255, 244), text = Color3.fromRGB(226, 242, 234), muted = Color3.fromRGB(126, 158, 142), ink = Color3.fromRGB(4, 20, 14) },
+    { name = "Bloodrave", card = Color3.fromRGB(11, 5, 6),    plate = Color3.fromRGB(23, 10, 12), plate2 = Color3.fromRGB(34, 14, 17), border = Color3.fromRGB(96, 28, 36),  gdark = Color3.fromRGB(196, 28, 46),  accent = Color3.fromRGB(255, 92, 108), hi = Color3.fromRGB(255, 214, 218), text = Color3.fromRGB(246, 230, 232), muted = Color3.fromRGB(162, 126, 130), ink = Color3.fromRGB(20, 4, 6) },
+    { name = "Hacker",    card = Color3.fromRGB(4, 9, 6),     plate = Color3.fromRGB(10, 20, 13), plate2 = Color3.fromRGB(15, 30, 19), border = Color3.fromRGB(26, 74, 44),  gdark = Color3.fromRGB(36, 200, 104), accent = Color3.fromRGB(96, 255, 148), hi = Color3.fromRGB(220, 255, 232), text = Color3.fromRGB(220, 244, 228), muted = Color3.fromRGB(112, 154, 126), ink = Color3.fromRGB(2, 18, 10) },
+}
+
+local TH = THEMES[1]
 
 if pg:FindFirstChild("CizzleSFA") then pg.CizzleSFA:Destroy() end
 
@@ -29,17 +29,24 @@ local function tween(inst, props, dur, style, dir)
     return t
 end
 
+--// theme registry
+local reg = { card = {}, plate = {}, plate2 = {}, border = {}, accentStroke = {}, accentText = {}, accentBg = {}, text = {}, muted = {}, ink = {}, grads = {} }
+local repainters = {}
+
+local function add(role, inst) table.insert(reg[role], inst) return inst end
+
 local function grad(parent, rot)
     local g = Instance.new("UIGradient")
-    g.Color = ColorSequence.new({
-        ColorSequenceKeypoint.new(0.00, GOLD_B),
-        ColorSequenceKeypoint.new(0.40, GOLD_A),
-        ColorSequenceKeypoint.new(0.50, GOLD_HI),
-        ColorSequenceKeypoint.new(0.60, GOLD_A),
-        ColorSequenceKeypoint.new(1.00, GOLD_B),
-    })
     g.Rotation = rot or 90
+    g.Color = ColorSequence.new({
+        ColorSequenceKeypoint.new(0.00, TH.gdark),
+        ColorSequenceKeypoint.new(0.40, TH.accent),
+        ColorSequenceKeypoint.new(0.50, TH.hi),
+        ColorSequenceKeypoint.new(0.60, TH.accent),
+        ColorSequenceKeypoint.new(1.00, TH.gdark),
+    })
     g.Parent = parent
+    table.insert(reg.grads, g)
     return g
 end
 
@@ -61,15 +68,15 @@ local function toast(msg)
     local t = Instance.new("TextLabel")
     t.Size = UDim2.fromOffset(250, 34)
     t.Position = UDim2.new(0.5, -125, 0.85, 0)
-    t.BackgroundColor3 = CARD
-    t.TextColor3 = GOLD_A
+    t.BackgroundColor3 = TH.card
+    t.TextColor3 = TH.accent
     t.Font = Enum.Font.GothamMedium
     t.TextSize = 11
     t.Text = msg
     t.Parent = pg
     Instance.new("UICorner", t).CornerRadius = UDim.new(0, 8)
     local s = Instance.new("UIStroke")
-    s.Color = BORDER
+    s.Color = TH.border
     s.Transparency = 0.2
     s.Parent = t
     task.delay(3, function() t:Destroy() end)
@@ -82,7 +89,7 @@ gui.ResetOnSpawn = false
 gui.DisplayOrder = 9998
 gui.Parent = pg
 
---// outer glow
+--// glow
 local glow = Instance.new("Frame")
 glow.Size = UDim2.new(1, 10, 1, 10)
 glow.Position = UDim2.new(0, -5, 0, -5)
@@ -90,19 +97,21 @@ glow.BackgroundTransparency = 1
 Instance.new("UICorner", glow).CornerRadius = UDim.new(0, 18)
 
 local gs = Instance.new("UIStroke")
-gs.Color = GOLD_A
+gs.Color = TH.accent
 gs.Thickness = 5
 gs.Transparency = 0.86
 gs.Parent = glow
+add("accentStroke", gs)
 
 --// card
 local card = Instance.new("Frame")
 card.Size = UDim2.fromOffset(254, 300)
 card.Position = UDim2.new(0, 12, 0.5, -150)
-card.BackgroundColor3 = CARD
+card.BackgroundColor3 = TH.card
 card.BorderSizePixel = 0
 card.ClipsDescendants = false
 card.Parent = gui
+add("card", card)
 
 glow.Parent = card
 glow.ZIndex = -1
@@ -137,16 +146,18 @@ mark.Image = LOGO
 mark.ScaleType = Enum.ScaleType.Fit
 mark.Size = UDim2.fromOffset(28, 28)
 mark.Position = UDim2.new(0, 11, 0, 8)
-mark.BackgroundColor3 = PLATE
+mark.BackgroundColor3 = TH.plate
 mark.BorderSizePixel = 0
 mark.ZIndex = 4
 mark.Parent = head
+add("plate", mark)
 Instance.new("UICorner", mark).CornerRadius = UDim.new(0, 8)
 local mstroke = Instance.new("UIStroke")
-mstroke.Color = GOLD_B
 mstroke.Thickness = 1
 mstroke.Transparency = 0.35
+mstroke.Color = TH.gdark
 mstroke.Parent = mark
+add("accentStroke", mstroke)
 
 local title = Instance.new("TextLabel")
 title.Size = UDim2.fromOffset(44, 20)
@@ -155,10 +166,11 @@ title.BackgroundTransparency = 1
 title.Font = Enum.Font.Garamond
 title.TextSize = 16
 title.TextXAlignment = Enum.TextXAlignment.Left
-title.TextColor3 = GOLD_A
+title.TextColor3 = TH.accent
 title.Text = "Cizzle"
 title.ZIndex = 4
 title.Parent = head
+add("accentText", title)
 sheen(grad(title))
 
 local titleHUB = Instance.new("TextLabel")
@@ -168,7 +180,7 @@ titleHUB.BackgroundTransparency = 1
 titleHUB.Font = Enum.Font.Garamond
 titleHUB.TextSize = 16
 titleHUB.TextXAlignment = Enum.TextXAlignment.Left
-titleHUB.TextColor3 = GOLD_HI
+titleHUB.TextColor3 = TH.hi
 titleHUB.Text = "HUB"
 titleHUB.ZIndex = 4
 titleHUB.Parent = head
@@ -181,36 +193,41 @@ sub.BackgroundTransparency = 1
 sub.Font = Enum.Font.Gotham
 sub.TextSize = 7
 sub.TextXAlignment = Enum.TextXAlignment.Left
-sub.TextColor3 = MUTED
+sub.TextColor3 = TH.muted
 sub.Text = "SNIPE FOR ANIMALS"
 sub.ZIndex = 4
 sub.Parent = head
+add("muted", sub)
 
 local closeBtn = Instance.new("TextButton")
 closeBtn.Size = UDim2.fromOffset(20, 20)
 closeBtn.Position = UDim2.new(1, -27, 0, 11)
-closeBtn.BackgroundColor3 = PLATE2
-closeBtn.TextColor3 = GOLD_A
+closeBtn.BackgroundColor3 = TH.plate2
+closeBtn.TextColor3 = TH.accent
 closeBtn.Font = Enum.Font.GothamBold
 closeBtn.TextSize = 12
 closeBtn.AutoButtonColor = false
 closeBtn.Text = "×"
 closeBtn.ZIndex = 4
 closeBtn.Parent = head
+add("plate2", closeBtn)
+add("accentText", closeBtn)
 Instance.new("UICorner", closeBtn).CornerRadius = UDim.new(0, 6)
 local cst = Instance.new("UIStroke")
-cst.Color = BORDER
 cst.Transparency = 0.3
+cst.Color = TH.border
 cst.Parent = closeBtn
+add("border", cst)
 
 local hrule = Instance.new("Frame")
 hrule.Size = UDim2.new(1, -22, 0, 1)
 hrule.Position = UDim2.new(0, 11, 0, 43)
-hrule.BackgroundColor3 = BORDER
 hrule.BorderSizePixel = 0
 hrule.BackgroundTransparency = 0.3
+hrule.BackgroundColor3 = TH.border
 hrule.ZIndex = 3
 hrule.Parent = card
+add("plate", hrule)
 
 --// sidebar
 local side = Instance.new("Frame")
@@ -223,42 +240,45 @@ Instance.new("UIListLayout", side).Padding = UDim.new(0, 4)
 local vrule = Instance.new("Frame")
 vrule.Size = UDim2.new(0, 1, 0, 210)
 vrule.Position = UDim2.new(0, 71, 0, 52)
-vrule.BackgroundColor3 = BORDER
 vrule.BorderSizePixel = 0
 vrule.BackgroundTransparency = 0.55
+vrule.BackgroundColor3 = TH.border
 vrule.Parent = card
+add("plate", vrule)
 
---// content (scrolls)
+--// content
 local content = Instance.new("ScrollingFrame")
 content.Size = UDim2.fromOffset(164, 210)
 content.Position = UDim2.new(0, 78, 0, 52)
 content.BackgroundTransparency = 1
 content.BorderSizePixel = 0
 content.ScrollBarThickness = 2
-content.ScrollBarImageColor3 = GOLD_B
 content.ScrollBarImageTransparency = 0.25
 content.CanvasSize = UDim2.new(0, 0, 0, 0)
 content.AutomaticCanvasSize = Enum.AutomaticSize.Y
 content.ScrollingDirection = Enum.ScrollingDirection.Y
 content.ElasticBehavior = Enum.ElasticBehavior.WhenScrollable
 content.Parent = card
+add("accentBg", content)
 
---// reopen bubble
+--// bubble
 local bubble = Instance.new("ImageButton")
 bubble.Image = LOGO
 bubble.ScaleType = Enum.ScaleType.Fit
 bubble.Size = UDim2.fromOffset(36, 36)
 bubble.Position = UDim2.new(0, 12, 0.5, -18)
-bubble.BackgroundColor3 = PLATE
+bubble.BackgroundColor3 = TH.plate
 bubble.BorderSizePixel = 0
 bubble.AutoButtonColor = false
 bubble.Visible = false
 bubble.Parent = gui
+add("plate", bubble)
 Instance.new("UICorner", bubble).CornerRadius = UDim.new(0, 10)
 local bst = Instance.new("UIStroke")
-bst.Color = GOLD_B
 bst.Transparency = 0.35
+bst.Color = TH.gdark
 bst.Parent = bubble
+add("accentStroke", bst)
 
 local state = {}
 getgenv().CizzleSFA = state
@@ -270,9 +290,10 @@ status.BackgroundTransparency = 1
 status.Font = Enum.Font.Gotham
 status.TextSize = 8
 status.TextXAlignment = Enum.TextXAlignment.Left
-status.TextColor3 = GOLD_B
+status.TextColor3 = TH.gdark
 status.Text = "shell only · nothing wired"
 status.Parent = card
+add("accentText", status)
 
 local foot = Instance.new("TextLabel")
 foot.Size = UDim2.fromOffset(76, 12)
@@ -285,7 +306,7 @@ foot.TextColor3 = Color3.fromRGB(98, 92, 80)
 foot.Text = "v" .. VERSION .. " · " .. tostring(game.PlaceId)
 foot.Parent = card
 
---// page builder
+--// pages
 local pages = {}
 local tabs = {}
 
@@ -312,9 +333,10 @@ local function page(name, icon)
     hi.BackgroundTransparency = 1
     hi.Font = Enum.Font.GothamBold
     hi.TextSize = 9
-    hi.TextColor3 = GOLD_A
+    hi.TextColor3 = TH.accent
     hi.Text = icon
     hi.Parent = h
+    add("accentText", hi)
 
     local hl = Instance.new("TextLabel")
     hl.Size = UDim2.new(1, -15, 0, 16)
@@ -323,18 +345,20 @@ local function page(name, icon)
     hl.Font = Enum.Font.GothamBold
     hl.TextSize = 9
     hl.TextXAlignment = Enum.TextXAlignment.Left
-    hl.TextColor3 = GOLD_A
+    hl.TextColor3 = TH.accent
     hl.Text = name
     hl.Parent = h
+    add("accentText", hl)
     sheen(grad(hl))
 
     local sep = Instance.new("Frame")
     sep.Size = UDim2.new(1, 0, 0, 1)
-    sep.BackgroundColor3 = BORDER
     sep.BorderSizePixel = 0
     sep.BackgroundTransparency = 0.45
+    sep.BackgroundColor3 = TH.border
     sep.LayoutOrder = 1
     sep.Parent = p
+    add("plate", sep)
 
     pages[name] = p
     return p
@@ -343,16 +367,18 @@ end
 local function tab(name, icon, order)
     local b = Instance.new("TextButton")
     b.Size = UDim2.new(1, 0, 0, 34)
-    b.BackgroundColor3 = PLATE
+    b.BackgroundColor3 = TH.plate
     b.AutoButtonColor = false
     b.Text = ""
     b.LayoutOrder = order
     b.Parent = side
+    add("plate", b)
     Instance.new("UICorner", b).CornerRadius = UDim.new(0, 8)
     local s = Instance.new("UIStroke")
-    s.Color = BORDER
     s.Transparency = 0.5
+    s.Color = TH.border
     s.Parent = b
+    add("border", s)
 
     local gi = Instance.new("TextLabel")
     gi.Size = UDim2.new(1, 0, 0, 16)
@@ -360,9 +386,10 @@ local function tab(name, icon, order)
     gi.BackgroundTransparency = 1
     gi.Font = Enum.Font.GothamBold
     gi.TextSize = 10
-    gi.TextColor3 = MUTED
+    gi.TextColor3 = TH.muted
     gi.Text = icon
     gi.Parent = b
+    add("muted", gi)
 
     local gl = Instance.new("TextLabel")
     gl.Size = UDim2.new(1, 0, 0, 10)
@@ -370,9 +397,10 @@ local function tab(name, icon, order)
     gl.BackgroundTransparency = 1
     gl.Font = Enum.Font.GothamMedium
     gl.TextSize = 7
-    gl.TextColor3 = MUTED
+    gl.TextColor3 = TH.muted
     gl.Text = name
     gl.Parent = b
+    add("muted", gl)
 
     tabs[name] = { btn = b, stroke = s, icon = gi, label = gl }
     return b
@@ -381,10 +409,10 @@ end
 local function paintTabs(active)
     for name, t in pairs(tabs) do
         local on = name == active
-        tween(t.btn, { BackgroundColor3 = on and PLATE2 or PLATE }, 0.16)
+        tween(t.btn, { BackgroundColor3 = on and TH.plate2 or TH.plate }, 0.16)
         tween(t.stroke, { Transparency = on and 0 or 0.5 }, 0.16)
-        tween(t.icon, { TextColor3 = on and GOLD_A or MUTED }, 0.16)
-        tween(t.label, { TextColor3 = on and GOLD_HI or MUTED }, 0.16)
+        tween(t.icon, { TextColor3 = on and TH.accent or TH.muted }, 0.16)
+        tween(t.label, { TextColor3 = on and TH.hi or TH.muted }, 0.16)
     end
 end
 
@@ -398,10 +426,11 @@ end
 local function rowFrame(parent, order)
     local r = Instance.new("Frame")
     r.Size = UDim2.new(1, 0, 0, 26)
-    r.BackgroundColor3 = PLATE
+    r.BackgroundColor3 = TH.plate
     r.BorderSizePixel = 0
     r.LayoutOrder = order
     r.Parent = parent
+    add("plate", r)
     Instance.new("UICorner", r).CornerRadius = UDim.new(0, 7)
     local p = Instance.new("UIPadding")
     p.PaddingLeft = UDim.new(0, 6)
@@ -416,9 +445,10 @@ local function rowLabel(r, icon, text)
     i.BackgroundTransparency = 1
     i.Font = Enum.Font.GothamBold
     i.TextSize = 9
-    i.TextColor3 = GOLD_B
+    i.TextColor3 = TH.gdark
     i.Text = icon
     i.Parent = r
+    add("accentText", i)
 
     local l = Instance.new("TextLabel")
     l.Size = UDim2.new(1, -62, 1, 0)
@@ -427,9 +457,10 @@ local function rowLabel(r, icon, text)
     l.Font = Enum.Font.GothamMedium
     l.TextSize = 10
     l.TextXAlignment = Enum.TextXAlignment.Left
-    l.TextColor3 = TEXT
+    l.TextColor3 = TH.text
     l.Text = text
     l.Parent = r
+    add("text", l)
     return l
 end
 
@@ -440,20 +471,20 @@ local function toggleRow(parent, icon, text, key, order)
     local sw = Instance.new("TextButton")
     sw.Size = UDim2.fromOffset(32, 17)
     sw.Position = UDim2.new(1, -32, 0.5, -8)
-    sw.BackgroundColor3 = PLATE2
+    sw.BackgroundColor3 = TH.plate2
     sw.AutoButtonColor = false
     sw.Text = ""
     sw.Parent = r
     Instance.new("UICorner", sw).CornerRadius = UDim.new(1, 0)
     local s = Instance.new("UIStroke")
-    s.Color = BORDER
     s.Transparency = 0.4
+    s.Color = TH.border
     s.Parent = sw
 
     local knob = Instance.new("Frame")
     knob.Size = UDim2.fromOffset(12, 12)
     knob.Position = UDim2.new(0, 3, 0.5, -6)
-    knob.BackgroundColor3 = Color3.fromRGB(112, 106, 92)
+    knob.BackgroundColor3 = TH.muted
     knob.Parent = sw
     Instance.new("UICorner", knob).CornerRadius = UDim.new(1, 0)
 
@@ -463,16 +494,17 @@ local function toggleRow(parent, icon, text, key, order)
     local function paint(animate)
         local target = on and UDim2.new(1, -15, 0.5, -6) or UDim2.new(0, 3, 0.5, -6)
         if animate then
-            tween(knob, { Position = target, BackgroundColor3 = on and INK or Color3.fromRGB(112, 106, 92) }, 0.16)
-            tween(sw, { BackgroundColor3 = on and GOLD_A or PLATE2 }, 0.16)
+            tween(knob, { Position = target, BackgroundColor3 = on and TH.ink or TH.muted }, 0.16)
+            tween(sw, { BackgroundColor3 = on and TH.accent or TH.plate2 }, 0.16)
             tween(s, { Transparency = on and 0 or 0.4 }, 0.16)
         else
             knob.Position = target
-            sw.BackgroundColor3 = on and GOLD_A or PLATE2
-            knob.BackgroundColor3 = on and INK or Color3.fromRGB(112, 106, 92)
+            sw.BackgroundColor3 = on and TH.accent or TH.plate2
+            knob.BackgroundColor3 = on and TH.ink or TH.muted
             s.Transparency = on and 0 or 0.4
         end
     end
+    table.insert(repainters, paint)
 
     sw.MouseButton1Click:Connect(function()
         on = not on
@@ -484,7 +516,7 @@ local function toggleRow(parent, icon, text, key, order)
     return r
 end
 
-local function cycleRow(parent, icon, text, key, options, order)
+local function cycleRow(parent, icon, text, key, options, order, onPick)
     local r = rowFrame(parent, order)
     rowLabel(r, icon, text)
 
@@ -494,27 +526,36 @@ local function cycleRow(parent, icon, text, key, options, order)
     local b = Instance.new("TextButton")
     b.Size = UDim2.fromOffset(44, 17)
     b.Position = UDim2.new(1, -44, 0.5, -8)
-    b.BackgroundColor3 = PLATE2
+    b.BackgroundColor3 = TH.plate2
     b.AutoButtonColor = false
     b.Font = Enum.Font.GothamBold
     b.TextSize = 8
-    b.TextColor3 = GOLD_A
+    b.TextColor3 = TH.accent
     b.Text = options[1]
     b.Parent = r
+    add("accentText", b)
     Instance.new("UICorner", b).CornerRadius = UDim.new(0, 5)
     local s = Instance.new("UIStroke")
-    s.Color = BORDER
     s.Transparency = 0.35
+    s.Color = TH.border
     s.Parent = b
+    add("border", s)
 
-    b.MouseButton1Click:Connect(function()
-        idx = idx % #options + 1
+    local function setIdx(i, silent)
+        idx = i
         state[key] = options[idx]
         b.Text = options[idx]
-        print("[CizzleHUB/sfa] " .. key .. " = " .. tostring(options[idx]))
-        status.Text = key .. " → " .. tostring(options[idx]) .. " (stub)"
+        if not silent then
+            print("[CizzleHUB/sfa] " .. key .. " = " .. tostring(options[idx]))
+            status.Text = key .. " → " .. tostring(options[idx]) .. " (stub)"
+        end
+    end
+
+    b.MouseButton1Click:Connect(function()
+        setIdx(idx % #options + 1)
+        if onPick then onPick(options[idx], idx) end
     end)
-    return r
+    return { row = r, setIdx = setIdx, get = function() return idx end }
 end
 
 local function actionRow(parent, icon, text, fn, order)
@@ -523,57 +564,104 @@ local function actionRow(parent, icon, text, fn, order)
     local b = Instance.new("TextButton")
     b.Size = UDim2.fromOffset(44, 17)
     b.Position = UDim2.new(1, -44, 0.5, -8)
-    b.BackgroundColor3 = GOLD_A
+    b.BackgroundColor3 = TH.accent
     b.AutoButtonColor = false
     b.Font = Enum.Font.GothamBold
     b.TextSize = 8
-    b.TextColor3 = INK
+    b.TextColor3 = TH.ink
     b.Text = "RUN"
     b.Parent = r
     Instance.new("UICorner", b).CornerRadius = UDim.new(0, 5)
     sheen(grad(b))
+    table.insert(repainters, function()
+        b.BackgroundColor3 = TH.accent
+        b.TextColor3 = TH.ink
+    end)
     b.MouseButton1Click:Connect(fn)
     return r
 end
 
+--// theme apply
+local themeRow
+
+local function applyTheme(i, silent)
+    TH = THEMES[i]
+    state.theme = TH.name
+
+    card.BackgroundColor3 = TH.card
+    for _, o in ipairs(reg.plate) do o.BackgroundColor3 = TH.plate end
+    for _, o in ipairs(reg.plate2) do o.BackgroundColor3 = TH.plate2 end
+    for _, o in ipairs(reg.border) do o.Color = TH.border end
+    for _, o in ipairs(reg.accentStroke) do o.Color = TH.accent end
+    for _, o in ipairs(reg.accentText) do o.TextColor3 = TH.accent end
+    for _, o in ipairs(reg.accentBg) do
+        if o:IsA("ScrollingFrame") then o.ScrollBarImageColor3 = TH.accent end
+    end
+    for _, o in ipairs(reg.text) do o.TextColor3 = TH.text end
+    for _, o in ipairs(reg.muted) do o.TextColor3 = TH.muted end
+    for _, g in ipairs(reg.grads) do
+        g.Color = ColorSequence.new({
+            ColorSequenceKeypoint.new(0.00, TH.gdark),
+            ColorSequenceKeypoint.new(0.40, TH.accent),
+            ColorSequenceKeypoint.new(0.50, TH.hi),
+            ColorSequenceKeypoint.new(0.60, TH.accent),
+            ColorSequenceKeypoint.new(1.00, TH.gdark),
+        })
+    end
+    for _, fn in ipairs(repainters) do fn(false) end
+    paintTabs(nil)
+    for name, t in pairs(tabs) do
+        if pages[name] and pages[name].Visible then paintTabs(name) end
+    end
+    if themeRow then themeRow.setIdx(i, true) end
+    if not silent then
+        pcall(function() writefile(TFILE, tostring(i)) end)
+        toast("theme → " .. TH.name)
+    end
+end
+
 --// pages
-tab("Aim", "⌖", 1)
-tab("Shoot", "◎", 2)
+tab("Aim", "○", 1)
+tab("Shoot", "●", 2)
 tab("Auto", "♻", 3)
-tab("Cfg", "☰", 4)
+tab("Config", "◆", 4)
 
-local pAim = page("Aim", "⌖")
-toggleRow(pAim, "⌖", "Auto Aim", "autoAim", 2)
-toggleRow(pAim, "◈", "Prediction", "prediction", 3)
-cycleRow(pAim, "≋", "Smoothing", "smoothing", { "Off", "Low", "Med", "High" }, 4)
-cycleRow(pAim, "⊙", "FOV", "fov", { "60", "90", "140", "200" }, 5)
-cycleRow(pAim, "✛", "Aim Part", "aimPart", { "Head", "Torso" }, 6)
-toggleRow(pAim, "◉", "Visible Only", "visibleOnly", 7)
-toggleRow(pAim, "⊘", "Wall Check", "wallCheck", 8)
+local pAim = page("Aim", "○")
+toggleRow(pAim, "○", "Auto Aim", "autoAim", 2)
+toggleRow(pAim, "◇", "Prediction", "prediction", 3)
+cycleRow(pAim, "◐", "Smoothing", "smoothing", { "Off", "Low", "Med", "High" }, 4)
+cycleRow(pAim, "◎", "FOV", "fov", { "60", "90", "140", "200" }, 5)
+cycleRow(pAim, "▲", "Aim Part", "aimPart", { "Head", "Torso" }, 6)
+toggleRow(pAim, "●", "Visible Only", "visibleOnly", 7)
+toggleRow(pAim, "■", "Wall Check", "wallCheck", 8)
 
-local pShoot = page("Shoot", "◎")
-toggleRow(pShoot, "◎", "Auto Shoot", "autoShoot", 2)
-cycleRow(pShoot, "⏱", "Fire Rate", "fireRate", { "Fast", "Med", "Slow" }, 3)
-toggleRow(pShoot, "⟳", "Instant Reload", "instantReload", 4)
-toggleRow(pShoot, "∞", "Infinite Ammo", "infiniteAmmo", 5)
-toggleRow(pShoot, "⌁", "No Spread", "noSpread", 6)
+local pShoot = page("Shoot", "●")
+toggleRow(pShoot, "●", "Auto Shoot", "autoShoot", 2)
+cycleRow(pShoot, "◐", "Fire Rate", "fireRate", { "Fast", "Med", "Slow" }, 3)
+toggleRow(pShoot, "○", "Instant Reload", "instantReload", 4)
+toggleRow(pShoot, "◎", "Infinite Ammo", "infiniteAmmo", 5)
+toggleRow(pShoot, "◇", "No Spread", "noSpread", 6)
 
 local pAuto = page("Auto", "♻")
-toggleRow(pAuto, "⚑", "Auto Train", "autoTrain", 2)
-toggleRow(pAuto, "⌘", "Auto Sell", "autoSell", 3)
+toggleRow(pAuto, "▲", "Auto Train", "autoTrain", 2)
+toggleRow(pAuto, "▼", "Auto Sell", "autoSell", 3)
 cycleRow(pAuto, "◐", "Sell At", "sellAt", { "10", "25", "50", "Full" }, 4)
-toggleRow(pAuto, "✚", "Respawn Guard", "respawnGuard", 5)
-toggleRow(pAuto, "☾", "Anti AFK", "antiAfk", 6)
+toggleRow(pAuto, "○", "Respawn Guard", "respawnGuard", 5)
+toggleRow(pAuto, "●", "Anti AFK", "antiAfk", 6)
 
-local pCfg = page("Cfg", "☰")
-actionRow(pCfg, "✆", "Copy Discord", function()
+local pCfg = page("Config", "◆")
+actionRow(pCfg, "◆", "Copy Discord", function()
     pcall(setclipboard, DISCORD)
     toast("invite copied")
 end, 2)
-cycleRow(pCfg, "◑", "Theme", "theme", { "Gold", "Gold+", "Mono" }, 3)
-toggleRow(pCfg, "◫", "HUD Overlay", "hud", 4)
-actionRow(pCfg, "⌂", "Rejoin", function() toast("rejoin not wired") end, 5)
-actionRow(pCfg, "✕", "Unload", function()
+
+themeRow = cycleRow(pCfg, "◑", "Theme", "theme", {
+    "Gold", "Gold+", "Void", "Mint", "Bloodrave", "Hacker",
+}, 3, function(_, i) applyTheme(i) end)
+
+toggleRow(pCfg, "○", "HUD Overlay", "hud", 4)
+actionRow(pCfg, "▲", "Rejoin", function() toast("rejoin not wired") end, 5)
+actionRow(pCfg, "×", "Unload", function()
     if hub and hub.unload then pcall(hub.unload) end
     gui:Destroy()
 end, 6)
@@ -640,5 +728,15 @@ UIS.InputEnded:Connect(function(input)
 end)
 
 showPage("Aim")
+
+pcall(function()
+    if isfile(TFILE) then
+        local saved = tonumber(readfile(TFILE))
+        if saved and THEMES[saved] then
+            applyTheme(saved, true)
+        end
+    end
+end)
+
 toast("Snipe For Animals · shell v" .. VERSION)
-print("[CizzleHUB/sfa] shell built, place " .. tostring(game.PlaceId))
+print("[CizzleHUB/sfa] shell built, place " .. tostring(game.GetPlaceId and game.PlaceId))
