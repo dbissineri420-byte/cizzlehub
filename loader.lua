@@ -1,6 +1,6 @@
 --// CizzleHUB loader
 local VERSION = 1
-local LOGO = "rbxassetid://86852691507636"
+local LOGO = "rbxassetid://106509615636470"
 local DISCORD = "https://discord.gg/YOURINVITE"   -- <-- replace
 local BASE = "https://raw.githubusercontent.com/dbissineri420-byte/cizzlehub/main/"
 local KEYS = { ["cizzle-beta"] = true }
