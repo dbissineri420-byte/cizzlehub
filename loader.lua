@@ -1,6 +1,6 @@
 --// CizzleHUB loader
 local VERSION = 1
-local LOGO = "rbxassetid://135141077953067"
+local LOGO = "rbxassetid://86852691507636"
 local DISCORD = "https://discord.gg/YOURINVITE"   -- <-- replace
 local BASE = "https://raw.githubusercontent.com/dbissineri420-byte/cizzlehub/main/"
 local KEYS = { ["cizzle-beta"] = true }
@@ -17,6 +17,7 @@ local GAMES = {
 }
 
 local TS = game:GetService("TweenService")
+local UIS = game:GetService("UserInputService")
 local plr = game:GetService("Players").LocalPlayer
 local pg = plr:WaitForChild("PlayerGui")
 
@@ -34,6 +35,8 @@ if pg:FindFirstChild("CizzleHUB") then
     print("CizzleHUB: menu already open")
     return
 end
+
+local ready = false
 
 local function tween(inst, props, dur, style, dir)
     local t = TS:Create(inst, TweenInfo.new(dur or 0.3, style or Enum.EasingStyle.Quad, dir or Enum.EasingDirection.Out), props)
@@ -59,7 +62,7 @@ gui.Parent = pg
 --// splash
 local splash = Instance.new("Frame")
 splash.Size = UDim2.fromScale(1, 1)
-splash.BackgroundColor3 = Color3.new(0, 0, 0)
+splash.BackgroundColor3 = CARD
 splash.BorderSizePixel = 0
 splash.ZIndex = 50
 splash.Parent = gui
@@ -165,6 +168,7 @@ end
 local head = Instance.new("Frame")
 head.Size = UDim2.new(1, 0, 0, 54)
 head.BackgroundTransparency = 1
+head.Active = true
 head.ZIndex = 3
 head.Parent = card
 
@@ -243,6 +247,32 @@ local go = button("Continue", true)
 
 label("v" .. VERSION .. "  ·  cizzle", 10, Color3.fromRGB(96, 91, 80))
 
+--// drag
+local dragging, dragStart, startPos = false, nil, nil
+
+head.InputBegan:Connect(function(i)
+    if not ready then return end
+    if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
+        dragging, dragStart, startPos = true, i.Position, card.Position
+    end
+end)
+
+UIS.InputChanged:Connect(function(i)
+    if not dragging then return end
+    if i.UserInputType ~= Enum.UserInputType.MouseMovement and i.UserInputType ~= Enum.UserInputType.Touch then return end
+    local d = i.Position - dragStart
+    local vp = workspace.CurrentCamera.ViewportSize
+    local x = math.clamp(startPos.X.Offset + d.X, -140, vp.X - 164)
+    local y = math.clamp(startPos.Y.Offset + d.Y, 0, vp.Y - 70)
+    card.Position = UDim2.new(startPos.X.Scale, x, startPos.Y.Scale, y)
+end)
+
+UIS.InputEnded:Connect(function(i)
+    if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
+        dragging = false
+    end
+end)
+
 --// intro animation
 task.spawn(function()
     tween(glow, { BackgroundTransparency = 0.9, Size = UDim2.fromOffset(240, 240), Position = UDim2.new(0.5, -120, 0.5, -140) }, 0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
@@ -267,9 +297,10 @@ task.spawn(function()
             tween(d, { TextTransparency = 0 }, 0.45)
         end
     end
-    task.wait(0.5)
+    task.wait(0.6)
     out.Completed:Wait()
     splash:Destroy()
+    ready = true
 end)
 
 --// panel helpers
