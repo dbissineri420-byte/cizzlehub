@@ -32,7 +32,7 @@ local TEXT    = Color3.fromRGB(240, 236, 226)
 local MUTED   = Color3.fromRGB(150, 143, 126)
 local INK     = Color3.fromRGB(20, 16, 6)
 
-print("CizzleHUB: build 3 | v" .. VERSION)
+print("CizzleHUB: build 4 | v" .. VERSION)
 
 if pg:FindFirstChild("CizzleHUB") then
     print("CizzleHUB: menu already open")
@@ -154,13 +154,13 @@ end)
 
 local wordmark = Instance.new("TextLabel")
 wordmark.Size = UDim2.new(1, 0, 0, 40)
-wordmark.Position = UDim2.new(0, 0, 0.5, 96)
+wordmark.Position = UDim2.new(0, 0, 0.5, 82)
 wordmark.BackgroundTransparency = 1
 wordmark.Font = Enum.Font.Garamond
-wordmark.TextSize = 26
+wordmark.TextSize = 25
 wordmark.TextColor3 = GOLD_A
 wordmark.TextTransparency = 1
-wordmark.Text = "CIZZLE"
+wordmark.Text = "CIZZLEHUB"
 wordmark.ZIndex = 52
 wordmark.Parent = splash
 sheen(goldGradient(wordmark))
@@ -260,10 +260,10 @@ hname.Size = UDim2.new(1, -54, 0, 26)
 hname.Position = UDim2.new(0, 54, 0, 2)
 hname.BackgroundTransparency = 1
 hname.Font = Enum.Font.Garamond
-hname.TextSize = 21
+hname.TextSize = 19
 hname.TextXAlignment = Enum.TextXAlignment.Left
 hname.TextColor3 = GOLD_A
-hname.Text = "Cizzle"
+hname.Text = "CizzleHUB"
 hname.ZIndex = 3
 hname.Parent = head
 sheen(goldGradient(hname))
@@ -321,7 +321,7 @@ box.FocusLost:Connect(function() tween(bstroke, { Transparency = 0.3 }, 0.2) end
 local status = label("", 11, Color3.fromRGB(226, 118, 106))
 local go = button("Continue", true)
 
-label("v" .. VERSION .. "  ·  cizzle", 10, Color3.fromRGB(96, 91, 80))
+label("v" .. VERSION .. "  ·  cizzlehub", 10, Color3.fromRGB(96, 91, 80))
 
 --// collapse button
 local LIFT = 74
@@ -390,12 +390,32 @@ end
 --// button press / drag / tap
 local pressing, pressFrom, moved, wasDrag = false, nil, 0, false
 
+local function endPress()
+    pressing = false
+    tween(bsoft, { Transparency = 0.92 }, 0.4)
+    tween(bhard, { Transparency = 0.9 }, 0.4)
+end
+
 btn.InputBegan:Connect(function(i)
     if not ready then return end
     if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
         pressing, pressFrom, moved, wasDrag = true, i.Position, 0, false
         tween(bsoft, { Transparency = 0.6 }, 0.12)
         tween(bhard, { Transparency = 0.05 }, 0.12)
+    end
+end)
+
+btn.InputEnded:Connect(function(i)
+    if not pressing then return end
+    if i.UserInputType ~= Enum.UserInputType.MouseButton1 and i.UserInputType ~= Enum.UserInputType.Touch then return end
+    endPress()
+
+    if wasDrag then
+        local y = btn.Position.Y.Offset
+        if open then y = y + LIFT end
+        btnBase = UDim2.fromOffset(btn.Position.X.Offset, y)
+    else
+        setOpen(not open)
     end
 end)
 
@@ -409,22 +429,6 @@ UIS.InputChanged:Connect(function(i)
         local x = math.clamp(i.Position.X - 22, 0, vp.X - 44)
         local y = math.clamp(i.Position.Y - 22, 0, vp.Y - 44)
         btn.Position = UDim2.fromOffset(x, y)
-    end
-end)
-
-UIS.InputEnded:Connect(function(i)
-    if not pressing then return end
-    if i.UserInputType ~= Enum.UserInputType.MouseButton1 and i.UserInputType ~= Enum.UserInputType.Touch then return end
-    pressing = false
-    tween(bsoft, { Transparency = 0.92 }, 0.4)
-    tween(bhard, { Transparency = 0.9 }, 0.4)
-
-    if wasDrag then
-        local y = btn.Position.Y.Offset
-        if open then y = y + LIFT end
-        btnBase = UDim2.fromOffset(btn.Position.X.Offset, y)
-    else
-        setOpen(not open)
     end
 end)
 
