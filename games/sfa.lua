@@ -1,4 +1,4 @@
---// CizzleHUB · Snipe For Animals — v4.8
+--// CizzleHUB · Snipe For Animals — v5.0
 local hub = ...
 local plr = game:GetService("Players").LocalPlayer
 local pg = plr:WaitForChild("PlayerGui")
@@ -7,7 +7,7 @@ local TS = game:GetService("TweenService")
 local RunService = game:GetService("RunService")
 
 local LOGO    = "rbxassetid://126551699543223"
-local VERSION = hub and hub.version or "4.8"
+local VERSION = hub and hub.version or "5.0"
 local DISCORD = (hub and hub.discord) or "https://discord.gg/Qwq7BKEmyZ"
 local TFILE   = "cizzle_sfa_theme.txt"
 
@@ -156,12 +156,13 @@ end
 local function toast(msg)
     if hub and hub.toast then return hub.toast(msg) end
     local t = Instance.new("TextLabel")
-    t.Size = UDim2.fromOffset(250, 34)
-    t.Position = UDim2.new(0.5, -125, 0.85, 0)
+    t.Size = UDim2.fromOffset(280, 34)
+    t.Position = UDim2.new(0.5, -140, 0.85, 0)
     t.BackgroundColor3 = TH.card
     t.TextColor3 = TH.accent
     t.Font = Enum.Font.GothamMedium
     t.TextSize = 11
+    t.TextWrapped = true
     t.Text = msg
     t.Parent = pg
     Instance.new("UICorner", t).CornerRadius = UDim.new(0, 8)
@@ -169,7 +170,7 @@ local function toast(msg)
     s.Color = TH.border
     s.Transparency = 0.2
     s.Parent = t
-    task.delay(3, function() t:Destroy() end)
+    task.delay(4, function() t:Destroy() end)
 end
 
 local TeleportService = game:GetService("TeleportService")
@@ -203,7 +204,7 @@ end
 
 local function rejoin()
     local queued = queueLoader()
-    toast(queued and "rejoining…" or "rejoining (hub won't reopen)")
+    toast(queued and "Rejoining…" or "Rejoining — hub will not auto-reopen")
     local ok = pcall(function()
         if game.JobId ~= "" then
             TeleportService:TeleportToPlaceInstance(game.PlaceId, game.JobId, plr)
@@ -326,7 +327,7 @@ status.Font = Enum.Font.Gotham
 status.TextSize = 8
 status.TextXAlignment = Enum.TextXAlignment.Left
 status.TextColor3 = TH.gdark
-status.Text = "aim + shoot + train live"
+status.Text = "ready"
 status.Parent = card
 add("accentText", status)
 
@@ -730,7 +731,7 @@ local function pickTarget()
                 local pos = part.Position
                 local dist = (pos - myPos).Magnitude
                 if dist < 700 and dist < bestDist then
-                    local sp, onScreen = cam:WorldToViewportPoint(pos)
+                    local sp, onScreen = cam.WorldToViewportPoint(cam, pos)
                     if onScreen and sp.Z > 0 then
                         local dx, dy = sp.X - vp.X / 2, sp.Y - vp.Y / 2
                         if math.sqrt(dx * dx + dy * dy) <= fov then
@@ -747,11 +748,34 @@ local function pickTarget()
     return best
 end
 
+local function nearestTicked()
+    local herd = workspace:FindFirstChild("HerdView")
+    if not herd then return nil end
+    local char = plr.Character
+    local root = char and char:FindFirstChild("HumanoidRootPart")
+    if not root then return nil end
+
+    local best, bestDist = nil, math.huge
+    for _, m in ipairs(herd:GetChildren()) do
+        if isAnimal(m) and state.species[norm(m.Name)] == true then
+            local part = aimPartOf(m)
+            if part then
+                local d = (part.Position - root.Position).Magnitude
+                if d < bestDist then
+                    best = { model = m, part = part }
+                    bestDist = d
+                end
+            end
+        end
+    end
+    return best
+end
+
 RunService.RenderStepped:Connect(function(dt)
     if not gui.Parent then return end
-    if not state.autoAim or state.autoTrain then
-        state.target = nil
-        aimCircle.Visible = state.autoAim and not state.autoTrain
+    if not state.autoAim or state.autoFarm then
+        aimCircle.Visible = state.autoAim and not state.autoFarm
+        if not state.autoFarm then state.target = nil end
         return
     end
     aimCircle.Visible = true
@@ -884,86 +908,113 @@ task.spawn(function()
     end
 end)
 
---// auto train
-local function findDummy()
-    local char = plr.Character
-    local root = char and char:FindFirstChild("HumanoidRootPart")
-    local myPos = root and root.Position
-    if not myPos then return nil, nil end
-
-    local bestAim, bestStand, bestDist = nil, nil, math.huge
-
-    for _, d in ipairs(workspace:GetDescendants()) do
-        if d:IsA("BasePart") and d.Name:lower():find("dummy") then
-            local dist = (d.Position - myPos).Magnitude
-            if dist < bestDist then
-                bestDist = dist
-                bestAim = d
-
-                local stand
-                local anc = d.Parent
-                for _ = 1, 3 do
-                    if not anc then break end
-                    local b = anc:FindFirstChild("Base")
-                    if b then
-                        if b:IsA("BasePart") then
-                            stand = b
-                        elseif b:IsA("Model") then
-                            stand = b.PrimaryPart or b:FindFirstChildWhichIsA("BasePart")
-                        end
-                    end
-                    if stand then break end
-                    anc = anc.Parent
-                end
-                bestStand = stand or d
-            end
-        end
-    end
-
-    if not bestAim then
-        local rf = workspace:FindFirstChild("RangeFocus")
-        if rf and rf:IsA("BasePart") then
-            bestAim = rf
-            bestStand = rf
-        end
-    end
-
-    return bestAim, bestStand
-end
-
+--// auto farm
 task.spawn(function()
     while gui.Parent do
-        task.wait(0.15)
-        if not state.autoTrain then continue end
+        task.wait(0.2)
+        if not state.autoFarm then continue end
 
         local char = plr.Character
         local hum = char and char:FindFirstChildWhichIsA("Humanoid")
         local root = char and char:FindFirstChild("HumanoidRootPart")
         if not hum or not root then continue end
 
-        local aim, stand = findDummy()
-        if not aim or not stand then
-            status.Text = "no dummy found"
+        local t = nearestTicked()
+        if not t then
+            state.target = nil
+            status.Text = "waiting for a ticked animal"
             continue
         end
 
-        local dist = (stand.Position - root.Position).Magnitude
-        local cam = workspace.CurrentCamera
-        if cam and dist < 120 then
-            cam.CFrame = cam.CFrame:Lerp(CFrame.lookAt(cam.CFrame.Position, aim.Position), 0.35)
-        end
+        state.target = t.model.Name
 
-        if dist > 10 then
-            hum:MoveTo(stand.Position)
+        local line = workspace:FindFirstChild("RangeFocus")
+        local standPos = (line and line:IsA("BasePart")) and line.Position or t.part.Position
+
+        if (standPos - root.Position).Magnitude > 8 then
+            hum:MoveTo(standPos)
+            status.Text = "moving to the line"
         else
-            local tool = heldTool()
-            if not tool then
-                equipGun()
-                tool = heldTool()
+            local cam = workspace.CurrentCamera
+            if cam then
+                cam.CFrame = cam.CFrame:Lerp(CFrame.lookAt(cam.CFrame.Position, t.part.Position), 0.4)
             end
-            if tool then pcall(function() tool:Activate() end) end
+            status.Text = "farming " .. t.model.Name
         end
     end
+end)
+
+--// auto upgrade
+local function nearestPrompt(words)
+    local char = plr.Character
+    local root = char and char:FindFirstChild("HumanoidRootPart")
+    if not root then return nil end
+
+    local best, bestDist = nil, math.huge
+    for _, d in ipairs(workspace:GetDescendants()) do
+        if d:IsA("ProximityPrompt") then
+            local txt = (tostring(d.ActionText) .. " " .. tostring(d.ObjectText)):lower()
+            for _, w in ipairs(words) do
+                if txt:find(w) then
+                    local p = d.Parent
+                    local part = p and (p:IsA("BasePart") and p or p:FindFirstChildWhichIsA("BasePart"))
+                    if part then
+                        local dist = (part.Position - root.Position).Magnitude
+                        if dist < bestDist then
+                            best = { prompt = d, pos = part.Position }
+                            bestDist = dist
+                        end
+                    end
+                    break
+                end
+            end
+        end
+    end
+    return best
+end
+
+task.spawn(function()
+    while gui.Parent do
+        task.wait(0.5)
+        local words
+        if state.autoUpDummy then
+            words = { "upgrade", "dummy" }
+        elseif state.autoUpGuns then
+            words = { "upgrade", "buy", "gun", "rifle" }
+        else
+            continue
+        end
+
+        local char = plr.Character
+        local hum = char and char:FindFirstChildWhichIsA("Humanoid")
+        local root = char and char:FindFirstChild("HumanoidRootPart")
+        if not hum or not root then continue end
+
+        local hit = nearestPrompt(words)
+        if not hit then
+            status.Text = "no upgrade found"
+            continue
+        end
+
+        if (hit.pos - root.Position).Magnitude > 8 then
+            hum:MoveTo(hit.pos)
+            status.Text = "walking to upgrade"
+        else
+            pcall(function()
+                hit.prompt:InputHoldBegin()
+                task.wait(0.12)
+                hit.prompt:InputHoldEnd()
+            end)
+            status.Text = "upgrading"
+        end
+    end
+end)
+
+plr.Idled:Connect(function()
+    if not state.antiAfk then return end
+    local vu = game:GetService("VirtualUser")
+    vu:CaptureController()
+    vu:ClickButton2(Vector2.new())
 end)
 
 local pages = {}
@@ -1449,7 +1500,7 @@ local function applyTheme(i, silent)
     if themeRow then themeRow.setIdx(i, true) end
     if not silent then
         pcall(function() writefile(TFILE, tostring(i)) end)
-        toast("theme → " .. TH.name)
+        toast("Theme → " .. TH.name)
     end
 end
 
@@ -1459,14 +1510,14 @@ tab("Auto", nil, 3, "autoTrain")
 tab("Config", nil, 4, "theme")
 
 local pAim = page("Aim", nil, "autoAim")
-toggleRow(pAim, nil, "Auto Aim", "autoAim", 2, function(v)
+local autoAimRow = toggleRow(pAim, nil, "Auto Aim", "autoAim", 2, function(v)
     aimCircle.Visible = v
     if v then
         local picked = 0
         for _, on in pairs(state.species) do
             if on then picked = picked + 1 end
         end
-        if picked == 0 then toast("tick some animals first") end
+        if picked == 0 then toast("Select at least one animal in the target list below.") end
     else
         state.target = nil
     end
@@ -1483,11 +1534,11 @@ toggleRow(pAim, 6, "Wall Check", "wallCheck", 8)
 buildTargetList(pAim, 9)
 
 local pShoot = page("Shoot", nil, "autoShoot")
-toggleRow(pShoot, nil, "Auto Shoot", "autoShoot", 2, function(v)
+local autoShootRow = toggleRow(pShoot, nil, "Auto Shoot", "autoShoot", 2, function(v)
     if v and not heldTool() then
-        toast("equip your gun first")
+        toast("Equip a weapon before enabling auto shoot.")
     elseif v then
-        toast("firing · " .. tostring(state.fireRate))
+        toast("Firing at " .. tostring(state.fireRate) .. " rate.")
     end
 end)
 cycleRow(pShoot, 8, "Fire Rate", "fireRate", { "Fast", "Med", "Slow" }, 3)
@@ -1496,26 +1547,26 @@ toggleRow(pShoot, 10, "Infinite Ammo", "infiniteAmmo", 5)
 toggleRow(pShoot, 7, "No Spread", "noSpread", 6)
 
 local pAuto = page("Auto", nil, "autoTrain")
-toggleRow(pAuto, nil, "Auto Train", "autoTrain", 2, function(v)
+toggleRow(pAuto, nil, "Auto Farm", "autoFarm", 2, function(v)
     if v then
-        local d = findDummy()
-        toast(d and "walking to dummy" or "no dummy found")
+        autoAimRow.set(true, true, true)
+        autoShootRow.set(true, true, true)
+        toast("Auto Farm engaged. Choose your targets in the Aim tab — the hub handles the rest.")
     else
-        local char = plr.Character
-        local root = char and char:FindFirstChild("HumanoidRootPart")
-        local hum = char and char:FindFirstChildWhichIsA("Humanoid")
-        if hum and root then hum:MoveTo(root.Position) end
+        autoAimRow.set(false, true, true)
+        autoShootRow.set(false, true, true)
+        state.target = nil
+        status.Text = "auto farm off"
     end
 end)
-toggleRow(pAuto, 13, "Auto Sell", "autoSell", 3)
-cycleRow(pAuto, 13, "Sell At", "sellAt", { "10", "25", "50", "Full" }, 4)
-toggleRow(pAuto, 14, "Respawn Guard", "respawnGuard", 5)
-toggleRow(pAuto, 15, "Anti AFK", "antiAfk", 6)
+toggleRow(pAuto, 14, "Auto Upgrade Dummy", "autoUpDummy", 3)
+toggleRow(pAuto, 13, "Auto Upgrade Guns", "autoUpGuns", 4)
+toggleRow(pAuto, 15, "Anti AFK", "antiAfk", 5)
 
 local pCfg = page("Config", nil, "theme")
 actionRow(pCfg, 16, "Copy Discord", function()
     pcall(setclipboard, DISCORD)
-    toast("invite copied")
+    toast("Invite copied.")
 end, 2)
 
 themeRow = cycleRow(pCfg, nil, "Theme", "theme", {
