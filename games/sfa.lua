@@ -1,4 +1,4 @@
---// CizzleHUB · Snipe For Animals — v5.1
+--// CizzleHUB · Snipe For Animals — v5.2
 local hub = ...
 local plr = game:GetService("Players").LocalPlayer
 local pg = plr:WaitForChild("PlayerGui")
@@ -7,7 +7,7 @@ local TS = game:GetService("TweenService")
 local RunService = game:GetService("RunService")
 
 local LOGO    = "rbxassetid://126551699543223"
-local VERSION = hub and hub.version or "5.1"
+local VERSION = hub and hub.version or "5.2"
 local DISCORD = (hub and hub.discord) or "https://discord.gg/Qwq7BKEmyZ"
 local TFILE   = "cizzle_sfa_theme.txt"
 
@@ -881,6 +881,65 @@ local function equipGun()
     end
 end
 
+--// the game fires through its own on-screen button, not tool:Activate()
+local VU = game:GetService("VirtualUser")
+local fireBtn, fireAt = nil, 0
+
+local function findFireButton()
+    if fireBtn and fireBtn.Parent and fireBtn.Visible and os.clock() - fireAt < 3 then
+        return fireBtn
+    end
+    fireBtn, fireAt = nil, os.clock()
+
+    local best, bestScore = nil, -math.huge
+    for _, d in ipairs(pg:GetDescendants()) do
+        if d:IsA("GuiButton") and d.Visible and d.AbsoluteSize.X > 4 then
+            local n = d.Name:lower()
+            local t = d:IsA("TextButton") and d.Text:lower() or ""
+            local score = 0
+            if n == "fire" or t == "fire" then
+                score = 3
+            elseif n:find("fire") or t:find("fire") then
+                score = 2
+            elseif n:find("shoot") or t:find("shoot") then
+                score = 1
+            end
+            if score > 0 then
+                score = score * 1000 + math.min(d.AbsoluteSize.X * d.AbsoluteSize.Y / 200, 999)
+                if score > bestScore then
+                    best, bestScore = d, score
+                end
+            end
+        end
+    end
+
+    fireBtn = best
+    return best
+end
+
+local function pressFire()
+    local b = findFireButton()
+    if not b then return false end
+
+    local centre = b.AbsolutePosition + b.AbsoluteSize / 2
+    local ok = pcall(function()
+        VU:CaptureController()
+        VU:ClickButton1(centre)
+    end)
+    if ok then return true end
+
+    local fired = false
+    pcall(function()
+        if type(getconnections) == "function" then
+            for _, c in ipairs(getconnections(b.MouseButton1Click)) do
+                pcall(function() c:Fire() end)
+                fired = true
+            end
+        end
+    end)
+    return fired
+end
+
 task.spawn(function()
     while gui.Parent do
         task.wait(shootRates[state.fireRate] or 0.25)
@@ -894,12 +953,7 @@ task.spawn(function()
             if r then pcall(function() r:FireServer() end) end
         end
 
-        local tool = heldTool()
-        if not tool then
-            equipGun()
-            tool = heldTool()
-        end
-        if not tool then continue end
+        equipGun()
 
         if state.noSpread then
             local cam = workspace.CurrentCamera
@@ -914,7 +968,10 @@ task.spawn(function()
             end
         end
 
-        pcall(function() tool:Activate() end)
+        if not pressFire() then
+            local tool = heldTool()
+            if tool then pcall(function() tool:Activate() end) end
+        end
         state.shots = (state.shots or 0) + 1
     end
 end)
@@ -1539,10 +1596,14 @@ buildTargetList(pAim, 9)
 
 local pShoot = page("Shoot", nil, "autoShoot")
 local autoShootRow = toggleRow(pShoot, nil, "Auto Shoot", "autoShoot", 2, function(v)
-    if v and not heldTool() then
+    if not v then return end
+    if not heldTool() then
         toast("Equip a weapon before enabling auto shoot.")
-    elseif v then
-        toast("Firing at " .. tostring(state.fireRate) .. " rate.")
+    end
+    if findFireButton() then
+        toast("Firing through the game's FIRE button.")
+    else
+        toast("FIRE button not found yet — using tool Activate instead.")
     end
 end)
 cycleRow(pShoot, 8, "Fire Rate", "fireRate", { "Fast", "Med", "Slow" }, 3)
