@@ -1,12 +1,13 @@
---// CizzleHUB · Snipe For Animals — UI shell v4.1
+--// CizzleHUB · Snipe For Animals — v4.2
 local hub = ...
 local plr = game:GetService("Players").LocalPlayer
 local pg = plr:WaitForChild("PlayerGui")
 local UIS = game:GetService("UserInputService")
 local TS = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
 
 local LOGO    = "rbxassetid://126551699543223"
-local VERSION = hub and hub.version or "4.1"
+local VERSION = hub and hub.version or "4.2"
 local DISCORD = (hub and hub.discord) or "https://discord.gg/Qwq7BKEmyZ"
 local TFILE   = "cizzle_sfa_theme.txt"
 
@@ -229,7 +230,7 @@ status.Font = Enum.Font.Gotham
 status.TextSize = 8
 status.TextXAlignment = Enum.TextXAlignment.Left
 status.TextColor3 = TH.gdark
-status.Text = "shell only · nothing wired"
+status.Text = "auto aim live · rest stubbed"
 status.Parent = card
 add("accentText", status)
 
@@ -542,6 +543,92 @@ UIS.InputEnded:Connect(function(input)
     end
 end)
 
+--// auto aim
+local KEYWORDS = { "animal", "deer", "boar", "bird", "bunny", "rabbit", "fox", "bear", "duck", "goose", "stag" }
+
+local function isAnimal(m)
+    if not m:IsA("Model") then return false end
+    local n = m.Name:lower()
+    for _, k in ipairs(KEYWORDS) do
+        if n:find(k) then return true end
+    end
+    return m:FindFirstChildWhichIsA("Humanoid") ~= nil
+end
+
+local function rootOf(m)
+    return m.PrimaryPart
+        or m:FindFirstChild("HumanoidRootPart")
+        or m:FindFirstChildWhichIsA("BasePart")
+end
+
+local function pickTarget()
+    local cam = workspace.CurrentCamera
+    if not cam then return nil end
+    local vp = cam.ViewportSize
+    local fov = tonumber(state.fov) or 90
+    local myPos = cam.CFrame.Position
+    local best, bestDist = nil, math.huge
+
+    for _, m in ipairs(workspace:GetDescendants()) do
+        if m:IsA("Model") and isAnimal(m) then
+            local root = rootOf(m)
+            if root then
+                local part = (state.aimPart == "Head" and m:FindFirstChild("Head")) or root
+                local pos = part.Position
+                local dist = (pos - myPos).Magnitude
+                if dist < 700 and dist < bestDist then
+                    local sp, onScreen = cam:WorldToViewportPoint(pos)
+                    if onScreen and sp.Z > 0 then
+                        local dx, dy = sp.X - vp.X / 2, sp.Y - vp.Y / 2
+                        if math.sqrt(dx * dx + dy * dy) <= fov then
+                            local vis = true
+                            if state.visibleOnly or state.wallCheck then
+                                local rp = RaycastParams.new()
+                                rp.FilterType = Enum.RaycastFilterType.Exclude
+                                rp.FilterDescendantsInstances = { plr.Character or plr }
+                                local hit = workspace:Raycast(myPos, pos - myPos, rp)
+                                vis = (not hit) or hit.Instance:IsDescendantOf(m)
+                            end
+                            if vis then
+                                best = { model = m, pos = pos }
+                                bestDist = dist
+                            end
+                        end
+                    end
+                end
+            end
+        end
+    end
+    return best
+end
+
+RunService.RenderStepped:Connect(function()
+    if not gui.Parent then return end
+    if not state.autoAim then return end
+    local cam = workspace.CurrentCamera
+    if not cam then return end
+
+    local t = pickTarget()
+    if not t then
+        state.target = nil
+        return
+    end
+
+    state.target = t.model.Name
+    local goalPos = t.pos
+    if state.prediction then
+        local v = t.model:FindFirstChildWhichIsA("BasePart")
+        if v and v.AssemblyLinearVelocity then
+            goalPos = goalPos + v.AssemblyLinearVelocity * 0.12
+        end
+    end
+
+    local alphas = { Off = 1, Low = 0.4, Med = 0.22, High = 0.12 }
+    local alpha = alphas[state.smoothing] or 0.25
+
+    cam.CFrame = cam.CFrame:Lerp(CFrame.lookAt(cam.CFrame.Position, goalPos), alpha)
+end)
+
 local pages = {}
 local tabs = {}
 
@@ -708,7 +795,7 @@ local function toggleRow(parent, cell, text, key, order, onToggle)
         paint(animate)
         if not silent then
             print("[CizzleHUB/sfa] " .. key .. " = " .. tostring(v))
-            status.Text = key .. " → " .. (v and "ON" or "OFF") .. " (stub)"
+            status.Text = key .. " → " .. (v and "ON" or "OFF")
         end
         if onToggle then onToggle(v) end
     end
@@ -748,7 +835,7 @@ local function cycleRow(parent, cell, text, key, options, order, onPick)
         b.Text = options[idx]
         if not silent then
             print("[CizzleHUB/sfa] " .. key .. " = " .. tostring(options[idx]))
-            status.Text = key .. " → " .. tostring(options[idx]) .. " (stub)"
+            status.Text = key .. " → " .. tostring(options[idx])
         end
     end
 
@@ -825,7 +912,18 @@ tab("Auto", nil, 3, "autoTrain")
 tab("Config", nil, 4, "theme")
 
 local pAim = page("Aim", nil, "autoAim")
-toggleRow(pAim, nil, "Auto Aim", "autoAim", 2)
+toggleRow(pAim, nil, "Auto Aim", "autoAim", 2, function(v)
+    if v then
+        local n = 0
+        for _, m in ipairs(workspace:GetDescendants()) do
+            if isAnimal(m) then n = n + 1 end
+        end
+        toast("tracking " .. n .. " animals")
+        print("[CizzleHUB/sfa] animals in range: " .. n)
+    else
+        state.target = nil
+    end
+end)
 toggleRow(pAim, 1, "Prediction", "prediction", 3)
 cycleRow(pAim, 2, "Smoothing", "smoothing", { "Off", "Low", "Med", "High" }, 4)
 cycleRow(pAim, 3, "FOV", "fov", { "60", "90", "140", "200" }, 5)
@@ -941,5 +1039,5 @@ pcall(function()
     end
 end)
 
-toast("Snipe For Animals · shell v" .. VERSION)
-print("[CizzleHUB/sfa] shell built, place " .. tostring(game.PlaceId))
+toast("Snipe For Animals · v" .. VERSION)
+print("[CizzleHUB/sfa] loaded, place " .. tostring(game.PlaceId))
