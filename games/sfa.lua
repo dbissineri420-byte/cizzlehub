@@ -1,4 +1,4 @@
---// CizzleHUB · Snipe For Animals — v7.4
+--// CizzleHUB · Snipe For Animals — v7.5
 local hub = ...
 local plr = game:GetService("Players").LocalPlayer
 local pg = plr:WaitForChild("PlayerGui")
@@ -8,7 +8,7 @@ local RunService = game:GetService("RunService")
 local VU = game:GetService("VirtualUser")
 
 local LOGO    = "rbxassetid://126551699543223"
-local VERSION = "7.4"
+local VERSION = "7.5"
 local DISCORD = (hub and hub.discord) or "https://discord.gg/Qwq7BKEmyZ"
 local TFILE   = "cizzle_sfa_theme.txt"
 
@@ -1216,6 +1216,12 @@ task.spawn(function()
             equipGun()
         end
 
+        --// dummy pad takes the wheel while it is working
+        if state.dummyPad then
+            status.Text = "holding at dummy pad"
+            continue
+        end
+
         local t = nearestTicked()
         local goal = POINTS[patrolIdx]
         local dist = (goal - root.Position).Magnitude
@@ -1275,15 +1281,56 @@ local function nearestPrompt(words)
     return best
 end
 
+--// afk dummy pads live under Workspace.AfkStations.<id>.Sign.Screen.PadPrompt
+local function partOfPrompt(d)
+    local p = d.Parent
+    if p and not p:IsA("BasePart") then
+        p = p:FindFirstAncestorOfClass("BasePart")
+    end
+    return p
+end
+
+local function nearestPad()
+    local char = plr.Character
+    local root = char and char:FindFirstChild("HumanoidRootPart")
+    if not root then return nil end
+    local stations = workspace:FindFirstChild("AfkStations")
+    if not stations then return nil end
+
+    local best, bestDist = nil, math.huge
+    local loose
+
+    for _, d in ipairs(stations:GetDescendants()) do
+        if d:IsA("ProximityPrompt") then
+            local part = partOfPrompt(d)
+            if part then
+                local dist = (part.Position - root.Position).Magnitude
+                if dist < bestDist and tostring(d.ActionText):lower():find("upgrade") then
+                    best = { prompt = d, part = part }
+                    bestDist = dist
+                end
+                if not loose or dist < loose.dist then
+                    loose = { prompt = d, part = part, dist = dist }
+                end
+            end
+        end
+    end
+
+    return best or loose
+end
+
+local UP_REACH = 5
+local UP_EVERY = 0.4
+local upAt, upTries, upStuckAt, upLastPos = 0, 0, 0, nil
+
 task.spawn(function()
     while gui.Parent do
-        task.wait(0.5)
-        local words
-        if state.autoUpDummy then
-            words = { "upgrade", "dummy" }
-        elseif state.autoUpGuns then
-            words = { "upgrade", "buy", "gun", "rifle" }
-        else
+        task.wait(0.25)
+        state.dummyPad = nil
+
+        if not state.autoUpDummy then
+            upTries = 0
+            upLastPos = nil
             continue
         end
 
@@ -1292,22 +1339,81 @@ task.spawn(function()
         local root = char and char:FindFirstChild("HumanoidRootPart")
         if not hum or not root then continue end
 
-        local hit = nearestPrompt(words)
-        if not hit then
-            status.Text = "no upgrade found"
+        local pad = nearestPad()
+        if not pad then
+            status.Text = "no afk pad in this area"
             continue
         end
 
-        if (hit.pos - root.Position).Magnitude > 8 then
-            hum:MoveTo(hit.pos)
-            status.Text = "walking to upgrade"
-        else
+        state.dummyPad = pad.part
+
+        local dist = (pad.part.Position - root.Position).Magnitude
+        if dist > UP_REACH then
+            hum:MoveTo(pad.part.Position)
+
+            if not upLastPos or (root.Position - upLastPos).Magnitude > 1.5 then
+                upLastPos = root.Position
+                upStuckAt = os.clock()
+            elseif os.clock() - upStuckAt > 1.2 then
+                upStuckAt = os.clock()
+                hum.Jump = true
+            end
+
+            status.Text = "walking to pad · " .. math.floor(dist) .. "m"
+            continue
+        end
+
+        upLastPos = root.Position
+
+        if os.clock() - upAt < UP_EVERY then continue end
+        upAt = os.clock()
+        upTries = upTries + 1
+
+        local fired = false
+        pcall(function()
+            if type(fireproximityprompt) == "function" then
+                fireproximityprompt(pad.prompt)
+                fired = true
+            end
+        end)
+        if not fired then
             pcall(function()
-                hit.prompt:InputHoldBegin()
-                task.wait(0.12)
-                hit.prompt:InputHoldEnd()
+                pad.prompt:InputHoldBegin()
+                task.wait(0.09)
+                pad.prompt:InputHoldEnd()
             end)
-            status.Text = "upgrading"
+        end
+
+        status.Text = "upgrading dummy · " .. upTries
+    end
+end)
+
+task.spawn(function()
+    while gui.Parent do
+        task.wait(0.5)
+        if state.autoUpGuns then
+            local char = plr.Character
+            local hum = char and char:FindFirstChildWhichIsA("Humanoid")
+            local root = char and char:FindFirstChild("HumanoidRootPart")
+            if not hum or not root then continue end
+
+            local hit = nearestPrompt({ "upgrade", "buy", "gun", "rifle" })
+            if not hit then
+                status.Text = "no gun upgrade found"
+                continue
+            end
+
+            if (hit.pos - root.Position).Magnitude > 8 then
+                hum:MoveTo(hit.pos)
+                status.Text = "walking to gun upgrade"
+            else
+                pcall(function()
+                    hit.prompt:InputHoldBegin()
+                    task.wait(0.12)
+                    hit.prompt:InputHoldEnd()
+                end)
+                status.Text = "upgrading gun"
+            end
         end
     end
 end)
@@ -1883,7 +1989,15 @@ sellDbg.Text = "clicker: off"
 sellDbg.Parent = pAuto
 add("muted", sellDbg)
 
-toggleRow(pAuto, 14, "Auto Upgrade Dummy", "autoUpDummy", 5)
+toggleRow(pAuto, 14, "Auto Upgrade Dummy", "autoUpDummy", 5, function(v)
+    upTries = 0
+    upLastPos = nil
+    if v then
+        toast("Auto Upgrade Dummy on — the hub walks to the nearest pad and taps it.")
+    else
+        state.dummyPad = nil
+    end
+end)
 toggleRow(pAuto, 13, "Auto Upgrade Guns", "autoUpGuns", 6)
 toggleRow(pAuto, 15, "Anti AFK", "antiAfk", 7)
 
