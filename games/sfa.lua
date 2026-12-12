@@ -1,4 +1,4 @@
---// CizzleHUB · Snipe For Animals — v5.7
+--// CizzleHUB · Snipe For Animals — v5.8
 local hub = ...
 local plr = game:GetService("Players").LocalPlayer
 local pg = plr:WaitForChild("PlayerGui")
@@ -7,7 +7,7 @@ local TS = game:GetService("TweenService")
 local RunService = game:GetService("RunService")
 
 local LOGO    = "rbxassetid://126551699543223"
-local VERSION = "5.7"
+local VERSION = "5.8"
 local DISCORD = (hub and hub.discord) or "https://discord.gg/Qwq7BKEmyZ"
 local TFILE   = "cizzle_sfa_theme.txt"
 
@@ -959,6 +959,16 @@ local function findFireButton()
     return best
 end
 
+local function tapAt(pos)
+    if not VIM then return false end
+    local ok = pcall(function()
+        VIM:SendMouseButtonEvent(pos.X, pos.Y, 0, true, game, 1)
+        task.wait(0.07)
+        VIM:SendMouseButtonEvent(pos.X, pos.Y, 0, false, game, 1)
+    end)
+    return ok
+end
+
 local function pressFire()
     local b = findFireButton()
     if not b then
@@ -969,21 +979,84 @@ local function pressFire()
         end
         return false
     end
-    if not VIM then return false end
-
-    local c = b.AbsolutePosition + b.AbsoluteSize / 2
-    local ok = pcall(function()
-        VIM:SendMouseButtonEvent(c.X, c.Y, 0, true, game, 1)
-        task.wait(0.08)
-        VIM:SendMouseButtonEvent(c.X, c.Y, 0, false, game, 1)
-    end)
-    return ok
+    return tapAt(b.AbsolutePosition + b.AbsoluteSize / 2)
 end
+
+--// sell screen
+local function textOf(d)
+    local ok, t = pcall(function() return d.Text end)
+    if ok and type(t) == "string" then return t:lower() end
+    return ""
+end
+
+local function findSellButton()
+    for _, d in ipairs(pg:GetDescendants()) do
+        if (d:IsA("GuiButton") or d:IsA("TextBox"))
+            and d.Visible and d.AbsoluteSize.X > 10
+            and not d:IsDescendantOf(gui) then
+            local t = textOf(d)
+            local n = d.Name:lower()
+            if t:find("sell") or n:find("sell") then
+                return d
+            end
+        end
+    end
+    return nil
+end
+
+local function sellScreenUp()
+    for _, d in ipairs(pg:GetDescendants()) do
+        if not d:IsDescendantOf(gui) and d.Visible then
+            local t = textOf(d)
+            if t:find("tap to continue") or t:find("tap anywhere") or t:find("continue") then
+                return true
+            end
+        end
+    end
+    return false
+end
+
+local function tapSafe()
+    local cam = workspace.CurrentCamera
+    if not cam then return false end
+    local vp = cam.ViewportSize
+    return tapAt(Vector2.new(vp.X * 0.68, vp.Y * 0.82))
+end
+
+local sellAt = 0
+
+task.spawn(function()
+    while gui.Parent do
+        task.wait(0.25)
+        if not (state.autoFarm or state.autoShoot) then continue end
+        if os.clock() - sellAt < 1.5 then continue end
+        if not sellScreenUp() then continue end
+
+        sellAt = os.clock()
+        state.screenAt = os.clock()
+
+        if state.autoSell then
+            local b = findSellButton()
+            if b then
+                tapAt(b.AbsolutePosition + b.AbsoluteSize / 2)
+                state.kills = (state.kills or 0) + 1
+                status.Text = "sold"
+            else
+                tapSafe()
+                status.Text = "sell button missing — continuing"
+            end
+        else
+            tapSafe()
+            status.Text = "continuing"
+        end
+    end
+end)
 
 task.spawn(function()
     while gui.Parent do
         task.wait(shootRates[state.fireRate] or 0.25)
         if not state.autoShoot then continue end
+        if os.clock() - (state.screenAt or 0) < 1.0 then continue end
 
         if state.infiniteAmmo then topUp() end
 
@@ -1698,9 +1771,12 @@ toggleRow(pAuto, nil, "Auto Farm", "autoFarm", 2, function(v)
         if hum and root then hum:MoveTo(root.Position) end
     end
 end)
-toggleRow(pAuto, 14, "Auto Upgrade Dummy", "autoUpDummy", 3)
-toggleRow(pAuto, 13, "Auto Upgrade Guns", "autoUpGuns", 4)
-toggleRow(pAuto, 15, "Anti AFK", "antiAfk", 5)
+toggleRow(pAuto, 16, "Auto Sell", "autoSell", 3, function(v)
+    toast(v and "Selling caught animals." or "Skipping the sell screen.")
+end)
+toggleRow(pAuto, 14, "Auto Upgrade Dummy", "autoUpDummy", 4)
+toggleRow(pAuto, 13, "Auto Upgrade Guns", "autoUpGuns", 5)
+toggleRow(pAuto, 15, "Anti AFK", "antiAfk", 6)
 
 local pCfg = page("Config", nil, "theme")
 actionRow(pCfg, 16, "Copy Discord", function()
