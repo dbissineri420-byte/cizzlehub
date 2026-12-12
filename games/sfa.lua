@@ -1,4 +1,4 @@
---// CizzleHUB · Snipe For Animals — v6.5
+--// CizzleHUB · Snipe For Animals — v6.6
 local hub = ...
 local plr = game:GetService("Players").LocalPlayer
 local pg = plr:WaitForChild("PlayerGui")
@@ -8,7 +8,7 @@ local RunService = game:GetService("RunService")
 local VU = game:GetService("VirtualUser")
 
 local LOGO    = "rbxassetid://126551699543223"
-local VERSION = "6.5"
+local VERSION = "6.6"
 local DISCORD = (hub and hub.discord) or "https://discord.gg/Qwq7BKEmyZ"
 local TFILE   = "cizzle_sfa_theme.txt"
 
@@ -1104,7 +1104,7 @@ local function continuePoint()
 end
 
 --// the clicker: no detection gate, taps on a fixed beat
-local TAP_EVERY = 0.16
+local TAP_EVERY = 3
 local tapAt2, taps = 0, 0
 
 task.spawn(function()
