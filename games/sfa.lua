@@ -1,4 +1,4 @@
---// CizzleHUB · Snipe For Animals — v4.7
+--// CizzleHUB · Snipe For Animals — v4.8
 local hub = ...
 local plr = game:GetService("Players").LocalPlayer
 local pg = plr:WaitForChild("PlayerGui")
@@ -7,7 +7,7 @@ local TS = game:GetService("TweenService")
 local RunService = game:GetService("RunService")
 
 local LOGO    = "rbxassetid://126551699543223"
-local VERSION = hub and hub.version or "4.7"
+local VERSION = hub and hub.version or "4.8"
 local DISCORD = (hub and hub.discord) or "https://discord.gg/Qwq7BKEmyZ"
 local TFILE   = "cizzle_sfa_theme.txt"
 
@@ -886,27 +886,49 @@ end)
 
 --// auto train
 local function findDummy()
-    local rf = workspace:FindFirstChild("RangeFocus")
-    if rf then
-        if rf:IsA("BasePart") then return rf end
-        if rf:IsA("Model") then
-            local p = rf.PrimaryPart or rf:FindFirstChildWhichIsA("BasePart")
-            if p then return p end
-        end
-        local any = rf:FindFirstChildWhichIsA("BasePart", true)
-        if any then return any end
-    end
+    local char = plr.Character
+    local root = char and char:FindFirstChild("HumanoidRootPart")
+    local myPos = root and root.Position
+    if not myPos then return nil, nil end
+
+    local bestAim, bestStand, bestDist = nil, nil, math.huge
 
     for _, d in ipairs(workspace:GetDescendants()) do
-        if d.Name:lower():find("dummy") then
-            if d:IsA("BasePart") then return d end
-            if d:IsA("Model") then
-                local p = d.PrimaryPart or d:FindFirstChildWhichIsA("BasePart")
-                if p then return p end
+        if d:IsA("BasePart") and d.Name:lower():find("dummy") then
+            local dist = (d.Position - myPos).Magnitude
+            if dist < bestDist then
+                bestDist = dist
+                bestAim = d
+
+                local stand
+                local anc = d.Parent
+                for _ = 1, 3 do
+                    if not anc then break end
+                    local b = anc:FindFirstChild("Base")
+                    if b then
+                        if b:IsA("BasePart") then
+                            stand = b
+                        elseif b:IsA("Model") then
+                            stand = b.PrimaryPart or b:FindFirstChildWhichIsA("BasePart")
+                        end
+                    end
+                    if stand then break end
+                    anc = anc.Parent
+                end
+                bestStand = stand or d
             end
         end
     end
-    return nil
+
+    if not bestAim then
+        local rf = workspace:FindFirstChild("RangeFocus")
+        if rf and rf:IsA("BasePart") then
+            bestAim = rf
+            bestStand = rf
+        end
+    end
+
+    return bestAim, bestStand
 end
 
 task.spawn(function()
@@ -919,20 +941,20 @@ task.spawn(function()
         local root = char and char:FindFirstChild("HumanoidRootPart")
         if not hum or not root then continue end
 
-        local dummy = findDummy()
-        if not dummy then
+        local aim, stand = findDummy()
+        if not aim or not stand then
             status.Text = "no dummy found"
             continue
         end
 
-        local dist = (dummy.Position - root.Position).Magnitude
+        local dist = (stand.Position - root.Position).Magnitude
         local cam = workspace.CurrentCamera
-        if cam and dist < 90 then
-            cam.CFrame = cam.CFrame:Lerp(CFrame.lookAt(cam.CFrame.Position, dummy.Position), 0.35)
+        if cam and dist < 120 then
+            cam.CFrame = cam.CFrame:Lerp(CFrame.lookAt(cam.CFrame.Position, aim.Position), 0.35)
         end
 
-        if dist > 14 then
-            hum:MoveTo(dummy.Position)
+        if dist > 10 then
+            hum:MoveTo(stand.Position)
         else
             local tool = heldTool()
             if not tool then
