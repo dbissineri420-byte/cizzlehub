@@ -1,4 +1,4 @@
---// CizzleHUB · Snipe For Animals — v4.2
+--// CizzleHUB · Snipe For Animals — v4.4
 local hub = ...
 local plr = game:GetService("Players").LocalPlayer
 local pg = plr:WaitForChild("PlayerGui")
@@ -7,7 +7,7 @@ local TS = game:GetService("TweenService")
 local RunService = game:GetService("RunService")
 
 local LOGO    = "rbxassetid://126551699543223"
-local VERSION = hub and hub.version or "4.2"
+local VERSION = hub and hub.version or "4.4"
 local DISCORD = (hub and hub.discord) or "https://discord.gg/Qwq7BKEmyZ"
 local TFILE   = "cizzle_sfa_theme.txt"
 
@@ -28,6 +28,87 @@ local THEMES = {
     { name = "Bloodrave", card = Color3.fromRGB(11, 5, 6),    plate = Color3.fromRGB(23, 10, 12), plate2 = Color3.fromRGB(34, 14, 17), border = Color3.fromRGB(96, 28, 36),  gdark = Color3.fromRGB(196, 28, 46),  accent = Color3.fromRGB(255, 92, 108), hi = Color3.fromRGB(255, 214, 218), text = Color3.fromRGB(246, 230, 232), muted = Color3.fromRGB(162, 126, 130), ink = Color3.fromRGB(20, 4, 6) },
     { name = "Hacker",    card = Color3.fromRGB(4, 9, 6),     plate = Color3.fromRGB(10, 20, 13), plate2 = Color3.fromRGB(15, 30, 19), border = Color3.fromRGB(26, 74, 44),  gdark = Color3.fromRGB(36, 200, 104), accent = Color3.fromRGB(96, 255, 148), hi = Color3.fromRGB(220, 255, 232), text = Color3.fromRGB(220, 244, 228), muted = Color3.fromRGB(112, 154, 126), ink = Color3.fromRGB(2, 18, 10) },
 }
+
+local RARITY = {
+    chick = "Common", bunny = "Common", pig = "Common", mushroomman = "Common", fox = "Common", meerkat = "Common",
+    sheep = "Uncommon", horse = "Uncommon", cow = "Uncommon", owl = "Uncommon", deer = "Uncommon", boar = "Uncommon",
+    zebra = "Uncommon", hyena = "Uncommon", rhino = "Uncommon", monkey = "Uncommon", sloth = "Uncommon",
+    tapir = "Uncommon", fennec = "Uncommon", vulture = "Uncommon", walrus = "Uncommon",
+    scarecrow = "Rare", bull = "Rare", bear = "Rare", moose = "Rare", rhinoguard = "Rare", giraffe = "Rare",
+    tikiman = "Rare", jaguar = "Rare", mummy = "Rare", cobra = "Rare", snowman = "Rare", polarbear = "Rare",
+    troll = "Rare", anaconda = "Rare", dolphin = "Rare",
+    foreststag = "Epic", lion = "Epic", elephant = "Epic", gorilla = "Epic", peacockemperor = "Epic",
+    mummycroc = "Epic", sandworm = "Epic", mammoth = "Epic", sabertooth = "Epic", crocodile = "Epic",
+    plaguedoctor = "Epic", orca = "Epic", whale = "Epic", pufferfish = "Epic", anglerfish = "Epic", raptor = "Epic",
+    featherserpent = "Legendary", scorpionking = "Legendary", anubis = "Legendary", wendigo = "Legendary",
+    glacierbear = "Legendary", witch = "Legendary", swampthing = "Legendary", coralwhale = "Legendary",
+    seaserpent = "Legendary", shark = "Legendary", narwhal = "Legendary", triceratops = "Legendary",
+    stegosaurus = "Legendary", jackinthebox = "Legendary", circusseal = "Legendary", skeletonhorse = "Legendary",
+    yeti = "Mythic", basilisk = "Mythic", bonecentipede = "Mythic", starjelly = "Mythic",
+    ghostpirate = "Mythic", seaking = "Mythic", voidangler = "Mythic", stegofortress = "Mythic",
+    bonechief = "Mythic", boxerkangaroo = "Mythic", jestermonkey = "Mythic", werewolf = "Mythic",
+    skeletonking = "Mythic", lavabull = "Mythic", volcanoturtle = "Mythic", mountainram = "Mythic",
+    worldserpent = "Secret", kraken = "Secret", leviathan = "Secret", pterodactyl = "Secret", trex = "Secret",
+    strongmangorilla = "Secret", clownlion = "Secret", headlesshorseman = "Secret", spiderqueen = "Secret",
+    lavatitan = "Secret", firedemon = "Secret", papertiger = "Secret", samurai = "Secret", drillmole = "Secret",
+    ufocow = "Secret", warboar = "Secret",
+    brachiosaurus = "Ancient", puppetmaster = "Ancient", balloonhydra = "Ancient", bonedragon = "Ancient",
+    demonbull = "Ancient", hellhound = "Ancient", luckycat = "Ancient", hoarddragon = "Ancient",
+    sawmantis = "Ancient", rocketrhino = "Ancient", fenrir = "Ancient", unicorn = "Ancient",
+    centaur = "Ancient", griffin = "Ancient", floatbeast = "Ancient",
+    vampire = "Divine", nightmare = "Divine", magmadragon = "Divine", demonking = "Divine", kirin = "Divine",
+    kitsune = "Divine", mechagorilla = "Divine", mecharex = "Divine", wyvern = "Divine", dragon = "Divine",
+    minotaur = "Divine", cerberus = "Divine", alienhound = "Divine", hammerraptor = "Divine",
+    clouddragon = "Ethereal", clockworkowl = "Ethereal", lasershark = "Ethereal", chickemperor = "Ethereal",
+    dragonknight = "Ethereal", hydra = "Ethereal", pegasus = "Ethereal", sixarmape = "Ethereal", nebulaeay = "Ethereal",
+    shadowdragon = "Cosmic", threeheadeddragon = "Cosmic", thunderdragon = "Cosmic", acidrex = "Cosmic",
+    plasmadragon = "Cosmic",
+    antennaelk = "Eternal",
+}
+
+local RCOL = {
+    Common = Color3.fromRGB(150, 143, 126),
+    Uncommon = Color3.fromRGB(126, 206, 140),
+    Rare = Color3.fromRGB(112, 170, 255),
+    Epic = Color3.fromRGB(196, 138, 255),
+    Legendary = Color3.fromRGB(255, 170, 72),
+    Mythic = Color3.fromRGB(255, 96, 96),
+    Secret = Color3.fromRGB(255, 120, 210),
+    Ancient = Color3.fromRGB(120, 226, 226),
+    Divine = Color3.fromRGB(255, 226, 130),
+    Ethereal = Color3.fromRGB(232, 232, 255),
+    Cosmic = Color3.fromRGB(170, 140, 255),
+    Eternal = Color3.fromRGB(255, 255, 255),
+}
+
+local ZONES = {
+    { name = "Farm",         ids = { "chick", "bunny", "pig", "sheep", "horse", "cow", "scarecrow", "bull" } },
+    { name = "Forest",       ids = { "mushroomman", "fox", "owl", "deer", "boar", "bear", "moose", "foreststag" } },
+    { name = "Savanna",      ids = { "meerkat", "zebra", "hyena", "rhino", "rhinoguard", "giraffe", "lion", "elephant" } },
+    { name = "Jungle",       ids = { "monkey", "sloth", "tapir", "tikiman", "jaguar", "gorilla", "peacockemperor", "featherserpent" } },
+    { name = "Desert",       ids = { "fennec", "vulture", "mummy", "cobra", "mummycroc", "sandworm", "scorpionking", "anubis" } },
+    { name = "Snow",         ids = { "walrus", "snowman", "polarbear", "mammoth", "sabertooth", "wendigo", "glacierbear", "yeti" } },
+    { name = "Swamp",        ids = { "troll", "anaconda", "crocodile", "plaguedoctor", "witch", "swampthing", "basilisk", "bonecentipede" } },
+    { name = "Ocean",        ids = { "dolphin", "orca", "whale", "coralwhale", "seaserpent", "starjelly", "ghostpirate", "worldserpent" } },
+    { name = "Deep Sea",     ids = { "pufferfish", "anglerfish", "shark", "narwhal", "seaking", "voidangler", "kraken", "leviathan" } },
+    { name = "Dino",         ids = { "raptor", "triceratops", "stegosaurus", "stegofortress", "bonechief", "pterodactyl", "trex", "brachiosaurus" } },
+    { name = "Circus",       ids = { "jackinthebox", "circusseal", "boxerkangaroo", "jestermonkey", "strongmangorilla", "clownlion", "puppetmaster", "balloonhydra" } },
+    { name = "Spooky",       ids = { "skeletonhorse", "werewolf", "skeletonking", "headlesshorseman", "spiderqueen", "bonedragon", "vampire", "nightmare" } },
+    { name = "Volcano",      ids = { "lavabull", "volcanoturtle", "lavatitan", "firedemon", "demonbull", "hellhound", "magmadragon", "demonking" } },
+    { name = "Sakura",       ids = { "mountainram", "papertiger", "samurai", "luckycat", "hoarddragon", "kirin", "kitsune", "clouddragon" } },
+    { name = "Robot City",   ids = { "drillmole", "ufocow", "sawmantis", "rocketrhino", "mechagorilla", "mecharex", "clockworkowl", "lasershark" } },
+    { name = "Kingdom",      ids = { "warboar", "fenrir", "unicorn", "wyvern", "dragon", "chickemperor", "dragonknight", "shadowdragon" } },
+    { name = "Myth",         ids = { "centaur", "griffin", "minotaur", "cerberus", "hydra", "pegasus", "threeheadeddragon", "thunderdragon" } },
+    { name = "Alien Planet", ids = { "floatbeast", "alienhound", "hammerraptor", "sixarmape", "nebulaeay", "acidrex", "plasmadragon", "antennaelk" } },
+}
+
+local function norm(s)
+    return (s:lower():gsub("%s+", ""))
+end
+
+local function pretty(n)
+    return (n:gsub("^%l", string.upper))
+end
 
 local TH = THEMES[1]
 
@@ -220,6 +301,7 @@ local function iconInto(parent, size, key, cell, centered)
 end
 
 local state = {}
+state.species = {}
 getgenv().CizzleSFA = state
 
 local status = Instance.new("TextLabel")
@@ -230,7 +312,7 @@ status.Font = Enum.Font.Gotham
 status.TextSize = 8
 status.TextXAlignment = Enum.TextXAlignment.Left
 status.TextColor3 = TH.gdark
-status.Text = "auto aim live · rest stubbed"
+status.Text = "aim + shoot live"
 status.Parent = card
 add("accentText", status)
 
@@ -388,7 +470,7 @@ bst.Color = TH.gdark
 bst.Parent = bubble
 add("accentStroke", bst)
 
---// HUD overlay
+--// HUD
 local hud = Instance.new("Frame")
 hud.Size = UDim2.fromOffset(150, 112)
 hud.Position = UDim2.new(1, -162, 0, 14)
@@ -543,37 +625,35 @@ UIS.InputEnded:Connect(function(input)
     end
 end)
 
---// auto aim
-local KEYWORDS = { "animal", "deer", "boar", "bird", "bunny", "rabbit", "fox", "bear", "duck", "goose", "stag" }
-
+--// targeting + auto shoot
 local function isAnimal(m)
-    if not m:IsA("Model") then return false end
-    local n = m.Name:lower()
-    for _, k in ipairs(KEYWORDS) do
-        if n:find(k) then return true end
-    end
-    return m:FindFirstChildWhichIsA("Humanoid") ~= nil
+    return m:IsA("Model")
+        and (m:GetAttribute("HerdId") ~= nil or m:FindFirstChild("Hitbox") ~= nil)
 end
 
-local function rootOf(m)
-    return m.PrimaryPart
-        or m:FindFirstChild("HumanoidRootPart")
-        or m:FindFirstChildWhichIsA("BasePart")
+local function heldTool()
+    local c = plr.Character
+    if not c then return nil end
+    return c:FindFirstChildWhichIsA("Tool")
 end
 
 local function pickTarget()
+    local herd = workspace:FindFirstChild("HerdView")
+    if not herd then return nil end
     local cam = workspace.CurrentCamera
     if not cam then return nil end
+
     local vp = cam.ViewportSize
     local fov = tonumber(state.fov) or 90
     local myPos = cam.CFrame.Position
     local best, bestDist = nil, math.huge
 
-    for _, m in ipairs(workspace:GetDescendants()) do
-        if m:IsA("Model") and isAnimal(m) then
-            local root = rootOf(m)
-            if root then
-                local part = (state.aimPart == "Head" and m:FindFirstChild("Head")) or root
+    for _, m in ipairs(herd:GetChildren()) do
+        if isAnimal(m) and state.species[norm(m.Name)] ~= false then
+            local part = (state.aimPart == "Head" and m:FindFirstChild("Head"))
+                or m:FindFirstChild("Root")
+                or m:FindFirstChild("Hitbox")
+            if part then
                 local pos = part.Position
                 local dist = (pos - myPos).Magnitude
                 if dist < 700 and dist < bestDist then
@@ -604,7 +684,10 @@ end
 
 RunService.RenderStepped:Connect(function()
     if not gui.Parent then return end
-    if not state.autoAim then return end
+    if not state.autoAim then
+        state.target = nil
+        return
+    end
     local cam = workspace.CurrentCamera
     if not cam then return end
 
@@ -617,8 +700,8 @@ RunService.RenderStepped:Connect(function()
     state.target = t.model.Name
     local goalPos = t.pos
     if state.prediction then
-        local v = t.model:FindFirstChildWhichIsA("BasePart")
-        if v and v.AssemblyLinearVelocity then
+        local v = t.model:FindFirstChild("Root")
+        if v then
             goalPos = goalPos + v.AssemblyLinearVelocity * 0.12
         end
     end
@@ -627,6 +710,21 @@ RunService.RenderStepped:Connect(function()
     local alpha = alphas[state.smoothing] or 0.25
 
     cam.CFrame = cam.CFrame:Lerp(CFrame.lookAt(cam.CFrame.Position, goalPos), alpha)
+end)
+
+local shootRates = { Fast = 0.12, Med = 0.25, Slow = 0.45 }
+
+task.spawn(function()
+    while gui.Parent do
+        task.wait(shootRates[state.fireRate] or 0.25)
+        if state.autoShoot and state.target then
+            local tool = heldTool()
+            if tool then
+                pcall(function() tool:Activate() end)
+                state.shots = (state.shots or 0) + 1
+            end
+        end
+    end
 end)
 
 local pages = {}
@@ -869,6 +967,216 @@ local function actionRow(parent, cell, text, fn, order)
     return r
 end
 
+--// zone / species filter
+local speciesBoxes = {}
+local zoneBoxes = {}
+
+local function paintSpecies(key, on, animate)
+    local box = speciesBoxes[key]
+    if not box then return end
+    local bg = on and TH.accent or TH.plate2
+    if animate then
+        tween(box, { BackgroundColor3 = bg }, 0.12)
+    else
+        box.BackgroundColor3 = bg
+    end
+end
+
+local function setSpecies(key, on)
+    state.species[key] = on
+    paintSpecies(key, on, true)
+end
+
+local function zoneAllOn(zone)
+    for _, id in ipairs(zone.ids) do
+        if state.species[id] == false then return false end
+    end
+    return true
+end
+
+local function paintZone(zone)
+    local box = zoneBoxes[zone.name]
+    if not box then return end
+    box.BackgroundColor3 = zoneAllOn(zone) and TH.accent or TH.plate2
+end
+
+local function setZone(zone, on)
+    for _, id in ipairs(zone.ids) do
+        state.species[id] = on
+        paintSpecies(id, on, true)
+    end
+    paintZone(zone)
+end
+
+local function buildTargetList(parent, order)
+    local head2 = Instance.new("Frame")
+    head2.Size = UDim2.new(1, 0, 0, 18)
+    head2.BackgroundTransparency = 1
+    head2.LayoutOrder = order
+    head2.Parent = parent
+
+    local lbl = Instance.new("TextLabel")
+    lbl.Size = UDim2.fromOffset(60, 18)
+    lbl.BackgroundTransparency = 1
+    lbl.Font = Enum.Font.GothamBold
+    lbl.TextSize = 8
+    lbl.TextXAlignment = Enum.TextXAlignment.Left
+    lbl.TextColor3 = TH.accent
+    lbl.Text = "TARGETS"
+    lbl.Parent = head2
+    add("accentText", lbl)
+
+    local function mini(text, x, fn)
+        local b = Instance.new("TextButton")
+        b.Size = UDim2.fromOffset(34, 14)
+        b.Position = UDim2.new(1, x, 0, 2)
+        b.BackgroundColor3 = TH.plate2
+        b.AutoButtonColor = false
+        b.Font = Enum.Font.GothamBold
+        b.TextSize = 7
+        b.TextColor3 = TH.accent
+        b.Text = text
+        b.Parent = head2
+        add("plate2", b)
+        add("accentText", b)
+        Instance.new("UICorner", b).CornerRadius = UDim.new(0, 4)
+        b.MouseButton1Click:Connect(fn)
+        return b
+    end
+
+    mini("ALL", -72, function()
+        for _, zone in ipairs(ZONES) do setZone(zone, true) end
+    end)
+    mini("NONE", -34, function()
+        for _, zone in ipairs(ZONES) do setZone(zone, false) end
+    end)
+
+    local list = Instance.new("ScrollingFrame")
+    list.Size = UDim2.new(1, 0, 0, 148)
+    list.BackgroundColor3 = TH.card
+    list.BorderSizePixel = 0
+    list.ScrollBarThickness = 2
+    list.ScrollBarImageColor3 = TH.accent
+    list.CanvasSize = UDim2.new(0, 0, 0, 0)
+    list.AutomaticCanvasSize = Enum.AutomaticSize.Y
+    list.ScrollingDirection = Enum.ScrollingDirection.Y
+    list.ElasticBehavior = Enum.ElasticBehavior.WhenScrollable
+    list.LayoutOrder = order + 1
+    list.Parent = parent
+    add("plate", list)
+    Instance.new("UICorner", list).CornerRadius = UDim.new(0, 6)
+
+    local pad = Instance.new("UIPadding")
+    pad.PaddingLeft = UDim.new(0, 4)
+    pad.PaddingRight = UDim.new(0, 4)
+    pad.PaddingTop = UDim.new(0, 4)
+    pad.PaddingBottom = UDim.new(0, 4)
+    pad.Parent = list
+
+    local lay = Instance.new("UIListLayout")
+    lay.Padding = UDim.new(0, 2)
+    lay.SortOrder = Enum.SortOrder.LayoutOrder
+    lay.Parent = list
+
+    local n = 0
+
+    for _, zone in ipairs(ZONES) do
+        n = n + 1
+
+        local zr = Instance.new("Frame")
+        zr.Size = UDim2.new(1, 0, 0, 18)
+        zr.BackgroundColor3 = TH.plate2
+        zr.BorderSizePixel = 0
+        zr.LayoutOrder = n
+        zr.Parent = list
+        add("plate2", zr)
+        Instance.new("UICorner", zr).CornerRadius = UDim.new(0, 5)
+
+        local zt = Instance.new("TextLabel")
+        zt.Size = UDim2.new(1, -26, 1, 0)
+        zt.Position = UDim2.new(0, 6, 0, 0)
+        zt.BackgroundTransparency = 1
+        zt.Font = Enum.Font.GothamBold
+        zt.TextSize = 8
+        zt.TextXAlignment = Enum.TextXAlignment.Left
+        zt.TextColor3 = TH.accent
+        zt.Text = zone.name
+        zt.Parent = zr
+        add("accentText", zt)
+
+        local zbox = Instance.new("TextButton")
+        zbox.Size = UDim2.fromOffset(13, 13)
+        zbox.Position = UDim2.new(1, -18, 0.5, -6.5)
+        zbox.BackgroundColor3 = TH.accent
+        zbox.AutoButtonColor = false
+        zbox.Text = ""
+        zbox.Parent = zr
+        Instance.new("UICorner", zbox).CornerRadius = UDim.new(0, 3)
+        zoneBoxes[zone.name] = zbox
+        table.insert(repainters, function()
+            zbox.BackgroundColor3 = zoneAllOn(zone) and TH.accent or TH.plate2
+        end)
+        zbox.MouseButton1Click:Connect(function()
+            setZone(zone, not zoneAllOn(zone))
+        end)
+
+        for _, k in ipairs(zone.ids) do
+            n = n + 1
+            state.species[k] = true
+
+            local r = Instance.new("Frame")
+            r.Size = UDim2.new(1, 0, 0, 18)
+            r.BackgroundColor3 = TH.plate
+            r.BorderSizePixel = 0
+            r.LayoutOrder = n
+            r.Parent = list
+            add("plate", r)
+            Instance.new("UICorner", r).CornerRadius = UDim.new(0, 5)
+
+            local bar = Instance.new("Frame")
+            bar.Size = UDim2.new(0, 2, 1, -6)
+            bar.Position = UDim2.new(0, 0, 0, 3)
+            bar.BackgroundColor3 = RCOL[RARITY[k]] or TH.muted
+            bar.BorderSizePixel = 0
+            bar.Parent = r
+            Instance.new("UICorner", bar).CornerRadius = UDim.new(0, 1)
+
+            local t = Instance.new("TextLabel")
+            t.Size = UDim2.new(1, -26, 1, 0)
+            t.Position = UDim2.new(0, 7, 0, 0)
+            t.BackgroundTransparency = 1
+            t.Font = Enum.Font.GothamMedium
+            t.TextSize = 9
+            t.TextXAlignment = Enum.TextXAlignment.Left
+            t.TextColor3 = TH.text
+            t.Text = pretty(k) .. " (" .. RARITY[k]:lower() .. ")"
+            t.Parent = r
+            add("text", t)
+
+            local box = Instance.new("TextButton")
+            box.Size = UDim2.fromOffset(13, 13)
+            box.Position = UDim2.new(1, -18, 0.5, -6.5)
+            box.BackgroundColor3 = TH.accent
+            box.AutoButtonColor = false
+            box.Text = ""
+            box.Parent = r
+            Instance.new("UICorner", box).CornerRadius = UDim.new(0, 3)
+
+            speciesBoxes[k] = box
+            table.insert(repainters, function()
+                box.BackgroundColor3 = state.species[k] and TH.accent or TH.plate2
+            end)
+
+            box.MouseButton1Click:Connect(function()
+                setSpecies(k, not state.species[k])
+                paintZone(zone)
+            end)
+        end
+    end
+
+    return list
+end
+
 local themeRow
 
 local function applyTheme(i, silent)
@@ -914,12 +1222,14 @@ tab("Config", nil, 4, "theme")
 local pAim = page("Aim", nil, "autoAim")
 toggleRow(pAim, nil, "Auto Aim", "autoAim", 2, function(v)
     if v then
+        local herd = workspace:FindFirstChild("HerdView")
         local n = 0
-        for _, m in ipairs(workspace:GetDescendants()) do
-            if isAnimal(m) then n = n + 1 end
+        if herd then
+            for _, m in ipairs(herd:GetChildren()) do
+                if isAnimal(m) and state.species[norm(m.Name)] ~= false then n = n + 1 end
+            end
         end
-        toast("tracking " .. n .. " animals")
-        print("[CizzleHUB/sfa] animals in range: " .. n)
+        toast("targeting " .. n .. " animals")
     else
         state.target = nil
     end
@@ -931,8 +1241,16 @@ cycleRow(pAim, 4, "Aim Part", "aimPart", { "Head", "Torso" }, 6)
 toggleRow(pAim, 5, "Visible Only", "visibleOnly", 7)
 toggleRow(pAim, 6, "Wall Check", "wallCheck", 8)
 
+buildTargetList(pAim, 9)
+
 local pShoot = page("Shoot", nil, "autoShoot")
-toggleRow(pShoot, nil, "Auto Shoot", "autoShoot", 2)
+toggleRow(pShoot, nil, "Auto Shoot", "autoShoot", 2, function(v)
+    if v and not heldTool() then
+        toast("equip your gun first")
+    elseif v then
+        toast("firing · " .. tostring(state.fireRate))
+    end
+end)
 cycleRow(pShoot, 8, "Fire Rate", "fireRate", { "Fast", "Med", "Slow" }, 3)
 toggleRow(pShoot, 9, "Instant Reload", "instantReload", 4)
 toggleRow(pShoot, 10, "Infinite Ammo", "infiniteAmmo", 5)
