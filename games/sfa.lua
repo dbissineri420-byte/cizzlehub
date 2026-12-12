@@ -1,4 +1,4 @@
---// CizzleHUB · Snipe For Animals — v6.0
+--// CizzleHUB · Snipe For Animals — v6.2
 local hub = ...
 local plr = game:GetService("Players").LocalPlayer
 local pg = plr:WaitForChild("PlayerGui")
@@ -8,7 +8,7 @@ local RunService = game:GetService("RunService")
 local VU = game:GetService("VirtualUser")
 
 local LOGO    = "rbxassetid://126551699543223"
-local VERSION = "6.0"
+local VERSION = "6.2"
 local DISCORD = (hub and hub.discord) or "https://discord.gg/Qwq7BKEmyZ"
 local TFILE   = "cizzle_sfa_theme.txt"
 
@@ -894,7 +894,7 @@ local function equipGun()
     if pick then pcall(function() hum:EquipTool(pick) end) end
 end
 
---// input helpers
+--// input
 local VIM
 pcall(function() VIM = game:GetService("VirtualInputManager") end)
 local fireBtn, fireAt = nil, 0
@@ -907,41 +907,6 @@ local function tapAt(pos)
         VIM:SendMouseButtonEvent(pos.X, pos.Y, 0, false, game, 1)
     end)
     return ok
-end
-
-local function clickVU(pos)
-    return pcall(function()
-        VU:CaptureController()
-        VU:ClickButton1(pos)
-    end)
-end
-
-local function connFire(obj, evName)
-    local n = 0
-    pcall(function()
-        local sig = obj[evName]
-        if sig and type(getconnections) == "function" then
-            for _, c in ipairs(getconnections(sig)) do
-                pcall(function() c:Fire() end)
-                n = n + 1
-            end
-        end
-    end)
-    return n
-end
-
-local function connFireAll(obj)
-    local n = 0
-    for _, ev in ipairs({ "Activated", "MouseButton1Click", "MouseButton1Down", "InputBegan", "InputEnded" }) do
-        n = n + connFire(obj, ev)
-    end
-    if obj:IsA("TextBox") then
-        pcall(function() obj:CaptureFocus() end)
-        task.wait(0.03)
-        pcall(function() obj:ReleaseFocus(true) end)
-        n = n + connFire(obj, "FocusLost")
-    end
-    return n
 end
 
 local function isPressable(d)
@@ -1005,21 +970,20 @@ local function findFireButton()
     return best
 end
 
---// press fire with every method at once
 local function pressFire()
     local b = findFireButton()
-    if b then
-        connFireAll(b)
-        local c = b.AbsolutePosition + b.AbsoluteSize / 2
-        tapAt(c)
-        clickVU(c)
+    if not b then
+        local tool = heldTool()
+        if tool then
+            pcall(function() tool:Activate() end)
+            return true
+        end
+        return false
     end
-    local tool = heldTool()
-    if tool then pcall(function() tool:Activate() end) end
-    return b ~= nil or tool ~= nil
+    return tapAt(b.AbsolutePosition + b.AbsoluteSize / 2)
 end
 
---// sell screen
+--// sell popup — located by ScreenGui name, button taken from inside it
 local sellDbg
 
 local function textOf(d)
@@ -1028,58 +992,37 @@ local function textOf(d)
     return ""
 end
 
-local CONTINUE_WORDS = { "continue", "click to", "tap to", "tap anywhere", "skip" }
-
-local function hasContinue(t)
-    for _, w in ipairs(CONTINUE_WORDS) do
-        if t:find(w, 1, true) then return true end
-    end
-    return false
-end
-
-local function findSellButton()
-    local best, bestScore = nil, 0
-    for _, d in ipairs(pg:GetDescendants()) do
-        if (d:IsA("GuiButton") or d:IsA("TextBox"))
-            and d.Visible and d.AbsoluteSize.X > 10
-            and not d:IsDescendantOf(gui) then
-            local t = textOf(d)
-            local n = d.Name:lower()
-            local score = 0
-            if t:find("sell", 1, true) then score = 3
-            elseif n:find("sell", 1, true) then score = 2 end
-            if score > bestScore then
-                best, bestScore = d, score
+local function sellGui()
+    for _, g in ipairs(pg:GetChildren()) do
+        if g:IsA("ScreenGui") then
+            local n = g.Name:lower()
+            if n:find("limitedsell", 1, true) then
+                local on = true
+                pcall(function() on = g.Enabled end)
+                if on then return g end
             end
-        end
-    end
-    return best
-end
-
-local function continueText()
-    for _, d in ipairs(pg:GetDescendants()) do
-        if not d:IsDescendantOf(gui) and d.Visible then
-            local t = textOf(d)
-            if t ~= "" and hasContinue(t) then return t end
         end
     end
     return nil
 end
 
-local function fullScreenThing()
-    local cam = workspace.CurrentCamera
-    if not cam then return nil end
-    local vp = cam.ViewportSize
-    local best, bestArea = nil, 0
-    for _, d in ipairs(pg:GetDescendants()) do
-        if d:IsA("GuiObject") and d.Visible and not d:IsDescendantOf(gui) then
-            local a = d.AbsoluteSize.X * d.AbsoluteSize.Y
-            if d.AbsoluteSize.X >= vp.X * 0.7 and a > bestArea then
-                best, bestArea = d, a
+local function findSellButton()
+    local g = sellGui()
+    if g then
+        local best
+        for _, d in ipairs(g:GetDescendants()) do
+            if (d:IsA("GuiButton") or d:IsA("TextBox")) and d.Visible and d.AbsoluteSize.X > 10 then
+                local n = d.Name:lower()
+                local t = textOf(d)
+                if n:find("sell", 1, true) or t:find("sell", 1, true) then
+                    return d
+                end
+                best = best or d
             end
         end
+        return best
     end
-    return best
+    return nil
 end
 
 local function tapPoints()
@@ -1087,29 +1030,28 @@ local function tapPoints()
     if not cam then return {} end
     local vp = cam.ViewportSize
     return {
-        Vector2.new(vp.X * 0.68, vp.Y * 0.86),
         Vector2.new(vp.X * 0.5, vp.Y * 0.93),
-        Vector2.new(vp.X * 0.5, vp.Y * 0.5),
+        Vector2.new(vp.X * 0.68, vp.Y * 0.86),
+        Vector2.new(vp.X * 0.5, vp.Y * 0.6),
     }
 end
 
 local function pressSell(b)
     if not b then return false end
-    connFireAll(b)
     local c = b.AbsolutePosition + b.AbsoluteSize / 2
     tapAt(c)
-    clickVU(c)
-    tapAt(c + Vector2.new(-12, 0))
-    tapAt(c + Vector2.new(12, 0))
+    tapAt(c + Vector2.new(-14, 0))
+    tapAt(c + Vector2.new(14, 0))
+    pcall(function()
+        VU:CaptureController()
+        VU:ClickButton1(c)
+    end)
     return true
 end
 
 local function tapContinue()
-    local big = fullScreenThing()
-    if big then connFireAll(big) end
     for _, p in ipairs(tapPoints()) do
         tapAt(p)
-        clickVU(p)
     end
     return true
 end
@@ -1119,24 +1061,22 @@ local sellAt, sellTries = 0, 0
 task.spawn(function()
     while gui.Parent do
         task.wait(0.2)
-        if not (state.autoFarm or state.autoShoot) then
+        if not (state.autoFarm or state.autoShoot or state.autoClicker) then
             sellTries = 0
             continue
         end
         if os.clock() - sellAt < 0.6 then continue end
 
-        local btn = findSellButton()
-        local txt = continueText()
-        local up = (btn ~= nil) or (txt ~= nil)
-
-        if not up then
+        local g = sellGui()
+        if not g then
             sellTries = 0
             if sellDbg then sellDbg.Text = "screen: none" end
             continue
         end
 
+        local btn = findSellButton()
         if sellDbg then
-            sellDbg.Text = "screen: " .. (txt or "?") .. " · btn: " .. (btn and btn.Name or "none") .. " · " .. sellTries
+            sellDbg.Text = "screen: " .. g.Name .. " · btn: " .. (btn and btn.Name or "none") .. " · " .. sellTries
         end
 
         if sellTries >= 40 then continue end
@@ -1189,6 +1129,18 @@ task.spawn(function()
 
         pressFire()
         state.shots = (state.shots or 0) + 1
+    end
+end)
+
+--// auto clicker
+task.spawn(function()
+    while gui.Parent do
+        task.wait(tonumber(state.clickRate) or 0.25)
+        if not state.autoClicker then continue end
+        local cam = workspace.CurrentCamera
+        if not cam then continue end
+        local vp = cam.ViewportSize
+        tapAt(Vector2.new(vp.X * 0.5, vp.Y * 0.62))
     end
 end)
 
@@ -1863,6 +1815,8 @@ cycleRow(pShoot, 8, "Fire Rate", "fireRate", { "Fast", "Med", "Slow" }, 2)
 toggleRow(pShoot, 9, "Instant Reload", "instantReload", 3)
 toggleRow(pShoot, 10, "Infinite Ammo", "infiniteAmmo", 4)
 toggleRow(pShoot, 7, "No Spread", "noSpread", 5)
+toggleRow(pShoot, nil, "Auto Clicker", "autoClicker", 6)
+cycleRow(pShoot, nil, "Click Rate", "clickRate", { "0.1", "0.25", "0.5" }, 7)
 
 local pAuto = page("Auto", nil, "autoTrain")
 toggleRow(pAuto, nil, "Auto Farm", "autoFarm", 2, function(v)
@@ -1934,8 +1888,8 @@ closeBtn.MouseButton1Click:Connect(function()
     bubble.Visible = true
 end)
 bubble.MouseButton1Click:Connect(function()
-    card.Visible = true
-    bubble.Visible = false
+    card.Visible = false
+    bubble.Visible = true
 end)
 
 local pressing, pressFrom, moved, wasDrag, grabOff, activeTouch = false, nil, 0, false, Vector2.zero, nil
