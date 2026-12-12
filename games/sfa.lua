@@ -1,4 +1,4 @@
---// CizzleHUB · Snipe For Animals — v5.0
+--// CizzleHUB · Snipe For Animals — v5.1
 local hub = ...
 local plr = game:GetService("Players").LocalPlayer
 local pg = plr:WaitForChild("PlayerGui")
@@ -7,7 +7,7 @@ local TS = game:GetService("TweenService")
 local RunService = game:GetService("RunService")
 
 local LOGO    = "rbxassetid://126551699543223"
-local VERSION = hub and hub.version or "5.0"
+local VERSION = hub and hub.version or "5.1"
 local DISCORD = (hub and hub.discord) or "https://discord.gg/Qwq7BKEmyZ"
 local TFILE   = "cizzle_sfa_theme.txt"
 
@@ -731,7 +731,7 @@ local function pickTarget()
                 local pos = part.Position
                 local dist = (pos - myPos).Magnitude
                 if dist < 700 and dist < bestDist then
-                    local sp, onScreen = cam.WorldToViewportPoint(cam, pos)
+                    local sp, onScreen = cam:WorldToViewportPoint(pos)
                     if onScreen and sp.Z > 0 then
                         local dx, dy = sp.X - vp.X / 2, sp.Y - vp.Y / 2
                         if math.sqrt(dx * dx + dy * dy) <= fov then
@@ -773,19 +773,30 @@ end
 
 RunService.RenderStepped:Connect(function(dt)
     if not gui.Parent then return end
-    if not state.autoAim or state.autoFarm then
-        aimCircle.Visible = state.autoAim and not state.autoFarm
-        if not state.autoFarm then state.target = nil end
+    if not state.autoAim then
+        aimCircle.Visible = false
+        state.target = nil
         return
     end
-    aimCircle.Visible = true
+
+    aimCircle.Visible = not state.autoFarm
 
     local cam = workspace.CurrentCamera
     if not cam then return end
 
-    local t = pickTarget()
+    local t
+    if state.autoFarm then
+        local n = nearestTicked()
+        if n then
+            t = { model = n.model, pos = n.part.Position }
+        end
+    else
+        t = pickTarget()
+    end
+
     if not t then
         state.target = nil
+        if not state.autoFarm then status.Text = "no target in view" end
         return
     end
 
@@ -921,12 +932,9 @@ task.spawn(function()
 
         local t = nearestTicked()
         if not t then
-            state.target = nil
             status.Text = "waiting for a ticked animal"
             continue
         end
-
-        state.target = t.model.Name
 
         local line = workspace:FindFirstChild("RangeFocus")
         local standPos = (line and line:IsA("BasePart")) and line.Position or t.part.Position
@@ -935,10 +943,6 @@ task.spawn(function()
             hum:MoveTo(standPos)
             status.Text = "moving to the line"
         else
-            local cam = workspace.CurrentCamera
-            if cam then
-                cam.CFrame = cam.CFrame:Lerp(CFrame.lookAt(cam.CFrame.Position, t.part.Position), 0.4)
-            end
             status.Text = "farming " .. t.model.Name
         end
     end
