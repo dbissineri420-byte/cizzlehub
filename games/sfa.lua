@@ -1,4 +1,4 @@
---// CizzleHUB · Snipe For Animals — v4.4
+--// CizzleHUB · Snipe For Animals — v4.5
 local hub = ...
 local plr = game:GetService("Players").LocalPlayer
 local pg = plr:WaitForChild("PlayerGui")
@@ -7,7 +7,7 @@ local TS = game:GetService("TweenService")
 local RunService = game:GetService("RunService")
 
 local LOGO    = "rbxassetid://126551699543223"
-local VERSION = hub and hub.version or "4.4"
+local VERSION = hub and hub.version or "4.5"
 local DISCORD = (hub and hub.discord) or "https://discord.gg/Qwq7BKEmyZ"
 local TFILE   = "cizzle_sfa_theme.txt"
 
@@ -470,6 +470,28 @@ bst.Color = TH.gdark
 bst.Parent = bubble
 add("accentStroke", bst)
 
+--// fov ring
+local aimCircle = Instance.new("Frame")
+aimCircle.AnchorPoint = Vector2.new(0.5, 0.5)
+aimCircle.Position = UDim2.fromScale(0.5, 0.5)
+aimCircle.BackgroundTransparency = 1
+aimCircle.Visible = false
+aimCircle.ZIndex = 1
+aimCircle.Parent = gui
+Instance.new("UICorner", aimCircle).CornerRadius = UDim.new(1, 0)
+local acs = Instance.new("UIStroke")
+acs.Color = TH.accent
+acs.Thickness = 1
+acs.Transparency = 0.65
+acs.Parent = aimCircle
+add("accentStroke", acs)
+
+local function setCircle()
+    local r = tonumber(state.fov) or 90
+    aimCircle.Size = UDim2.fromOffset(r * 2, r * 2)
+end
+setCircle()
+
 --// HUD
 local hud = Instance.new("Frame")
 hud.Size = UDim2.fromOffset(150, 112)
@@ -626,6 +648,9 @@ UIS.InputEnded:Connect(function(input)
 end)
 
 --// targeting + auto shoot
+local BULLET_SPEED = 800
+local SMOOTH_K = { Low = 14, Med = 8, High = 4.5 }
+
 local function isAnimal(m)
     return m:IsA("Model")
         and (m:GetAttribute("HerdId") ~= nil or m:FindFirstChild("Hitbox") ~= nil)
@@ -635,6 +660,42 @@ local function heldTool()
     local c = plr.Character
     if not c then return nil end
     return c:FindFirstChildWhichIsA("Tool")
+end
+
+local function aimPartOf(m)
+    if state.aimPart == "Head" then
+        return m:FindFirstChild("Head") or m:FindFirstChild("Root") or m:FindFirstChild("Hitbox")
+    end
+    return m:FindFirstChild("Body") or m:FindFirstChild("Root") or m:FindFirstChild("Hitbox")
+end
+
+local function clearLine(from, to, model)
+    local rp = RaycastParams.new()
+    rp.FilterType = Enum.RaycastFilterType.Exclude
+    rp.FilterDescendantsInstances = { plr.Character or plr }
+    local hit = workspace:Raycast(from, to - from, rp)
+    if not hit then return true end
+    if hit.Instance.Transparency > 0.9 then return true end
+    return hit.Instance:IsDescendantOf(model)
+end
+
+local function visibleCheck(m, part, camPos)
+    if not state.visibleOnly then return true end
+    return clearLine(camPos, part.Position, m)
+end
+
+local function wallCheck(m, camPos)
+    if not state.wallCheck then return true end
+    local points = {}
+    local h = m:FindFirstChild("Head")
+    local r = m:FindFirstChild("Root") or m:FindFirstChild("Hitbox")
+    if h then table.insert(points, h.Position) end
+    if r then table.insert(points, r.Position) end
+    if #points == 0 then return true end
+    for _, p in ipairs(points) do
+        if clearLine(camPos, p, m) then return true end
+    end
+    return false
 end
 
 local function pickTarget()
@@ -650,9 +711,7 @@ local function pickTarget()
 
     for _, m in ipairs(herd:GetChildren()) do
         if isAnimal(m) and state.species[norm(m.Name)] ~= false then
-            local part = (state.aimPart == "Head" and m:FindFirstChild("Head"))
-                or m:FindFirstChild("Root")
-                or m:FindFirstChild("Hitbox")
+            local part = aimPartOf(m)
             if part then
                 local pos = part.Position
                 local dist = (pos - myPos).Magnitude
@@ -661,15 +720,7 @@ local function pickTarget()
                     if onScreen and sp.Z > 0 then
                         local dx, dy = sp.X - vp.X / 2, sp.Y - vp.Y / 2
                         if math.sqrt(dx * dx + dy * dy) <= fov then
-                            local vis = true
-                            if state.visibleOnly or state.wallCheck then
-                                local rp = RaycastParams.new()
-                                rp.FilterType = Enum.RaycastFilterType.Exclude
-                                rp.FilterDescendantsInstances = { plr.Character or plr }
-                                local hit = workspace:Raycast(myPos, pos - myPos, rp)
-                                vis = (not hit) or hit.Instance:IsDescendantOf(m)
-                            end
-                            if vis then
+                            if visibleCheck(m, part, myPos) and wallCheck(m, myPos) then
                                 best = { model = m, pos = pos }
                                 bestDist = dist
                             end
@@ -682,12 +733,15 @@ local function pickTarget()
     return best
 end
 
-RunService.RenderStepped:Connect(function()
+RunService.RenderStepped:Connect(function(dt)
     if not gui.Parent then return end
     if not state.autoAim then
         state.target = nil
+        aimCircle.Visible = false
         return
     end
+    aimCircle.Visible = true
+
     local cam = workspace.CurrentCamera
     if not cam then return end
 
@@ -699,17 +753,25 @@ RunService.RenderStepped:Connect(function()
 
     state.target = t.model.Name
     local goalPos = t.pos
+
     if state.prediction then
-        local v = t.model:FindFirstChild("Root")
-        if v then
-            goalPos = goalPos + v.AssemblyLinearVelocity * 0.12
+        local mover = t.model:FindFirstChild("Root") or t.model:FindFirstChild("Hitbox")
+        if mover then
+            local vel = mover.AssemblyLinearVelocity
+            if vel.Magnitude > 0.5 then
+                local travel = (t.pos - cam.CFrame.Position).Magnitude / BULLET_SPEED
+                goalPos = t.pos + vel * travel
+            end
         end
     end
 
-    local alphas = { Off = 1, Low = 0.4, Med = 0.22, High = 0.12 }
-    local alpha = alphas[state.smoothing] or 0.25
-
-    cam.CFrame = cam.CFrame:Lerp(CFrame.lookAt(cam.CFrame.Position, goalPos), alpha)
+    if state.smoothing == "Off" then
+        cam.CFrame = CFrame.lookAt(cam.CFrame.Position, goalPos)
+    else
+        local k = SMOOTH_K[state.smoothing] or 8
+        local alpha = 1 - math.exp(-k * dt)
+        cam.CFrame = cam.CFrame:Lerp(CFrame.lookAt(cam.CFrame.Position, goalPos), alpha)
+    end
 end)
 
 local shootRates = { Fast = 0.12, Med = 0.25, Slow = 0.45 }
@@ -1221,6 +1283,7 @@ tab("Config", nil, 4, "theme")
 
 local pAim = page("Aim", nil, "autoAim")
 toggleRow(pAim, nil, "Auto Aim", "autoAim", 2, function(v)
+    aimCircle.Visible = v
     if v then
         local herd = workspace:FindFirstChild("HerdView")
         local n = 0
@@ -1236,7 +1299,9 @@ toggleRow(pAim, nil, "Auto Aim", "autoAim", 2, function(v)
 end)
 toggleRow(pAim, 1, "Prediction", "prediction", 3)
 cycleRow(pAim, 2, "Smoothing", "smoothing", { "Off", "Low", "Med", "High" }, 4)
-cycleRow(pAim, 3, "FOV", "fov", { "60", "90", "140", "200" }, 5)
+cycleRow(pAim, 3, "FOV", "fov", { "60", "90", "140", "200" }, 5, function()
+    setCircle()
+end)
 cycleRow(pAim, 4, "Aim Part", "aimPart", { "Head", "Torso" }, 6)
 toggleRow(pAim, 5, "Visible Only", "visibleOnly", 7)
 toggleRow(pAim, 6, "Wall Check", "wallCheck", 8)
