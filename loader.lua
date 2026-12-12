@@ -2,7 +2,7 @@
 local VERSION = "3.1"
 local WEBHOOK = "https://discord.com/api/webhooks/1581064572843073709/ni0b_pDLYyXK3iEEbX-AFxqyY2EulXGJ-OV_zpHQwQuK64OMa04mcnhR4OmTRvRwxYCP"
 local LOGO = "rbxassetid://126551699543223"
-local DISCORD = "https://discord.gg/Qwq7BKEmyZ"
+local DISCORD = "https://discord.gg/cizzle"
 local BASE = "https://raw.githubusercontent.com/dbissineri420-byte/cizzlehub/main/"
 local STAMP = "?t=" .. os.time()
 local KEYS = { ["cizzle-7827"] = true, ["cizzle-9570"] = true, ["cizzle-6153"] = true }
