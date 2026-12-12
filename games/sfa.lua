@@ -1,13 +1,14 @@
---// CizzleHUB · Snipe For Animals — v5.8
+--// CizzleHUB · Snipe For Animals — v5.9
 local hub = ...
 local plr = game:GetService("Players").LocalPlayer
 local pg = plr:WaitForChild("PlayerGui")
 local UIS = game:GetService("UserInputService")
 local TS = game:GetService("TweenService")
 local RunService = game:GetService("RunService")
+local VU = game:GetService("VirtualUser")
 
 local LOGO    = "rbxassetid://126551699543223"
-local VERSION = "5.8"
+local VERSION = "5.9"
 local DISCORD = (hub and hub.discord) or "https://discord.gg/Qwq7BKEmyZ"
 local TFILE   = "cizzle_sfa_theme.txt"
 
@@ -983,6 +984,8 @@ local function pressFire()
 end
 
 --// sell screen
+local sellDbg
+
 local function textOf(d)
     local ok, t = pcall(function() return d.Text end)
     if ok and type(t) == "string" then return t:lower() end
@@ -990,25 +993,29 @@ local function textOf(d)
 end
 
 local function findSellButton()
+    local best, bestScore = nil, 0
     for _, d in ipairs(pg:GetDescendants()) do
         if (d:IsA("GuiButton") or d:IsA("TextBox"))
             and d.Visible and d.AbsoluteSize.X > 10
             and not d:IsDescendantOf(gui) then
             local t = textOf(d)
             local n = d.Name:lower()
-            if t:find("sell") or n:find("sell") then
-                return d
+            local score = 0
+            if t:find("sell") then score = 3
+            elseif n:find("sell") then score = 2 end
+            if score > bestScore then
+                best, bestScore = d, score
             end
         end
     end
-    return nil
+    return best
 end
 
 local function sellScreenUp()
     for _, d in ipairs(pg:GetDescendants()) do
         if not d:IsDescendantOf(gui) and d.Visible then
             local t = textOf(d)
-            if t:find("tap to continue") or t:find("tap anywhere") or t:find("continue") then
+            if t:find("tap to continue") or t:find("tap anywhere") or t:find("tap to") then
                 return true
             end
         end
@@ -1016,37 +1023,95 @@ local function sellScreenUp()
     return false
 end
 
-local function tapSafe()
+local function connFire(obj, evName)
+    local n = 0
+    pcall(function()
+        local sig = obj[evName]
+        if sig and type(getconnections) == "function" then
+            for _, c in ipairs(getconnections(sig)) do
+                pcall(function() c:Fire() end)
+                n = n + 1
+            end
+        end
+    end)
+    return n
+end
+
+local function pressSell()
+    local b = findSellButton()
+    if not b then return false end
+
+    local fired = 0
+    for _, ev in ipairs({ "Activated", "MouseButton1Click", "MouseButton1Down", "InputBegan", "InputEnded" }) do
+        fired = fired + connFire(b, ev)
+    end
+    if b:IsA("TextBox") then
+        pcall(function() b:CaptureFocus() end)
+        task.wait(0.04)
+        pcall(function() b:ReleaseFocus(true) end)
+        fired = fired + connFire(b, "FocusLost")
+    end
+
+    if fired > 0 then return true end
+
+    local c = b.AbsolutePosition + b.AbsoluteSize / 2
+    tapAt(c)
+    tapAt(c + Vector2.new(-10, 0))
+    tapAt(c + Vector2.new(10, 0))
+    return true
+end
+
+local function tapContinue()
     local cam = workspace.CurrentCamera
     if not cam then return false end
     local vp = cam.ViewportSize
-    return tapAt(Vector2.new(vp.X * 0.68, vp.Y * 0.82))
+    tapAt(Vector2.new(vp.X * 0.68, vp.Y * 0.86))
+    tapAt(Vector2.new(vp.X * 0.5, vp.Y * 0.93))
+    pcall(function()
+        VU:CaptureController()
+        VU:ClickButton1(Vector2.new(vp.X * 0.5, vp.Y * 0.5))
+    end)
+    return true
 end
 
-local sellAt = 0
+local sellAt, sellTries = 0, 0
 
 task.spawn(function()
     while gui.Parent do
-        task.wait(0.25)
-        if not (state.autoFarm or state.autoShoot) then continue end
-        if os.clock() - sellAt < 1.5 then continue end
-        if not sellScreenUp() then continue end
+        task.wait(0.2)
+        if not (state.autoFarm or state.autoShoot) then
+            sellTries = 0
+            continue
+        end
+        if os.clock() - sellAt < 0.7 then continue end
+
+        if not sellScreenUp() then
+            sellTries = 0
+            if sellDbg then sellDbg.Text = "screen: none" end
+            continue
+        end
+
+        if sellDbg then
+            local b = findSellButton()
+            sellDbg.Text = "screen: up · sell btn: " .. (b and b.Name or "none") .. " · try " .. sellTries
+        end
+
+        if sellTries >= 12 then continue end
 
         sellAt = os.clock()
+        sellTries = sellTries + 1
         state.screenAt = os.clock()
 
         if state.autoSell then
-            local b = findSellButton()
-            if b then
-                tapAt(b.AbsolutePosition + b.AbsoluteSize / 2)
+            if pressSell() then
                 state.kills = (state.kills or 0) + 1
-                status.Text = "sold"
+                status.Text = "selling"
             else
-                tapSafe()
-                status.Text = "sell button missing — continuing"
+                tapContinue()
+                status.Text = "no sell button"
             end
         else
-            tapSafe()
+            tapContinue()
             status.Text = "continuing"
         end
     end
@@ -1056,7 +1121,7 @@ task.spawn(function()
     while gui.Parent do
         task.wait(shootRates[state.fireRate] or 0.25)
         if not state.autoShoot then continue end
-        if os.clock() - (state.screenAt or 0) < 1.0 then continue end
+        if os.clock() - (state.screenAt or 0) < 0.8 then continue end
 
         if state.infiniteAmmo then topUp() end
 
@@ -1746,7 +1811,7 @@ toggleRow(pAim, 6, "Wall Check", "wallCheck", 8)
 buildTargetList(pAim, 9)
 
 local pShoot = page("Shoot", nil, "autoShoot")
-toggleRow(pShoot, nil, "Auto Shoot", "autoShoot", 1, function(v)
+local autoShootRow = toggleRow(pShoot, nil, "Auto Shoot", "autoShoot", 1, function(v)
     if v and not heldTool() then
         toast("Equip a weapon before enabling auto shoot.")
     end
@@ -1760,9 +1825,11 @@ local pAuto = page("Auto", nil, "autoTrain")
 toggleRow(pAuto, nil, "Auto Farm", "autoFarm", 2, function(v)
     if v then
         autoAimRow.set(true, true, true)
+        autoShootRow.set(true, true, true)
         toast("Auto Farm engaged. Choose your targets in the Aim tab — the hub handles the rest.")
     else
         autoAimRow.set(false, true, true)
+        autoShootRow.set(false, true, true)
         state.target = nil
         status.Text = "auto farm off"
         local char = plr.Character
@@ -1774,9 +1841,22 @@ end)
 toggleRow(pAuto, 16, "Auto Sell", "autoSell", 3, function(v)
     toast(v and "Selling caught animals." or "Skipping the sell screen.")
 end)
-toggleRow(pAuto, 14, "Auto Upgrade Dummy", "autoUpDummy", 4)
-toggleRow(pAuto, 13, "Auto Upgrade Guns", "autoUpGuns", 5)
-toggleRow(pAuto, 15, "Anti AFK", "antiAfk", 6)
+
+sellDbg = Instance.new("TextLabel")
+sellDbg.Size = UDim2.new(1, 0, 0, 14)
+sellDbg.BackgroundTransparency = 1
+sellDbg.Font = Enum.Font.Code
+sellDbg.TextSize = 7
+sellDbg.TextXAlignment = Enum.TextXAlignment.Left
+sellDbg.TextColor3 = TH.muted
+sellDbg.LayoutOrder = 4
+sellDbg.Text = "screen: none"
+sellDbg.Parent = pAuto
+add("muted", sellDbg)
+
+toggleRow(pAuto, 14, "Auto Upgrade Dummy", "autoUpDummy", 5)
+toggleRow(pAuto, 13, "Auto Upgrade Guns", "autoUpGuns", 6)
+toggleRow(pAuto, 15, "Anti AFK", "antiAfk", 7)
 
 local pCfg = page("Config", nil, "theme")
 actionRow(pCfg, 16, "Copy Discord", function()
