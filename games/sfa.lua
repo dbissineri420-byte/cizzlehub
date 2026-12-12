@@ -1,4 +1,4 @@
---// CizzleHUB · Snipe For Animals — v6.9
+--// CizzleHUB · Snipe For Animals — v7.0
 local hub = ...
 local plr = game:GetService("Players").LocalPlayer
 local pg = plr:WaitForChild("PlayerGui")
@@ -8,7 +8,7 @@ local RunService = game:GetService("RunService")
 local VU = game:GetService("VirtualUser")
 
 local LOGO    = "rbxassetid://126551699543223"
-local VERSION = "6.9"
+local VERSION = "7.0"
 local DISCORD = (hub and hub.discord) or "https://discord.gg/Qwq7BKEmyZ"
 local TFILE   = "cizzle_sfa_theme.txt"
 
@@ -1044,9 +1044,13 @@ end
 --// sell popup
 local sellDbg
 
---// clicker points, as a fraction of the screen
+--// two tap spots, as a fraction of the screen
+--// 1 = the sell prompt   2 = the green YES under it
 --// x: left edge 0 → right edge 1   ·   y: top 0 → bottom 1
-local SELL_X, SELL_Y = 0.653, 0.245
+local SPOTS = {
+    Vector2.new(0.653, 0.245),
+    Vector2.new(0.624, 0.328),
+}
 local CONT_X, CONT_Y = 0.50, 0.93
 
 local function textOf(d)
@@ -1091,26 +1095,20 @@ local function viewport()
     return cam and cam.ViewportSize or Vector2.new(1280, 720)
 end
 
-local function sellPoint()
-    local b = findSellButton()
-    if b then return b.AbsolutePosition + b.AbsoluteSize / 2 end
-    local vp = viewport()
-    return Vector2.new(vp.X * SELL_X, vp.Y * SELL_Y)
-end
-
 local function continuePoint()
     local vp = viewport()
     return Vector2.new(vp.X * CONT_X, vp.Y * CONT_Y)
 end
 
---// the clicker: no detection gate, taps on a fixed beat
+--// the clicker: no detection gate, taps on a fixed beat, alternates the two spots
 local TAP_EVERY = 3
-local tapAt2, taps = 0, 0
+local tapAt2, taps, spotIdx = 0, 0, 1
 
 task.spawn(function()
     while gui.Parent do
         task.wait(0.02)
         if not (state.autoSell or state.autoFarm) then
+            spotIdx = 1
             if sellDbg then sellDbg.Text = "clicker: off" end
             continue
         end
@@ -1120,11 +1118,15 @@ task.spawn(function()
 
         local ok, err = pcall(function()
             if state.autoSell then
-                local p = sellPoint()
+                local vp = viewport()
+                local s = SPOTS[spotIdx]
+                spotIdx = spotIdx % #SPOTS + 1
+                local p = Vector2.new(vp.X * s.X, vp.Y * s.Y)
                 clickAt(p)
                 state.kills = (state.kills or 0) + 1
                 if sellDbg then
-                    sellDbg.Text = "tapping sell " .. math.floor(p.X) .. "," .. math.floor(p.Y) .. " · " .. taps
+                    sellDbg.Text = "tap spot " .. tostring(spotIdx == 1 and 2 or 1) .. " @ "
+                        .. math.floor(p.X) .. "," .. math.floor(p.Y) .. " · " .. taps
                 end
             else
                 local p = continuePoint()
