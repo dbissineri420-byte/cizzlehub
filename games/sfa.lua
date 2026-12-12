@@ -1,4 +1,4 @@
---// CizzleHUB · Snipe For Animals — v5.5
+--// CizzleHUB · Snipe For Animals — v5.6
 local hub = ...
 local plr = game:GetService("Players").LocalPlayer
 local pg = plr:WaitForChild("PlayerGui")
@@ -7,7 +7,7 @@ local TS = game:GetService("TweenService")
 local RunService = game:GetService("RunService")
 
 local LOGO    = "rbxassetid://126551699543223"
-local VERSION = "5.5"
+local VERSION = "5.6"
 local DISCORD = (hub and hub.discord) or "https://discord.gg/Qwq7BKEmyZ"
 local TFILE   = "cizzle_sfa_theme.txt"
 
@@ -860,7 +860,9 @@ local function topUp()
 end
 
 local function reloadRemote()
-    for _, d in ipairs(game:GetService("ReplicatedStorage"):GetDescendants()) do
+    local folder = game:GetService("ReplicatedStorage"):FindFirstChild("Remotes")
+    local h = folder or game:GetService("ReplicatedStorage")
+    for _, d in ipairs(h:GetDescendants()) do
         if d.Name:lower():find("reload") and d:IsA("RemoteEvent") then
             return d
         end
@@ -887,6 +889,7 @@ local VU = game:GetService("VirtualUser")
 local VIM
 pcall(function() VIM = game:GetService("VirtualInputManager") end)
 local fireBtn, fireAt = nil, 0
+local remoteCache
 
 local function isPressable(d)
     return (d:IsA("GuiButton") or d:IsA("TextBox"))
@@ -1014,8 +1017,13 @@ local function signalTap(b)
     return any
 end
 
-local remoteCache
 local function findFireRemote()
+    local want = state.remoteName
+    if want and want ~= "Auto" then
+        local folder = game:GetService("ReplicatedStorage"):FindFirstChild("Remotes")
+        local r = folder and folder:FindFirstChild(want)
+        if r and r:IsA("RemoteEvent") then return r end
+    end
     if remoteCache and remoteCache.Parent then return remoteCache end
     remoteCache = nil
 
@@ -1024,12 +1032,20 @@ local function findFireRemote()
         if d:IsA("RemoteEvent") then
             local n = d.Name:lower()
             local score = 0
-            if n == "fire" or n == "shoot" or n == "shot" then
-                score = 3
+            if n == "herdshoot" then
+                score = 9
+            elseif n:find("herdshoot") then
+                score = 8
+            elseif n == "shoot" then
+                score = 7
+            elseif n:find("shoot") then
+                score = 6
+            elseif n == "fire" then
+                score = 5
             elseif n:find("fire") then
+                score = 4
+            elseif n:find("shot") then
                 score = 2
-            elseif n:find("shoot") or n:find("attack") then
-                score = 1
             end
             if score > bestScore then
                 best, bestScore = d, score
@@ -1041,16 +1057,43 @@ local function findFireRemote()
     return best
 end
 
-local function fireRemote(withArgs)
+local function targetModel()
+    local herd = workspace:FindFirstChild("HerdView")
+    if not herd or not state.target then return nil end
+    return herd:FindFirstChild(state.target)
+end
+
+local function remoteArgs(m)
+    local mode = state.remoteArgs or "HerdId"
+    if not m then
+        if mode == "None" then return {} end
+        return nil
+    end
+    local part = aimPartOf(m)
+    local id = m:GetAttribute("HerdId")
+    if mode == "HerdId" then
+        if id == nil then return {} end
+        return { id }
+    end
+    if mode == "Model" then return { m } end
+    if mode == "Part" then
+        if not part then return {} end
+        return { part }
+    end
+    if mode == "Model+Part" then
+        if not part then return { m } end
+        return { m, part }
+    end
+    return {}
+end
+
+local function fireRemote()
     local r = findFireRemote()
     if not r then return false end
-    local cam = workspace.CurrentCamera
+    local args = remoteArgs(targetModel())
+    if not args then return false end
     local ok = pcall(function()
-        if withArgs and cam then
-            r:FireServer(cam.CFrame.Position, cam.CFrame.LookVector)
-        else
-            r:FireServer()
-        end
+        r:FireServer(table.unpack(args))
     end)
     return ok
 end
@@ -1067,12 +1110,11 @@ local function pressFire()
         return false
     end
 
-    if path == "Remote" then return fireRemote(false) end
-    if path == "Remote+Args" then return fireRemote(true) end
+    if path == "Remote" then return fireRemote() end
 
     local b = findFireButton()
     if not b then
-        if fireRemote(false) then return true end
+        if fireRemote() then return true end
         local tool = heldTool()
         if tool then
             pcall(function() tool:Activate() end)
@@ -1192,37 +1234,19 @@ local function dumpGun()
     end
 
     items[#items + 1] = { text = "" }
-    local b = findFireButton()
-    if b then
-        items[#items + 1] = { text = "CTRL: " .. b.ClassName .. " " .. b.Name, col = TH.plate2 }
-        local evs = { "InputBegan", "InputEnded", "FocusLost", "MouseButton1Down", "MouseButton1Up", "MouseButton1Click" }
-        for _, en in ipairs(evs) do
-            local ok, sig = pcall(function() return b[en] end)
-            if ok and sig then
-                local cnt = "?"
-                pcall(function()
-                    if type(getconnections) == "function" then cnt = tostring(#getconnections(sig)) end
-                end)
-                items[#items + 1] = { text = "  " .. en .. ": " .. cnt }
-            end
-        end
-    else
-        items[#items + 1] = { text = "CTRL: none found" }
-    end
+    local t = targetModel()
+    items[#items + 1] = { text = "TARGET: " .. (t and (t.Name .. "  id=" .. tostring(t:GetAttribute("HerdId"))) or "none"), col = TH.plate2 }
 
     items[#items + 1] = { text = "" }
-    items[#items + 1] = { text = "FIRE REMOTES:", col = TH.plate2 }
-    local found = 0
-    for _, d in ipairs(game:GetService("ReplicatedStorage"):GetDescendants()) do
-        if d:IsA("RemoteEvent") or d:IsA("RemoteFunction") then
-            local n = d.Name:lower()
-            if n:find("fire") or n:find("shoot") or n:find("attack") or n:find("shot") or n:find("hit") then
-                found = found + 1
-                items[#items + 1] = { text = "  " .. d.ClassName .. " · " .. d:GetFullName() }
-            end
+    items[#items + 1] = { text = "REMOTES:", col = TH.plate2 }
+    local folder = game:GetService("ReplicatedStorage"):FindFirstChild("Remotes")
+    if folder then
+        for _, d in ipairs(folder:GetChildren()) do
+            items[#items + 1] = { text = "  " .. d.ClassName .. " · " .. d.Name }
         end
+    else
+        items[#items + 1] = { text = "  no Remotes folder" }
     end
-    if found == 0 then items[#items + 1] = { text = "  none" } end
 
     openPanel("gun dump — screenshot this", items)
 end
@@ -1244,8 +1268,7 @@ task.spawn(function()
 
         if state.noSpread and state.target then
             local cam = workspace.CurrentCamera
-            local herd = workspace:FindFirstChild("HerdView")
-            local m = herd and herd:FindFirstChild(state.target)
+            local m = targetModel()
             local part = m and aimPartOf(m)
             if cam and part then
                 local sp = cam:WorldToViewportPoint(part.Position)
@@ -1545,12 +1568,12 @@ local function cycleRow(parent, cell, text, key, options, order, onPick)
     state[key] = options[1]
 
     local b = Instance.new("TextButton")
-    b.Size = UDim2.fromOffset(52, 17)
-    b.Position = UDim2.new(1, -52, 0.5, -8)
+    b.Size = UDim2.fromOffset(58, 17)
+    b.Position = UDim2.new(1, -58, 0.5, -8)
     b.BackgroundColor3 = TH.plate2
     b.AutoButtonColor = false
     b.Font = Enum.Font.GothamBold
-    b.TextSize = 8
+    b.TextSize = 7
     b.TextColor3 = TH.accent
     b.Text = options[1]
     b.Parent = r
@@ -1878,6 +1901,24 @@ toggleRow(pAim, 6, "Wall Check", "wallCheck", 8)
 
 buildTargetList(pAim, 9)
 
+local remoteOptions = {}
+do
+    local folder = game:GetService("ReplicatedStorage"):FindFirstChild("Remotes")
+    if folder then
+        if folder:FindFirstChild("HerdShoot") then
+            table.insert(remoteOptions, "HerdShoot")
+        end
+        for _, d in ipairs(folder:GetChildren()) do
+            if d:IsA("RemoteEvent") and d.Name ~= "HerdShoot" then
+                table.insert(remoteOptions, d.Name)
+            end
+        end
+    end
+    if #remoteOptions == 0 then
+        table.insert(remoteOptions, "Auto")
+    end
+end
+
 local pShoot = page("Shoot", nil, "autoShoot")
 local autoShootRow = toggleRow(pShoot, nil, "Auto Shoot", "autoShoot", 1, function(v)
     if not v then return end
@@ -1887,7 +1928,7 @@ local autoShootRow = toggleRow(pShoot, nil, "Auto Shoot", "autoShoot", 1, functi
 end)
 
 local infoLbl = Instance.new("TextLabel")
-infoLbl.Size = UDim2.new(1, 0, 0, 26)
+infoLbl.Size = UDim2.new(1, 0, 0, 34)
 infoLbl.BackgroundColor3 = TH.card
 infoLbl.BorderSizePixel = 0
 infoLbl.Font = Enum.Font.Code
@@ -1909,11 +1950,11 @@ ipad.Parent = infoLbl
 task.spawn(function()
     while gui.Parent do
         local g = heldTool()
-        local b = findFireButton()
+        local t = targetModel()
         local r = findFireRemote()
         infoLbl.Text = "gun: " .. (g and g.Name or "none")
-            .. "\nctrl: " .. (b and (b.ClassName .. " " .. b.Name) or "none")
-            .. "\nremote: " .. (r and r.Name or "none")
+            .. "\ntarget: " .. (t and t.Name or "none")
+            .. "\nremote: " .. (r and r.Name or "none") .. "  args: " .. tostring(state.remoteArgs)
             .. "\npath: " .. tostring(state.firePath)
         task.wait(0.6)
     end
@@ -1923,13 +1964,15 @@ cycleRow(pShoot, 8, "Fire Rate", "fireRate", { "Fast", "Med", "Slow" }, 3)
 toggleRow(pShoot, 9, "Instant Reload", "instantReload", 4)
 toggleRow(pShoot, 10, "Infinite Ammo", "infiniteAmmo", 5)
 toggleRow(pShoot, 7, "No Spread", "noSpread", 6)
-cycleRow(pShoot, nil, "Fire Path", "firePath", { "Click", "VIM", "Focus", "Signal", "Remote", "Remote+Args", "Activate" }, 7)
+cycleRow(pShoot, nil, "Fire Path", "firePath", { "Remote", "Click", "VIM", "Focus", "Signal", "Activate" }, 7)
+cycleRow(pShoot, nil, "Remote", "remoteName", remoteOptions, 8)
+cycleRow(pShoot, nil, "Remote Args", "remoteArgs", { "HerdId", "Model", "Part", "Model+Part", "None" }, 9)
 actionRow(pShoot, 11, "Test Fire", function()
     local ok = pressFire()
     toast(ok and ("tried: " .. tostring(state.firePath)) or "press failed")
-end, 8)
-actionRow(pShoot, 12, "Dump Gun", dumpGun, 9)
-actionRow(pShoot, 13, "Scan Buttons", scanButtons, 10)
+end, 10)
+actionRow(pShoot, 12, "Dump Gun", dumpGun, 11)
+actionRow(pShoot, 13, "Scan Buttons", scanButtons, 12)
 
 local pAuto = page("Auto", nil, "autoTrain")
 toggleRow(pAuto, nil, "Auto Farm", "autoFarm", 2, function(v)
@@ -2042,5 +2085,5 @@ pcall(function()
     end
 end)
 
-toast("Snipe For Animals · v" .. VERSION)
+toast("Snipe For Animals · " .. VERSION)
 print("[CizzleHUB/sfa] loaded, place " .. tostring(game.PlaceId))
