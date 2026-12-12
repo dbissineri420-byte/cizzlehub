@@ -1,4 +1,4 @@
---// CizzleHUB · Snipe For Animals — v6.6
+--// CizzleHUB · Snipe For Animals — v6.7
 local hub = ...
 local plr = game:GetService("Players").LocalPlayer
 local pg = plr:WaitForChild("PlayerGui")
@@ -8,7 +8,7 @@ local RunService = game:GetService("RunService")
 local VU = game:GetService("VirtualUser")
 
 local LOGO    = "rbxassetid://126551699543223"
-local VERSION = "6.6"
+local VERSION = "6.7"
 local DISCORD = (hub and hub.discord) or "https://discord.gg/Qwq7BKEmyZ"
 local TFILE   = "cizzle_sfa_theme.txt"
 
@@ -1183,33 +1183,22 @@ task.spawn(function()
     end
 end)
 
---// auto farm movement
-local MOVE_STOP = 6
+--// auto farm movement — two point patrol, A → B → A
+local POINTS = {
+    Vector3.new(0.22, 3.82, -9.25),   -- A
+    Vector3.new(0.04, 3.86, 22.80),   -- B
+}
+local REACHED = 3.5
+local LEG_TIMEOUT = 14
+local patrolIdx = 1
+local legAt = 0
 local farmMoveAt, farmStuckAt, farmLastPos, farmEquipAt = 0, 0, nil, 0
-
-local function standPoint(t)
-    local char = plr.Character
-    local root = char and char:FindFirstChild("HumanoidRootPart")
-    local line = workspace:FindFirstChild("RangeFocus")
-
-    if not (line and line:IsA("BasePart")) then
-        return t.part.Position
-    end
-
-    local base = line.Position
-    if not root then return base end
-
-    local away = root.Position - base
-    away = Vector3.new(away.X, 0, away.Z)
-    if away.Magnitude < 0.5 then return base end
-
-    return base + away.Unit * 3.5
-end
 
 task.spawn(function()
     while gui.Parent do
         task.wait(0.1)
         if not state.autoFarm then
+            patrolIdx = 1
             farmLastPos = nil
             continue
         end
@@ -1225,15 +1214,20 @@ task.spawn(function()
         end
 
         local t = nearestTicked()
-        if not t then
-            status.Text = "waiting for a ticked animal"
-            continue
-        end
 
-        local stand = standPoint(t)
-        local dist = (stand - root.Position).Magnitude
+        if state.autoWalk then
+            local goal = POINTS[patrolIdx]
+            local dist = (goal - root.Position).Magnitude
 
-        if dist > MOVE_STOP then
+            if dist <= REACHED or os.clock() - legAt > LEG_TIMEOUT then
+                patrolIdx = patrolIdx % #POINTS + 1
+                legAt = os.clock()
+                farmLastPos = root.Position
+                status.Text = "point reached — moving to " .. patrolIdx
+                task.wait(0.2)
+                continue
+            end
+
             if not farmLastPos or (root.Position - farmLastPos).Magnitude > 1.5 then
                 farmLastPos = root.Position
                 farmStuckAt = os.clock()
@@ -1244,13 +1238,14 @@ task.spawn(function()
 
             if os.clock() - farmMoveAt > 0.45 then
                 farmMoveAt = os.clock()
-                hum:MoveTo(stand)
+                hum:MoveTo(goal)
             end
 
-            status.Text = "moving to the line"
-        else
-            farmLastPos = root.Position
+            status.Text = "walking to point " .. patrolIdx .. (t and (" · " .. t.model.Name) or "")
+        elseif t then
             status.Text = "farming " .. t.model.Name
+        else
+            status.Text = "waiting for a ticked animal"
         end
     end
 end)
@@ -1860,6 +1855,8 @@ cycleRow(pShoot, nil, "Click Rate", "clickRate", { "0.1", "0.25", "0.5" }, 7)
 local pAuto = page("Auto", nil, "autoTrain")
 toggleRow(pAuto, nil, "Auto Farm", "autoFarm", 2, function(v)
     if v then
+        patrolIdx = 1
+        legAt = os.clock()
         autoAimRow.set(true, true, true)
         autoShootRow.set(true, true, true)
         toast("Auto Farm engaged. Choose your targets in the Aim tab — the hub handles the rest.")
