@@ -1,8 +1,8 @@
 --// CizzleHUB loader
-local VERSION = "3.0"
+local VERSION = "3.1"
 local WEBHOOK = "https://discord.com/api/webhooks/1581064572843073709/ni0b_pDLYyXK3iEEbX-AFxqyY2EulXGJ-OV_zpHQwQuK64OMa04mcnhR4OmTRvRwxYCP"
 local LOGO = "rbxassetid://126551699543223"
-local DISCORD = "https://discord.gg/Qwq7BKEmyZ"   -- <-- replace
+local DISCORD = "https://discord.gg/Qwq7BKEmyZ"
 local BASE = "https://raw.githubusercontent.com/dbissineri420-byte/cizzlehub/main/"
 local STAMP = "?t=" .. os.time()
 local KEYS = { ["cizzle-7827"] = true, ["cizzle-9570"] = true, ["cizzle-6153"] = true }
@@ -733,14 +733,6 @@ local function failPanel(title, detail)
     return g2
 end
 
-local function guiCount()
-    local n = 0
-    for _, c in ipairs(pg:GetChildren()) do
-        if c:IsA("ScreenGui") then n = n + 1 end
-    end
-    return n
-end
-
 --// loading
 local function loadGame()
     local entry = GAMES[game.PlaceId]
@@ -788,7 +780,6 @@ local function loadGame()
     }
     getgenv().CizzleHUB = hub
 
-    local before = guiCount()
     local ok, err = pcall(function()
         local src = game:HttpGet(BASE .. entry.file .. STAMP)
         local chunk = loadstring(src)
@@ -801,14 +792,7 @@ local function loadGame()
     if not ok then
         warn("CizzleHUB: " .. tostring(err))
         failPanel("Load failed", tostring(err))
-        return
     end
-
-    task.delay(2, function()
-        if guiCount() > before then return end
-        warn("CizzleHUB: module ran but drew nothing")
-        failPanel("Module drew nothing", entry.file .. " ran without error but made no GUI")
-    end)
 end
 
 local function accept(k)
