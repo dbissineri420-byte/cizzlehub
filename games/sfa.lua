@@ -1,4 +1,4 @@
---// CizzleHUB · Snipe For Animals — v6.7
+--// CizzleHUB · Snipe For Animals — v6.8
 local hub = ...
 local plr = game:GetService("Players").LocalPlayer
 local pg = plr:WaitForChild("PlayerGui")
@@ -8,7 +8,7 @@ local RunService = game:GetService("RunService")
 local VU = game:GetService("VirtualUser")
 
 local LOGO    = "rbxassetid://126551699543223"
-local VERSION = "6.7"
+local VERSION = "6.8"
 local DISCORD = (hub and hub.discord) or "https://discord.gg/Qwq7BKEmyZ"
 local TFILE   = "cizzle_sfa_theme.txt"
 
@@ -1214,39 +1214,32 @@ task.spawn(function()
         end
 
         local t = nearestTicked()
+        local goal = POINTS[patrolIdx]
+        local dist = (goal - root.Position).Magnitude
 
-        if state.autoWalk then
-            local goal = POINTS[patrolIdx]
-            local dist = (goal - root.Position).Magnitude
-
-            if dist <= REACHED or os.clock() - legAt > LEG_TIMEOUT then
-                patrolIdx = patrolIdx % #POINTS + 1
-                legAt = os.clock()
-                farmLastPos = root.Position
-                status.Text = "point reached — moving to " .. patrolIdx
-                task.wait(0.2)
-                continue
-            end
-
-            if not farmLastPos or (root.Position - farmLastPos).Magnitude > 1.5 then
-                farmLastPos = root.Position
-                farmStuckAt = os.clock()
-            elseif os.clock() - farmStuckAt > 1.1 then
-                farmStuckAt = os.clock()
-                hum.Jump = true
-            end
-
-            if os.clock() - farmMoveAt > 0.45 then
-                farmMoveAt = os.clock()
-                hum:MoveTo(goal)
-            end
-
-            status.Text = "walking to point " .. patrolIdx .. (t and (" · " .. t.model.Name) or "")
-        elseif t then
-            status.Text = "farming " .. t.model.Name
-        else
-            status.Text = "waiting for a ticked animal"
+        if dist <= REACHED or os.clock() - legAt > LEG_TIMEOUT then
+            patrolIdx = patrolIdx % #POINTS + 1
+            legAt = os.clock()
+            farmLastPos = root.Position
+            status.Text = "point reached — moving to " .. patrolIdx
+            task.wait(0.2)
+            continue
         end
+
+        if not farmLastPos or (root.Position - farmLastPos).Magnitude > 1.5 then
+            farmLastPos = root.Position
+            farmStuckAt = os.clock()
+        elseif os.clock() - farmStuckAt > 1.1 then
+            farmStuckAt = os.clock()
+            hum.Jump = true
+        end
+
+        if os.clock() - farmMoveAt > 0.45 then
+            farmMoveAt = os.clock()
+            hum:MoveTo(goal)
+        end
+
+        status.Text = "walking to point " .. patrolIdx .. (t and (" · " .. t.model.Name) or "")
     end
 end)
 
