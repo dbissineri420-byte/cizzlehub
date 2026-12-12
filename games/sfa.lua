@@ -1,4 +1,4 @@
---// CizzleHUB · Snipe For Animals — v4.5
+--// CizzleHUB · Snipe For Animals — v4.6
 local hub = ...
 local plr = game:GetService("Players").LocalPlayer
 local pg = plr:WaitForChild("PlayerGui")
@@ -7,7 +7,7 @@ local TS = game:GetService("TweenService")
 local RunService = game:GetService("RunService")
 
 local LOGO    = "rbxassetid://126551699543223"
-local VERSION = hub and hub.version or "4.5"
+local VERSION = hub and hub.version or "4.6"
 local DISCORD = (hub and hub.discord) or "https://discord.gg/Qwq7BKEmyZ"
 local TFILE   = "cizzle_sfa_theme.txt"
 
@@ -216,12 +216,26 @@ local function rejoin()
     end
 end
 
+local UI_PARENT = pg
+pcall(function()
+    if type(gethui) == "function" then UI_PARENT = gethui() end
+end)
+
 local gui = Instance.new("ScreenGui")
 gui.Name = "CizzleSFA"
 gui.IgnoreGuiInset = true
 gui.ResetOnSpawn = false
-gui.DisplayOrder = 9998
-gui.Parent = pg
+gui.DisplayOrder = 2000000
+gui.Parent = UI_PARENT
+
+task.spawn(function()
+    while true do
+        task.wait(0.5)
+        if gui.Parent ~= UI_PARENT then
+            pcall(function() gui.Parent = UI_PARENT end)
+        end
+    end
+end)
 
 local glow = Instance.new("Frame")
 glow.Size = UDim2.new(1, 10, 1, 10)
@@ -710,7 +724,7 @@ local function pickTarget()
     local best, bestDist = nil, math.huge
 
     for _, m in ipairs(herd:GetChildren()) do
-        if isAnimal(m) and state.species[norm(m.Name)] ~= false then
+        if isAnimal(m) and state.species[norm(m.Name)] == true then
             local part = aimPartOf(m)
             if part then
                 local pos = part.Position
@@ -774,18 +788,99 @@ RunService.RenderStepped:Connect(function(dt)
     end
 end)
 
+--// shooting
 local shootRates = { Fast = 0.12, Med = 0.25, Slow = 0.45 }
+local AMMO_WORDS = { "ammo", "clip", "mag", "bullet", "round", "reserve" }
+
+local function isAmmoName(n)
+    n = n:lower()
+    for _, w in ipairs(AMMO_WORDS) do
+        if n:find(w) then return true end
+    end
+    return false
+end
+
+local ammoMax = setmetatable({}, { __mode = "k" })
+
+local function topUp()
+    local tool = heldTool()
+    for _, h in ipairs({ tool, plr.Character }) do
+        if h then
+            for _, d in ipairs(h:GetDescendants()) do
+                if (d:IsA("IntValue") or d:IsA("NumberValue")) and isAmmoName(d.Name) then
+                    local top = ammoMax[d]
+                    if not top or d.Value > top then
+                        top = d.Value
+                        ammoMax[d] = top
+                    end
+                    if top < 1 then top = 1 end
+                    if d.Value ~= top then
+                        pcall(function() d.Value = top end)
+                    end
+                end
+            end
+        end
+    end
+end
+
+local function reloadRemote()
+    for _, d in ipairs(game:GetService("ReplicatedStorage"):GetDescendants()) do
+        if d.Name:lower():find("reload") and d:IsA("RemoteEvent") then
+            return d
+        end
+    end
+    return nil
+end
+
+local function equipGun()
+    if heldTool() then return end
+    local bp = plr:FindFirstChild("Backpack")
+    local char = plr.Character
+    local hum = char and char:FindFirstChildWhichIsA("Humanoid")
+    if not bp or not hum then return end
+    for _, t in ipairs(bp:GetChildren()) do
+        if t:IsA("Tool") then
+            pcall(function() hum:EquipTool(t) end)
+            return
+        end
+    end
+end
 
 task.spawn(function()
     while gui.Parent do
         task.wait(shootRates[state.fireRate] or 0.25)
-        if state.autoShoot and state.target then
-            local tool = heldTool()
-            if tool then
-                pcall(function() tool:Activate() end)
-                state.shots = (state.shots or 0) + 1
+        if not state.autoShoot or not state.target then continue end
+
+        if state.infiniteAmmo then topUp() end
+
+        if state.instantReload then
+            topUp()
+            local r = reloadRemote()
+            if r then pcall(function() r:FireServer() end) end
+        end
+
+        local tool = heldTool()
+        if not tool then
+            equipGun()
+            tool = heldTool()
+        end
+        if not tool then continue end
+
+        if state.noSpread then
+            local cam = workspace.CurrentCamera
+            local herd = workspace:FindFirstChild("HerdView")
+            local m = herd and herd:FindFirstChild(state.target)
+            local part = m and aimPartOf(m)
+            if cam and part then
+                local sp = cam:WorldToViewportPoint(part.Position)
+                local vp = cam.ViewportSize
+                local dx, dy = sp.X - vp.X / 2, sp.Y - vp.Y / 2
+                if math.sqrt(dx * dx + dy * dy) > 7 then continue end
             end
         end
+
+        pcall(function() tool:Activate() end)
+        state.shots = (state.shots or 0) + 1
     end
 end)
 
@@ -1051,7 +1146,7 @@ end
 
 local function zoneAllOn(zone)
     for _, id in ipairs(zone.ids) do
-        if state.species[id] == false then return false end
+        if state.species[id] ~= true then return false end
     end
     return true
 end
@@ -1169,7 +1264,7 @@ local function buildTargetList(parent, order)
         local zbox = Instance.new("TextButton")
         zbox.Size = UDim2.fromOffset(13, 13)
         zbox.Position = UDim2.new(1, -18, 0.5, -6.5)
-        zbox.BackgroundColor3 = TH.accent
+        zbox.BackgroundColor3 = TH.plate2
         zbox.AutoButtonColor = false
         zbox.Text = ""
         zbox.Parent = zr
@@ -1184,7 +1279,7 @@ local function buildTargetList(parent, order)
 
         for _, k in ipairs(zone.ids) do
             n = n + 1
-            state.species[k] = true
+            state.species[k] = false
 
             local r = Instance.new("Frame")
             r.Size = UDim2.new(1, 0, 0, 18)
@@ -1218,7 +1313,7 @@ local function buildTargetList(parent, order)
             local box = Instance.new("TextButton")
             box.Size = UDim2.fromOffset(13, 13)
             box.Position = UDim2.new(1, -18, 0.5, -6.5)
-            box.BackgroundColor3 = TH.accent
+            box.BackgroundColor3 = TH.plate2
             box.AutoButtonColor = false
             box.Text = ""
             box.Parent = r
@@ -1285,14 +1380,11 @@ local pAim = page("Aim", nil, "autoAim")
 toggleRow(pAim, nil, "Auto Aim", "autoAim", 2, function(v)
     aimCircle.Visible = v
     if v then
-        local herd = workspace:FindFirstChild("HerdView")
-        local n = 0
-        if herd then
-            for _, m in ipairs(herd:GetChildren()) do
-                if isAnimal(m) and state.species[norm(m.Name)] ~= false then n = n + 1 end
-            end
+        local picked = 0
+        for _, on in pairs(state.species) do
+            if on then picked = picked + 1 end
         end
-        toast("targeting " .. n .. " animals")
+        if picked == 0 then toast("tick some animals first") end
     else
         state.target = nil
     end
