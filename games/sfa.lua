@@ -1,4 +1,4 @@
---// CizzleHUB · Snipe For Animals — v4.6
+--// CizzleHUB · Snipe For Animals — v4.7
 local hub = ...
 local plr = game:GetService("Players").LocalPlayer
 local pg = plr:WaitForChild("PlayerGui")
@@ -7,7 +7,7 @@ local TS = game:GetService("TweenService")
 local RunService = game:GetService("RunService")
 
 local LOGO    = "rbxassetid://126551699543223"
-local VERSION = hub and hub.version or "4.6"
+local VERSION = hub and hub.version or "4.7"
 local DISCORD = (hub and hub.discord) or "https://discord.gg/Qwq7BKEmyZ"
 local TFILE   = "cizzle_sfa_theme.txt"
 
@@ -326,7 +326,7 @@ status.Font = Enum.Font.Gotham
 status.TextSize = 8
 status.TextXAlignment = Enum.TextXAlignment.Left
 status.TextColor3 = TH.gdark
-status.Text = "aim + shoot live"
+status.Text = "aim + shoot + train live"
 status.Parent = card
 add("accentText", status)
 
@@ -661,7 +661,7 @@ UIS.InputEnded:Connect(function(input)
     end
 end)
 
---// targeting + auto shoot
+--// targeting
 local BULLET_SPEED = 800
 local SMOOTH_K = { Low = 14, Med = 8, High = 4.5 }
 
@@ -749,9 +749,9 @@ end
 
 RunService.RenderStepped:Connect(function(dt)
     if not gui.Parent then return end
-    if not state.autoAim then
+    if not state.autoAim or state.autoTrain then
         state.target = nil
-        aimCircle.Visible = false
+        aimCircle.Visible = state.autoAim and not state.autoTrain
         return
     end
     aimCircle.Visible = true
@@ -881,6 +881,66 @@ task.spawn(function()
 
         pcall(function() tool:Activate() end)
         state.shots = (state.shots or 0) + 1
+    end
+end)
+
+--// auto train
+local function findDummy()
+    local rf = workspace:FindFirstChild("RangeFocus")
+    if rf then
+        if rf:IsA("BasePart") then return rf end
+        if rf:IsA("Model") then
+            local p = rf.PrimaryPart or rf:FindFirstChildWhichIsA("BasePart")
+            if p then return p end
+        end
+        local any = rf:FindFirstChildWhichIsA("BasePart", true)
+        if any then return any end
+    end
+
+    for _, d in ipairs(workspace:GetDescendants()) do
+        if d.Name:lower():find("dummy") then
+            if d:IsA("BasePart") then return d end
+            if d:IsA("Model") then
+                local p = d.PrimaryPart or d:FindFirstChildWhichIsA("BasePart")
+                if p then return p end
+            end
+        end
+    end
+    return nil
+end
+
+task.spawn(function()
+    while gui.Parent do
+        task.wait(0.15)
+        if not state.autoTrain then continue end
+
+        local char = plr.Character
+        local hum = char and char:FindFirstChildWhichIsA("Humanoid")
+        local root = char and char:FindFirstChild("HumanoidRootPart")
+        if not hum or not root then continue end
+
+        local dummy = findDummy()
+        if not dummy then
+            status.Text = "no dummy found"
+            continue
+        end
+
+        local dist = (dummy.Position - root.Position).Magnitude
+        local cam = workspace.CurrentCamera
+        if cam and dist < 90 then
+            cam.CFrame = cam.CFrame:Lerp(CFrame.lookAt(cam.CFrame.Position, dummy.Position), 0.35)
+        end
+
+        if dist > 14 then
+            hum:MoveTo(dummy.Position)
+        else
+            local tool = heldTool()
+            if not tool then
+                equipGun()
+                tool = heldTool()
+            end
+            if tool then pcall(function() tool:Activate() end) end
+        end
     end
 end)
 
@@ -1414,7 +1474,17 @@ toggleRow(pShoot, 10, "Infinite Ammo", "infiniteAmmo", 5)
 toggleRow(pShoot, 7, "No Spread", "noSpread", 6)
 
 local pAuto = page("Auto", nil, "autoTrain")
-toggleRow(pAuto, nil, "Auto Train", "autoTrain", 2)
+toggleRow(pAuto, nil, "Auto Train", "autoTrain", 2, function(v)
+    if v then
+        local d = findDummy()
+        toast(d and "walking to dummy" or "no dummy found")
+    else
+        local char = plr.Character
+        local root = char and char:FindFirstChild("HumanoidRootPart")
+        local hum = char and char:FindFirstChildWhichIsA("Humanoid")
+        if hum and root then hum:MoveTo(root.Position) end
+    end
+end)
 toggleRow(pAuto, 13, "Auto Sell", "autoSell", 3)
 cycleRow(pAuto, 13, "Sell At", "sellAt", { "10", "25", "50", "Full" }, 4)
 toggleRow(pAuto, 14, "Respawn Guard", "respawnGuard", 5)
