@@ -1,4 +1,4 @@
---// CizzleHUB · Snipe For Animals — v6.3
+--// CizzleHUB · Snipe For Animals — v6.4
 local hub = ...
 local plr = game:GetService("Players").LocalPlayer
 local pg = plr:WaitForChild("PlayerGui")
@@ -8,7 +8,7 @@ local RunService = game:GetService("RunService")
 local VU = game:GetService("VirtualUser")
 
 local LOGO    = "rbxassetid://126551699543223"
-local VERSION = "6.3"
+local VERSION = "6.4"
 local DISCORD = (hub and hub.discord) or "https://discord.gg/Qwq7BKEmyZ"
 local TFILE   = "cizzle_sfa_theme.txt"
 
@@ -468,23 +468,46 @@ content.ElasticBehavior = Enum.ElasticBehavior.WhenScrollable
 content.Parent = card
 add("accentBg", content)
 
-local bubble = Instance.new("ImageButton")
-bubble.Image = LOGO
-bubble.ScaleType = Enum.ScaleType.Fit
-bubble.Size = UDim2.fromOffset(36, 36)
-bubble.Position = UDim2.new(0, 12, 0.5, -18)
+local bubble = Instance.new("TextButton")
+bubble.Text = ""
+bubble.Size = UDim2.fromOffset(46, 46)
+bubble.Position = UDim2.new(0, 12, 0.5, -23)
 bubble.BackgroundColor3 = TH.plate
 bubble.BorderSizePixel = 0
 bubble.AutoButtonColor = false
 bubble.Visible = false
+bubble.ZIndex = 40
 bubble.Parent = gui
 add("plate", bubble)
-Instance.new("UICorner", bubble).CornerRadius = UDim.new(0, 10)
+Instance.new("UICorner", bubble).CornerRadius = UDim.new(0, 12)
 local bst = Instance.new("UIStroke")
 bst.Transparency = 0.35
 bst.Color = TH.gdark
 bst.Parent = bubble
 add("accentStroke", bst)
+
+local bimg = Instance.new("ImageLabel")
+bimg.Image = LOGO
+bimg.ScaleType = Enum.ScaleType.Fit
+bimg.Size = UDim2.fromScale(1, 1)
+bimg.BackgroundTransparency = 1
+bimg.Parent = bubble
+
+--// shell wiring happens here, before any page is built
+closeBtn.MouseButton1Click:Connect(function()
+    card.Visible = false
+    bubble.Visible = true
+end)
+
+local function openHub()
+    card.Visible = true
+    bubble.Visible = false
+end
+
+bubble.MouseButton1Click:Connect(openHub)
+bubble.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.Touch then openHub() end
+end)
 
 --// fov ring
 local aimCircle = Instance.new("Frame")
@@ -1033,7 +1056,9 @@ local function textOf(d)
 end
 
 local function sellGui()
-    for _, g in ipairs(pg:GetChildren()) do
+    local ok, kids = pcall(function() return pg:GetChildren() end)
+    if not ok then return nil end
+    for _, g in ipairs(kids) do
         if g:IsA("ScreenGui") then
             local n = g.Name:lower()
             if n:find("limitedsell", 1, true) then
@@ -1091,6 +1116,8 @@ local function pressSell(b)
         depth = depth + 1
     end
 
+    pcall(function() b.MouseButton1Click:Fire() end)
+
     local c = b.AbsolutePosition + b.AbsoluteSize / 2
     tapAt(c)
     tapAt(c + Vector2.new(-14, 0))
@@ -1106,54 +1133,49 @@ end
 
 local sellAt, sellTries, sellLastFired = 0, 0, 0
 
-local function runSellCycle()
-    local g = sellGui()
-    if not g then return false end
-    local b = findSellButton()
-
-    if state.autoSell then
-        sellLastFired = pressSell(b)
-        if b then
-            state.kills = (state.kills or 0) + 1
-            status.Text = "selling"
-        else
-            tapContinue()
-            status.Text = "no sell button"
-        end
-    else
-        tapContinue()
-        status.Text = "continuing"
-    end
-    state.screenAt = os.clock()
-    return true
-end
-
 task.spawn(function()
     while gui.Parent do
         task.wait(0.2)
-        if not (state.autoFarm or state.autoShoot or state.autoClicker) then
-            sellTries = 0
-            continue
-        end
-        if os.clock() - sellAt < 0.6 then continue end
+        local ok, err = pcall(function()
+            if not (state.autoFarm or state.autoShoot or state.autoClicker) then
+                sellTries = 0
+                return
+            end
+            if os.clock() - sellAt < 0.6 then return end
 
-        local g = sellGui()
-        if not g then
-            sellTries = 0
-            if sellDbg then sellDbg.Text = "screen: none" end
-            continue
-        end
+            local g = sellGui()
+            if not g then
+                sellTries = 0
+                if sellDbg then sellDbg.Text = "screen: none" end
+                return
+            end
 
-        local b = findSellButton()
-        if sellDbg then
-            sellDbg.Text = "screen: " .. g.Name .. " · btn: " .. (b and b.Name or "none")
-                .. " · conns: " .. tostring(sellLastFired) .. " · " .. sellTries
-        end
+            local b = findSellButton()
+            if sellDbg then
+                sellDbg.Text = "screen: " .. g.Name .. " · btn: " .. (b and b.Name or "none")
+                    .. " · conns: " .. tostring(sellLastFired) .. " · " .. sellTries
+            end
 
-        if sellTries >= 40 then continue end
-        sellAt = os.clock()
-        sellTries = sellTries + 1
-        runSellCycle()
+            if sellTries >= 40 then return end
+            sellAt = os.clock()
+            sellTries = sellTries + 1
+            state.screenAt = os.clock()
+
+            if state.autoSell then
+                sellLastFired = pressSell(b)
+                if b then
+                    state.kills = (state.kills or 0) + 1
+                    status.Text = "selling"
+                else
+                    tapContinue()
+                    status.Text = "no sell button"
+                end
+            else
+                tapContinue()
+                status.Text = "continuing"
+            end
+        end)
+        if not ok and sellDbg then sellDbg.Text = "err: " .. tostring(err):sub(1, 40) end
     end
 end)
 
@@ -1346,8 +1368,10 @@ plr.Idled:Connect(function()
     vu:ClickButton2(Vector2.new())
 end)
 
+--// ui builders
 local pages = {}
 local tabs = {}
+local showPage
 
 local function page(name, cell, key)
     local p = Instance.new("Frame")
@@ -1395,6 +1419,14 @@ local function page(name, cell, key)
     return p
 end
 
+local function paintTabs(active)
+    for name, t in pairs(tabs) do
+        local on = name == active
+        tween(t.btn, { BackgroundColor3 = on and TH.plate2 or TH.plate }, 0.16)
+        tween(t.stroke, { Transparency = on and 0 or 0.5 }, 0.16)
+    end
+end
+
 local function tab(name, cell, order, key)
     local b = Instance.new("TextButton")
     b.Size = UDim2.new(1, 0, 0, 34)
@@ -1414,18 +1446,19 @@ local function tab(name, cell, order, key)
     iconInto(b, 18, key, cell, true)
 
     tabs[name] = { btn = b, stroke = s }
+
+    local function go()
+        if showPage then showPage(name) end
+    end
+    b.MouseButton1Click:Connect(go)
+    b.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.Touch then go() end
+    end)
+
     return b
 end
 
-local function paintTabs(active)
-    for name, t in pairs(tabs) do
-        local on = name == active
-        tween(t.btn, { BackgroundColor3 = on and TH.plate2 or TH.plate }, 0.16)
-        tween(t.stroke, { Transparency = on and 0 or 0.5 }, 0.16)
-    end
-end
-
-local function showPage(name)
+showPage = function(name)
     for n, p in pairs(pages) do p.Visible = (n == name) end
     content.CanvasPosition = Vector2.zero
     paintTabs(name)
@@ -1947,65 +1980,6 @@ actionRow(pCfg, 19, "Unload", function()
     gui:Destroy()
 end, 6)
 
-for name, t in pairs(tabs) do
-    t.btn.MouseButton1Click:Connect(function() showPage(name) end)
-end
-
-closeBtn.MouseButton1Click:Connect(function()
-    card.Visible = false
-    bubble.Visible = true
-end)
-bubble.MouseButton1Click:Connect(function()
-    card.Visible = true
-    bubble.Visible = false
-end)
-
-local pressing, pressFrom, moved, wasDrag, grabOff, activeTouch = false, nil, 0, false, Vector2.zero, nil
-
-head.InputBegan:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.MouseButton1
-        or input.UserInputType == Enum.UserInputType.Touch then
-        pressing = true
-        pressFrom = input.Position
-        moved = 0
-        wasDrag = false
-        activeTouch = input.UserInputType == Enum.UserInputType.Touch and input or nil
-        grabOff = Vector2.new(input.Position.X - card.AbsolutePosition.X, input.Position.Y - card.AbsolutePosition.Y)
-    end
-end)
-
-UIS.InputChanged:Connect(function(input)
-    if not pressing then return end
-    local isMouse = input.UserInputType == Enum.UserInputType.MouseMovement
-    local isTouch = input.UserInputType == Enum.UserInputType.Touch and activeTouch ~= nil and input == activeTouch
-    if not isMouse and not isTouch then return end
-
-    moved = (input.Position - pressFrom).Magnitude
-    if not wasDrag and moved > 22 then
-        wasDrag = true
-        grabOff = Vector2.new(input.Position.X - card.AbsolutePosition.X, input.Position.Y - card.AbsolutePosition.Y)
-    end
-    if wasDrag then
-        local cam = workspace.CurrentCamera
-        if not cam then return end
-        local vp = cam.ViewportSize
-        local sz = card.AbsoluteSize
-        card.Position = UDim2.fromOffset(
-            math.clamp(input.Position.X - grabOff.X, 0, math.max(vp.X - sz.X, 0)),
-            math.clamp(input.Position.Y - grabOff.Y, 0, math.max(vp.Y - sz.Y, 0))
-        )
-    end
-end)
-
-UIS.InputEnded:Connect(function(input)
-    if not pressing then return end
-    local isMouse = input.UserInputType == Enum.UserInputType.MouseButton1
-    local isTouch = input.UserInputType == Enum.UserInputType.Touch and activeTouch ~= nil and input == activeTouch
-    if not isMouse and not isTouch then return end
-    pressing = false
-    activeTouch = nil
-end)
-
 showPage("Aim")
 
 pcall(function()
@@ -2018,4 +1992,4 @@ pcall(function()
 end)
 
 toast("Snipe For Animals · v" .. VERSION)
-print("[CizzleHUB/sfa] loaded, place " .. CizzlePlaceId)
+print("[CizzleHUB/sfa] loaded ok")
