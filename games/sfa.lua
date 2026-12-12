@@ -1,15 +1,14 @@
---// CizzleHUB · Snipe For Animals — v6.6
+--// CizzleHUB · Snipe For Animals — v6.3
 local hub = ...
 local plr = game:GetService("Players").LocalPlayer
 local pg = plr:WaitForChild("PlayerGui")
 local UIS = game:GetService("UserInputService")
 local TS = game:GetService("TweenService")
-local RS = game:GetService("ReplicatedStorage")
-local VIM = game:GetService("VirtualInputManager")
+local RunService = game:GetService("RunService")
 local VU = game:GetService("VirtualUser")
 
 local LOGO    = "rbxassetid://126551699543223"
-local VERSION = (hub and hub.version) or "6.6"
+local VERSION = "6.3"
 local DISCORD = (hub and hub.discord) or "https://discord.gg/Qwq7BKEmyZ"
 local TFILE   = "cizzle_sfa_theme.txt"
 
@@ -18,12 +17,9 @@ local EXTRA = {
     autoShoot = "rbxassetid://96588279714066",
     theme     = "rbxassetid://79531779398920",
     autoAim   = "rbxassetid://123011433279664",
-    autoFarm  = "rbxassetid://126797029466815",
+    autoTrain = "rbxassetid://126797029466815",
 }
-
---// tap points (viewport fractions) — nudge if a tap misses
-local SELL_PT = Vector2.new(0.50, 0.50)
-local CONT_PT = Vector2.new(0.50, 0.86)
+local COLS, CW, CH, INSET, SRC = 4, 204, 205, 0.07, 1024
 
 local THEMES = {
     { name = "Gold",      card = Color3.fromRGB(9, 8, 7),     plate = Color3.fromRGB(17, 16, 13), plate2 = Color3.fromRGB(23, 21, 17), border = Color3.fromRGB(66, 54, 30),  gdark = Color3.fromRGB(196, 146, 44), accent = Color3.fromRGB(248, 222, 146), hi = Color3.fromRGB(255, 249, 224), text = Color3.fromRGB(242, 238, 228), muted = Color3.fromRGB(152, 145, 128), ink = Color3.fromRGB(18, 14, 5) },
@@ -35,84 +31,85 @@ local THEMES = {
 }
 
 local RARITY = {
-    chick = {"Common","Farm"}, bunny = {"Common","Farm"}, pig = {"Common","Farm"},
-    mushroomman = {"Common","Forest"}, fox = {"Common","Forest"}, meerkat = {"Common","Savanna"},
-    sheep = {"Uncommon","Farm"}, horse = {"Uncommon","Farm"}, cow = {"Uncommon","Farm"},
-    owl = {"Uncommon","Forest"}, deer = {"Uncommon","Forest"}, boar = {"Uncommon","Forest"},
-    zebra = {"Uncommon","Savanna"}, hyena = {"Uncommon","Savanna"}, rhino = {"Uncommon","Savanna"},
-    monkey = {"Uncommon","Jungle"}, sloth = {"Uncommon","Jungle"}, tapir = {"Uncommon","Jungle"},
-    fennec = {"Uncommon","Desert"}, vulture = {"Uncommon","Desert"}, walrus = {"Uncommon","Snow"},
-    scarecrow = {"Rare","Farm"}, bull = {"Rare","Farm"},
-    bear = {"Rare","Forest"}, moose = {"Rare","Forest"},
-    rhinoguard = {"Rare","Savanna"}, giraffe = {"Rare","Savanna"},
-    tikiman = {"Rare","Jungle"}, jaguar = {"Rare","Jungle"},
-    mummy = {"Rare","Desert"}, cobra = {"Rare","Desert"},
-    snowman = {"Rare","Snow"}, polarbear = {"Rare","Snow"},
-    troll = {"Rare","Swamp"}, anaconda = {"Rare","Swamp"}, dolphin = {"Rare","Ocean"},
-    foreststag = {"Epic","Forest"}, lion = {"Epic","Savanna"}, elephant = {"Epic","Savanna"},
-    gorilla = {"Epic","Jungle"}, peacockemperor = {"Epic","Jungle"},
-    mummycroc = {"Epic","Desert"}, sandworm = {"Epic","Desert"},
-    mammoth = {"Epic","Snow"}, sabertooth = {"Epic","Snow"},
-    crocodile = {"Epic","Swamp"}, plaguedoctor = {"Epic","Swamp"},
-    orca = {"Epic","Ocean"}, whale = {"Epic","Ocean"},
-    pufferfish = {"Epic","DeepSea"}, anglerfish = {"Epic","DeepSea"}, raptor = {"Epic","Dino"},
-    featherserpent = {"Legendary","Jungle"}, scorpionking = {"Legendary","Desert"}, anubis = {"Legendary","Desert"},
-    wendigo = {"Legendary","Snow"}, glacierbear = {"Legendary","Snow"},
-    witch = {"Legendary","Swamp"}, swampthing = {"Legendary","Swamp"},
-    coralwhale = {"Legendary","Ocean"}, seaserpent = {"Legendary","Ocean"},
-    shark = {"Legendary","DeepSea"}, narwhal = {"Legendary","DeepSea"},
-    triceratops = {"Legendary","Dino"}, stegosaurus = {"Legendary","Dino"},
-    jackinthebox = {"Legendary","Circus"}, circusseal = {"Legendary","Circus"},
-    skeletonhorse = {"Legendary","Spooky"},
-    yeti = {"Mythic","Snow"}, basilisk = {"Mythic","Swamp"}, bonecentipede = {"Mythic","Swamp"},
-    starjelly = {"Mythic","Ocean"}, ghostpirate = {"Mythic","Ocean"},
-    seaking = {"Mythic","DeepSea"}, voidangler = {"Mythic","DeepSea"},
-    stegofortress = {"Mythic","Dino"}, bonechief = {"Mythic","Dino"},
-    boxerkangaroo = {"Mythic","Circus"}, jestermonkey = {"Mythic","Circus"},
-    werewolf = {"Mythic","Spooky"}, skeletonking = {"Mythic","Spooky"},
-    lavabull = {"Mythic","Volcano"}, volcanoturtle = {"Mythic","Volcano"}, mountainram = {"Mythic","Sakura"},
-    worldserpent = {"Secret","Ocean"}, kraken = {"Secret","DeepSea"}, leviathan = {"Secret","DeepSea"},
-    pterodactyl = {"Secret","Dino"}, trex = {"Secret","Dino"},
-    strongmangorilla = {"Secret","Circus"}, clownlion = {"Secret","Circus"},
-    headlesshorseman = {"Secret","Spooky"}, spiderqueen = {"Secret","Spooky"},
-    lavatitan = {"Secret","Volcano"}, firedemon = {"Secret","Volcano"},
-    papertiger = {"Secret","Sakura"}, samurai = {"Secret","Sakura"},
-    drillmole = {"Secret","RobotCity"}, ufocow = {"Secret","RobotCity"}, warboar = {"Secret","Kingdom"},
-    brachiosaurus = {"Ancient","Dino"}, puppetmaster = {"Ancient","Circus"}, balloonhydra = {"Ancient","Circus"},
-    bonedragon = {"Ancient","Spooky"}, demonbull = {"Ancient","Volcano"}, hellhound = {"Ancient","Volcano"},
-    luckycat = {"Ancient","Sakura"}, hoarddragon = {"Ancient","Sakura"},
-    sawmantis = {"Ancient","RobotCity"}, rocketrhino = {"Ancient","RobotCity"},
-    fenrir = {"Ancient","Kingdom"}, unicorn = {"Ancient","Kingdom"},
-    centaur = {"Ancient","Myth"}, griffin = {"Ancient","Myth"}, floatbeast = {"Ancient","AlienPlanet"},
-    vampire = {"Divine","Spooky"}, nightmare = {"Divine","Spooky"},
-    magmadragon = {"Divine","Volcano"}, demonking = {"Divine","Volcano"},
-    kirin = {"Divine","Sakura"}, kitsune = {"Divine","Sakura"},
-    mechagorilla = {"Divine","RobotCity"}, mecharex = {"Divine","RobotCity"},
-    wyvern = {"Divine","Kingdom"}, dragon = {"Divine","Kingdom"},
-    minotaur = {"Divine","Myth"}, cerberus = {"Divine","Myth"},
-    alienhound = {"Divine","AlienPlanet"}, hammerraptor = {"Divine","AlienPlanet"},
-    clouddragon = {"Ethereal","Sakura"}, clockworkowl = {"Ethereal","RobotCity"}, lasershark = {"Ethereal","RobotCity"},
-    chickemperor = {"Ethereal","Kingdom"}, dragonknight = {"Ethereal","Kingdom"},
-    hydra = {"Ethereal","Myth"}, pegasus = {"Ethereal","Myth"},
-    sixarmape = {"Ethereal","AlienPlanet"}, nebulaeay = {"Ethereal","AlienPlanet"},
-    shadowdragon = {"Cosmic","Kingdom"}, threeheadeddragon = {"Cosmic","Myth"}, thunderdragon = {"Cosmic","Myth"},
-    acidrex = {"Cosmic","AlienPlanet"}, plasmadragon = {"Cosmic","AlienPlanet"},
-    antennaelk = {"Eternal","AlienPlanet"},
+    chick = "Common", bunny = "Common", pig = "Common", mushroomman = "Common", fox = "Common", meerkat = "Common",
+    sheep = "Uncommon", horse = "Uncommon", cow = "Uncommon", owl = "Uncommon", deer = "Uncommon", boar = "Uncommon",
+    zebra = "Uncommon", hyena = "Uncommon", rhino = "Uncommon", monkey = "Uncommon", sloth = "Uncommon",
+    tapir = "Uncommon", fennec = "Uncommon", vulture = "Uncommon", walrus = "Uncommon",
+    scarecrow = "Rare", bull = "Rare", bear = "Rare", moose = "Rare", rhinoguard = "Rare", giraffe = "Rare",
+    tikiman = "Rare", jaguar = "Rare", mummy = "Rare", cobra = "Rare", snowman = "Rare", polarbear = "Rare",
+    troll = "Rare", anaconda = "Rare", dolphin = "Rare",
+    foreststag = "Epic", lion = "Epic", elephant = "Epic", gorilla = "Epic", peacockemperor = "Epic",
+    mummycroc = "Epic", sandworm = "Epic", mammoth = "Epic", sabertooth = "Epic", crocodile = "Epic",
+    plaguedoctor = "Epic", orca = "Epic", whale = "Epic", pufferfish = "Epic", anglerfish = "Epic", raptor = "Epic",
+    featherserpent = "Legendary", scorpionking = "Legendary", anubis = "Legendary", wendigo = "Legendary",
+    glacierbear = "Legendary", witch = "Legendary", swampthing = "Legendary", coralwhale = "Legendary",
+    seaserpent = "Legendary", shark = "Legendary", narwhal = "Legendary", triceratops = "Legendary",
+    stegosaurus = "Legendary", jackinthebox = "Legendary", circusseal = "Legendary", skeletonhorse = "Legendary",
+    yeti = "Mythic", basilisk = "Mythic", bonecentipede = "Mythic", starjelly = "Mythic",
+    ghostpirate = "Mythic", seaking = "Mythic", voidangler = "Mythic", stegofortress = "Mythic",
+    bonechief = "Mythic", boxerkangaroo = "Mythic", jestermonkey = "Mythic", werewolf = "Mythic",
+    skeletonking = "Mythic", lavabull = "Mythic", volcanoturtle = "Mythic", mountainram = "Mythic",
+    worldserpent = "Secret", kraken = "Secret", leviathan = "Secret", pterodactyl = "Secret", trex = "Secret",
+    strongmangorilla = "Secret", clownlion = "Secret", headlesshorseman = "Secret", spiderqueen = "Secret",
+    lavatitan = "Secret", firedemon = "Secret", papertiger = "Secret", samurai = "Secret", drillmole = "Secret",
+    ufocow = "Secret", warboar = "Secret",
+    brachiosaurus = "Ancient", puppetmaster = "Ancient", balloonhydra = "Ancient", bonedragon = "Ancient",
+    demonbull = "Ancient", hellhound = "Ancient", luckycat = "Ancient", hoarddragon = "Ancient",
+    sawmantis = "Ancient", rocketrhino = "Ancient", fenrir = "Ancient", unicorn = "Ancient",
+    centaur = "Ancient", griffin = "Ancient", floatbeast = "Ancient",
+    vampire = "Divine", nightmare = "Divine", magmadragon = "Divine", demonking = "Divine", kirin = "Divine",
+    kitsune = "Divine", mechagorilla = "Divine", mecharex = "Divine", wyvern = "Divine", dragon = "Divine",
+    minotaur = "Divine", cerberus = "Divine", alienhound = "Divine", hammerraptor = "Divine",
+    clouddragon = "Ethereal", clockworkowl = "Ethereal", lasershark = "Ethereal", chickemperor = "Ethereal",
+    dragonknight = "Ethereal", hydra = "Ethereal", pegasus = "Ethereal", sixarmape = "Ethereal", nebulaeay = "Ethereal",
+    shadowdragon = "Cosmic", threeheadeddragon = "Cosmic", thunderdragon = "Cosmic", acidrex = "Cosmic",
+    plasmadragon = "Cosmic",
+    antennaelk = "Eternal",
 }
 
-local RANK = { Common = 1, Uncommon = 2, Rare = 3, Epic = 4, Legendary = 5, Mythic = 6, Secret = 7, Ancient = 8, Divine = 9, Ethereal = 10, Cosmic = 11, Eternal = 12 }
 local RCOL = {
-    Common = Color3.fromRGB(150, 143, 126), Uncommon = Color3.fromRGB(126, 206, 140),
-    Rare = Color3.fromRGB(112, 170, 255),   Epic = Color3.fromRGB(196, 138, 255),
-    Legendary = Color3.fromRGB(255, 170, 72), Mythic = Color3.fromRGB(255, 96, 96),
-    Secret = Color3.fromRGB(255, 120, 210), Ancient = Color3.fromRGB(120, 226, 226),
-    Divine = Color3.fromRGB(255, 226, 130), Ethereal = Color3.fromRGB(232, 232, 255),
-    Cosmic = Color3.fromRGB(170, 140, 255), Eternal = Color3.fromRGB(255, 255, 255),
+    Common = Color3.fromRGB(150, 143, 126),
+    Uncommon = Color3.fromRGB(126, 206, 140),
+    Rare = Color3.fromRGB(112, 170, 255),
+    Epic = Color3.fromRGB(196, 138, 255),
+    Legendary = Color3.fromRGB(255, 170, 72),
+    Mythic = Color3.fromRGB(255, 96, 96),
+    Secret = Color3.fromRGB(255, 120, 210),
+    Ancient = Color3.fromRGB(120, 226, 226),
+    Divine = Color3.fromRGB(255, 226, 130),
+    Ethereal = Color3.fromRGB(232, 232, 255),
+    Cosmic = Color3.fromRGB(170, 140, 255),
+    Eternal = Color3.fromRGB(255, 255, 255),
 }
-local ZONE_ORDER = { "Farm","Forest","Savanna","Jungle","Desert","Snow","Swamp","Ocean","DeepSea","Dino","Circus","Spooky","Volcano","Sakura","RobotCity","Kingdom","Myth","AlienPlanet" }
 
-local function norm(s) return (s:lower():gsub("%s+", "")) end
-local function pretty(n) return (n:gsub("^%l", string.upper)) end
+local ZONES = {
+    { name = "Farm",         ids = { "chick", "bunny", "pig", "sheep", "horse", "cow", "scarecrow", "bull" } },
+    { name = "Forest",       ids = { "mushroomman", "fox", "owl", "deer", "boar", "bear", "moose", "foreststag" } },
+    { name = "Savanna",      ids = { "meerkat", "zebra", "hyena", "rhino", "rhinoguard", "giraffe", "lion", "elephant" } },
+    { name = "Jungle",       ids = { "monkey", "sloth", "tapir", "tikiman", "jaguar", "gorilla", "peacockemperor", "featherserpent" } },
+    { name = "Desert",       ids = { "fennec", "vulture", "mummy", "cobra", "mummycroc", "sandworm", "scorpionking", "anubis" } },
+    { name = "Snow",         ids = { "walrus", "snowman", "polarbear", "mammoth", "sabertooth", "wendigo", "glacierbear", "yeti" } },
+    { name = "Swamp",        ids = { "troll", "anaconda", "crocodile", "plaguedoctor", "witch", "swampthing", "basilisk", "bonecentipede" } },
+    { name = "Ocean",        ids = { "dolphin", "orca", "whale", "coralwhale", "seaserpent", "starjelly", "ghostpirate", "worldserpent" } },
+    { name = "Deep Sea",     ids = { "pufferfish", "anglerfish", "shark", "narwhal", "seaking", "voidangler", "kraken", "leviathan" } },
+    { name = "Dino",         ids = { "raptor", "triceratops", "stegosaurus", "stegofortress", "bonechief", "pterodactyl", "trex", "brachiosaurus" } },
+    { name = "Circus",       ids = { "jackinthebox", "circusseal", "boxerkangaroo", "jestermonkey", "strongmangorilla", "clownlion", "puppetmaster", "balloonhydra" } },
+    { name = "Spooky",       ids = { "skeletonhorse", "werewolf", "skeletonking", "headlesshorseman", "spiderqueen", "bonedragon", "vampire", "nightmare" } },
+    { name = "Volcano",      ids = { "lavabull", "volcanoturtle", "lavatitan", "firedemon", "demonbull", "hellhound", "magmadragon", "demonking" } },
+    { name = "Sakura",       ids = { "mountainram", "papertiger", "samurai", "luckycat", "hoarddragon", "kirin", "kitsune", "clouddragon" } },
+    { name = "Robot City",   ids = { "drillmole", "ufocow", "sawmantis", "rocketrhino", "mechagorilla", "mecharex", "clockworkowl", "lasershark" } },
+    { name = "Kingdom",      ids = { "warboar", "fenrir", "unicorn", "wyvern", "dragon", "chickemperor", "dragonknight", "shadowdragon" } },
+    { name = "Myth",         ids = { "centaur", "griffin", "minotaur", "cerberus", "hydra", "pegasus", "threeheadeddragon", "thunderdragon" } },
+    { name = "Alien Planet", ids = { "floatbeast", "alienhound", "hammerraptor", "sixarmape", "nebulaeay", "acidrex", "plasmadragon", "antennaelk" } },
+}
+
+local function norm(s)
+    return (s:lower():gsub("%s+", ""))
+end
+
+local function pretty(n)
+    return (n:gsub("^%l", string.upper))
+end
 
 local TH = THEMES[1]
 
@@ -125,6 +122,8 @@ local function tween(inst, props, dur, style, dir)
 end
 
 local reg = { card = {}, plate = {}, plate2 = {}, border = {}, accentStroke = {}, accentText = {}, accentBg = {}, text = {}, muted = {}, ink = {}, grads = {} }
+local repainters = {}
+
 local function add(role, inst) table.insert(reg[role], inst) return inst end
 
 local function grad(parent, rot)
@@ -142,17 +141,1678 @@ local function grad(parent, rot)
     return g
 end
 
-local function applyTheme()
-    for _, i in ipairs(reg.card) do i.BackgroundColor3 = TH.card end
-    for _, i in ipairs(reg.plate) do i.BackgroundColor3 = TH.plate end
-    for _, i in ipairs(reg.plate2) do i.BackgroundColor3 = TH.plate2 end
-    for _, i in ipairs(reg.border) do i.Color = TH.border end
-    for _, i in ipairs(reg.accentStroke) do i.Color = TH.accent end
-    for _, i in ipairs(reg.accentText) do i.TextColor3 = TH.accent end
-    for _, i in ipairs(reg.accentBg) do i.BackgroundColor3 = TH.accent end
-    for _, i in ipairs(reg.text) do i.TextColor3 = TH.text end
-    for _, i in ipairs(reg.muted) do i.TextColor3 = TH.muted end
-    for _, i in ipairs(reg.ink) do i.TextColor3 = TH.ink end
+local function sheen(g)
+    task.spawn(function()
+        while g.Parent and g.Parent.Parent do
+            g.Offset = Vector2.new(0, -0.6)
+            local t = TS:Create(g, TweenInfo.new(3.4, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), { Offset = Vector2.new(0, 0.6) })
+            t:Play()
+            local ok = pcall(function() t.Completed:Wait() end)
+            if not ok then break end
+            task.wait(2.2)
+        end
+    end)
+end
+
+local function toast(msg)
+    if hub and hub.toast then return hub.toast(msg) end
+    local t = Instance.new("TextLabel")
+    t.Size = UDim2.fromOffset(280, 34)
+    t.Position = UDim2.new(0.5, -140, 0.85, 0)
+    t.BackgroundColor3 = TH.card
+    t.TextColor3 = TH.accent
+    t.Font = Enum.Font.GothamMedium
+    t.TextSize = 11
+    t.TextWrapped = true
+    t.Text = msg
+    t.Parent = pg
+    Instance.new("UICorner", t).CornerRadius = UDim.new(0, 8)
+    local s = Instance.new("UIStroke")
+    s.Color = TH.border
+    s.Transparency = 0.2
+    s.Parent = t
+    task.delay(4, function() t:Destroy() end)
+end
+
+local TeleportService = game:GetService("TeleportService")
+local LOADER_URL = "https://raw.githubusercontent.com/dbissineri420-byte/cizzlehub/main/loader.lua"
+
+local function queueLoader()
+    local line = 'loadstring(game:HttpGet("' .. LOADER_URL .. '"))()'
+    local done = false
+    pcall(function()
+        if type(queue_on_teleport) == "function" then
+            queue_on_teleport(line)
+            done = true
+        end
+    end)
+    if done then return true end
+    pcall(function()
+        if syn and syn.queue_on_teleport then
+            syn.queue_on_teleport(line)
+            done = true
+        end
+    end)
+    if done then return true end
+    pcall(function()
+        if fluxus and fluxus.queue_on_teleport then
+            fluxus.queue_on_teleport(line)
+            done = true
+        end
+    end)
+    return done
+end
+
+local function rejoin()
+    local queued = queueLoader()
+    toast(queued and "Rejoining…" or "Rejoining — hub will not auto-reopen")
+    local ok = pcall(function()
+        if game.JobId ~= "" then
+            TeleportService:TeleportToPlaceInstance(game.PlaceId, game.JobId, plr)
+        else
+            TeleportService:Teleport(game.PlaceId, plr)
+        end
+    end)
+    if not ok then
+        pcall(function() TeleportService:Teleport(game.PlaceId, plr) end)
+    end
+end
+
+local UI_PARENT = pg
+pcall(function()
+    if type(gethui) == "function" then UI_PARENT = gethui() end
+end)
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "CizzleSFA"
+gui.IgnoreGuiInset = true
+gui.ResetOnSpawn = false
+gui.DisplayOrder = 2000000
+gui.Parent = UI_PARENT
+
+task.spawn(function()
+    while true do
+        task.wait(0.5)
+        if gui.Parent ~= UI_PARENT then
+            pcall(function() gui.Parent = UI_PARENT end)
+        end
+    end
+end)
+
+local glow = Instance.new("Frame")
+glow.Size = UDim2.new(1, 10, 1, 10)
+glow.Position = UDim2.new(0, -5, 0, -5)
+glow.BackgroundTransparency = 1
+Instance.new("UICorner", glow).CornerRadius = UDim.new(0, 18)
+
+local gs = Instance.new("UIStroke")
+gs.Color = TH.accent
+gs.Thickness = 5
+gs.Transparency = 0.86
+gs.Parent = glow
+add("accentStroke", gs)
+
+local card = Instance.new("Frame")
+card.Size = UDim2.fromOffset(254, 300)
+card.Position = UDim2.new(0, 12, 0.5, -150)
+card.BackgroundColor3 = TH.card
+card.BorderSizePixel = 0
+card.ClipsDescendants = false
+card.Parent = gui
+add("card", card)
+
+glow.Parent = card
+glow.ZIndex = -1
+
+Instance.new("UICorner", card).CornerRadius = UDim.new(0, 13)
+
+local stroke = Instance.new("UIStroke")
+stroke.Thickness = 1.2
+stroke.Transparency = 0.1
+stroke.Parent = card
+grad(stroke, 45)
+
+task.spawn(function()
+    while card.Parent do
+        tween(gs, { Transparency = 0.62 }, 2.2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+        task.wait(2.3)
+        tween(gs, { Transparency = 0.9 }, 2.2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+        task.wait(2.3)
+    end
+end)
+
+local function iconInto(parent, size, key, cell, centered)
+    local src = key and EXTRA[key]
+    local useSheet = (not src or src == "") and SHEET ~= "" and cell
+    if (not src or src == "") and not useSheet then return nil end
+
+    local holder = Instance.new("Frame")
+    holder.Size = UDim2.fromOffset(size, size)
+    if centered then
+        holder.Position = UDim2.new(0.5, -size / 2, 0.5, -size / 2)
+    else
+        holder.Position = UDim2.new(0, 0, 0.5, -size / 2)
+    end
+    holder.BackgroundTransparency = 1
+    holder.Parent = parent
+
+    local im = Instance.new("ImageLabel")
+    im.Size = UDim2.fromScale(1, 1)
+    im.BackgroundTransparency = 1
+    im.ScaleType = Enum.ScaleType.Crop
+
+    if useSheet then
+        im.Image = SHEET
+        im.ImageRectOffset = Vector2.new((cell % COLS) * CW, math.floor(cell / COLS) * CH)
+        im.ImageRectSize = Vector2.new(CW, CH)
+    else
+        im.Image = src
+        local off = SRC * INSET
+        im.ImageRectOffset = Vector2.new(off, off)
+        im.ImageRectSize = Vector2.new(SRC - off * 2, SRC - off * 2)
+    end
+
+    im.Parent = holder
+    return holder
+end
+
+local state = {}
+state.species = {}
+getgenv().CizzleSFA = state
+
+local status = Instance.new("TextLabel")
+status.Size = UDim2.new(1, -90, 0, 12)
+status.Position = UDim2.new(0, 11, 1, -18)
+status.BackgroundTransparency = 1
+status.Font = Enum.Font.Gotham
+status.TextSize = 8
+status.TextXAlignment = Enum.TextXAlignment.Left
+status.TextColor3 = TH.gdark
+status.Text = "ready"
+status.Parent = card
+add("accentText", status)
+
+local foot = Instance.new("TextLabel")
+foot.Size = UDim2.fromOffset(76, 12)
+foot.Position = UDim2.new(1, -87, 1, -18)
+foot.BackgroundTransparency = 1
+foot.Font = Enum.Font.Gotham
+foot.TextSize = 7
+foot.TextXAlignment = Enum.TextXAlignment.Right
+foot.TextColor3 = Color3.fromRGB(98, 92, 80)
+foot.Text = "v" .. VERSION .. " · " .. tostring(game.PlaceId)
+foot.Parent = card
+
+local head = Instance.new("Frame")
+head.Size = UDim2.new(1, 0, 0, 44)
+head.BackgroundTransparency = 1
+head.Active = true
+head.ZIndex = 4
+head.Parent = card
+
+local mark = Instance.new("ImageLabel")
+mark.Image = LOGO
+mark.ScaleType = Enum.ScaleType.Fit
+mark.Size = UDim2.fromOffset(28, 28)
+mark.Position = UDim2.new(0, 11, 0, 8)
+mark.BackgroundColor3 = TH.plate
+mark.BorderSizePixel = 0
+mark.ZIndex = 4
+mark.Parent = head
+add("plate", mark)
+Instance.new("UICorner", mark).CornerRadius = UDim.new(0, 8)
+local mstroke = Instance.new("UIStroke")
+mstroke.Thickness = 1
+mstroke.Transparency = 0.35
+mstroke.Color = TH.gdark
+mstroke.Parent = mark
+add("accentStroke", mstroke)
+
+local title = Instance.new("TextLabel")
+title.Size = UDim2.fromOffset(44, 20)
+title.Position = UDim2.new(0, 45, 0, 5)
+title.BackgroundTransparency = 1
+title.Font = Enum.Font.Garamond
+title.TextSize = 16
+title.TextXAlignment = Enum.TextXAlignment.Left
+title.TextColor3 = TH.accent
+title.Text = "Cizzle"
+title.ZIndex = 4
+title.Parent = head
+add("accentText", title)
+sheen(grad(title))
+
+local titleHUB = Instance.new("TextLabel")
+titleHUB.Size = UDim2.fromOffset(38, 20)
+titleHUB.Position = UDim2.new(0, 83, 0, 5)
+titleHUB.BackgroundTransparency = 1
+titleHUB.Font = Enum.Font.Garamond
+titleHUB.TextSize = 16
+titleHUB.TextXAlignment = Enum.TextXAlignment.Left
+titleHUB.TextColor3 = TH.hi
+titleHUB.Text = "HUB"
+titleHUB.ZIndex = 4
+titleHUB.Parent = head
+sheen(grad(titleHUB))
+
+local sub = Instance.new("TextLabel")
+sub.Size = UDim2.new(1, -130, 0, 10)
+sub.Position = UDim2.new(0, 45, 0, 24)
+sub.BackgroundTransparency = 1
+sub.Font = Enum.Font.Gotham
+sub.TextSize = 7
+sub.TextXAlignment = Enum.TextXAlignment.Left
+sub.TextColor3 = TH.muted
+sub.Text = "SNIPE FOR ANIMALS"
+sub.ZIndex = 4
+sub.Parent = head
+add("muted", sub)
+
+local closeBtn = Instance.new("TextButton")
+closeBtn.Size = UDim2.fromOffset(20, 20)
+closeBtn.Position = UDim2.new(1, -27, 0, 11)
+closeBtn.BackgroundColor3 = TH.plate2
+closeBtn.TextColor3 = TH.accent
+closeBtn.Font = Enum.Font.GothamBold
+closeBtn.TextSize = 12
+closeBtn.AutoButtonColor = false
+closeBtn.Text = "×"
+closeBtn.ZIndex = 4
+closeBtn.Parent = head
+add("plate2", closeBtn)
+add("accentText", closeBtn)
+Instance.new("UICorner", closeBtn).CornerRadius = UDim.new(0, 6)
+local cst = Instance.new("UIStroke")
+cst.Transparency = 0.3
+cst.Color = TH.border
+cst.Parent = closeBtn
+add("border", cst)
+
+local hrule = Instance.new("Frame")
+hrule.Size = UDim2.new(1, -22, 0, 1)
+hrule.Position = UDim2.new(0, 11, 0, 43)
+hrule.BorderSizePixel = 0
+hrule.BackgroundTransparency = 0.3
+hrule.BackgroundColor3 = TH.border
+hrule.ZIndex = 3
+hrule.Parent = card
+add("plate", hrule)
+
+local side = Instance.new("Frame")
+side.Size = UDim2.fromOffset(54, 210)
+side.Position = UDim2.new(0, 11, 0, 52)
+side.BackgroundTransparency = 1
+side.Parent = card
+Instance.new("UIListLayout", side).Padding = UDim.new(0, 4)
+
+local vrule = Instance.new("Frame")
+vrule.Size = UDim2.new(0, 1, 0, 210)
+vrule.Position = UDim2.new(0, 71, 0, 52)
+vrule.BorderSizePixel = 0
+vrule.BackgroundTransparency = 0.55
+vrule.BackgroundColor3 = TH.border
+vrule.Parent = card
+add("plate", vrule)
+
+local content = Instance.new("ScrollingFrame")
+content.Size = UDim2.fromOffset(164, 210)
+content.Position = UDim2.new(0, 78, 0, 52)
+content.BackgroundTransparency = 1
+content.BorderSizePixel = 0
+content.ScrollBarThickness = 2
+content.ScrollBarImageTransparency = 0.25
+content.CanvasSize = UDim2.new(0, 0, 0, 0)
+content.AutomaticCanvasSize = Enum.AutomaticSize.Y
+content.ScrollingDirection = Enum.ScrollingDirection.Y
+content.ElasticBehavior = Enum.ElasticBehavior.WhenScrollable
+content.Parent = card
+add("accentBg", content)
+
+local bubble = Instance.new("ImageButton")
+bubble.Image = LOGO
+bubble.ScaleType = Enum.ScaleType.Fit
+bubble.Size = UDim2.fromOffset(36, 36)
+bubble.Position = UDim2.new(0, 12, 0.5, -18)
+bubble.BackgroundColor3 = TH.plate
+bubble.BorderSizePixel = 0
+bubble.AutoButtonColor = false
+bubble.Visible = false
+bubble.Parent = gui
+add("plate", bubble)
+Instance.new("UICorner", bubble).CornerRadius = UDim.new(0, 10)
+local bst = Instance.new("UIStroke")
+bst.Transparency = 0.35
+bst.Color = TH.gdark
+bst.Parent = bubble
+add("accentStroke", bst)
+
+--// fov ring
+local aimCircle = Instance.new("Frame")
+aimCircle.AnchorPoint = Vector2.new(0.5, 0.5)
+aimCircle.Position = UDim2.fromScale(0.5, 0.5)
+aimCircle.BackgroundTransparency = 1
+aimCircle.Visible = false
+aimCircle.ZIndex = 1
+aimCircle.Parent = gui
+Instance.new("UICorner", aimCircle).CornerRadius = UDim.new(1, 0)
+local acs = Instance.new("UIStroke")
+acs.Color = TH.accent
+acs.Thickness = 1
+acs.Transparency = 0.65
+acs.Parent = aimCircle
+add("accentStroke", acs)
+
+local function setCircle()
+    local r = tonumber(state.fov) or 90
+    aimCircle.Size = UDim2.fromOffset(r * 2, r * 2)
+end
+setCircle()
+
+--// HUD
+local hud = Instance.new("Frame")
+hud.Size = UDim2.fromOffset(150, 112)
+hud.Position = UDim2.new(1, -162, 0, 14)
+hud.BackgroundColor3 = TH.card
+hud.BorderSizePixel = 0
+hud.Visible = false
+hud.Parent = gui
+Instance.new("UICorner", hud).CornerRadius = UDim.new(0, 10)
+
+local hudStroke = Instance.new("UIStroke")
+hudStroke.Color = TH.border
+hudStroke.Transparency = 0.15
+hudStroke.Parent = hud
+add("border", hudStroke)
+
+table.insert(repainters, function()
+    hud.BackgroundColor3 = TH.card
+    hudStroke.Color = TH.border
+end)
+
+local hudHead = Instance.new("Frame")
+hudHead.Size = UDim2.new(1, 0, 0, 18)
+hudHead.BackgroundTransparency = 1
+hudHead.Active = true
+hudHead.Parent = hud
+
+local hudTitle = Instance.new("TextLabel")
+hudTitle.Size = UDim2.new(1, -26, 1, 0)
+hudTitle.Position = UDim2.new(0, 8, 0, 0)
+hudTitle.BackgroundTransparency = 1
+hudTitle.Font = Enum.Font.GothamBold
+hudTitle.TextSize = 7
+hudTitle.TextXAlignment = Enum.TextXAlignment.Left
+hudTitle.TextColor3 = TH.muted
+hudTitle.Text = "HUD"
+hudTitle.Parent = hudHead
+add("muted", hudTitle)
+
+local hudHide = Instance.new("TextButton")
+hudHide.Size = UDim2.fromOffset(14, 14)
+hudHide.Position = UDim2.new(1, -18, 0, 2)
+hudHide.BackgroundTransparency = 1
+hudHide.Font = Enum.Font.GothamBold
+hudHide.TextSize = 10
+hudHide.TextColor3 = TH.muted
+hudHide.AutoButtonColor = false
+hudHide.Text = "×"
+hudHide.Parent = hudHead
+add("muted", hudHide)
+
+local hudVals = {}
+
+local function hudRow(y, label, key)
+    local l = Instance.new("TextLabel")
+    l.Size = UDim2.fromOffset(64, 13)
+    l.Position = UDim2.new(0, 8, 0, y)
+    l.BackgroundTransparency = 1
+    l.Font = Enum.Font.Gotham
+    l.TextSize = 8
+    l.TextXAlignment = Enum.TextXAlignment.Left
+    l.TextColor3 = TH.muted
+    l.Text = label
+    l.Parent = hud
+    add("muted", l)
+
+    local v = Instance.new("TextLabel")
+    v.Size = UDim2.new(1, -80, 0, 13)
+    v.Position = UDim2.new(0, 72, 0, y)
+    v.BackgroundTransparency = 1
+    v.Font = Enum.Font.GothamBold
+    v.TextSize = 8
+    v.TextXAlignment = Enum.TextXAlignment.Right
+    v.TextColor3 = TH.accent
+    v.Text = "—"
+    v.Parent = hud
+    add("accentText", v)
+    hudVals[key] = v
+end
+
+hudRow(20, "TARGET", "target")
+hudRow(34, "KILLS", "kills")
+hudRow(48, "CASH", "cash")
+hudRow(62, "PING", "ping")
+
+local hudRejoin = Instance.new("TextButton")
+hudRejoin.Size = UDim2.new(1, -16, 0, 18)
+hudRejoin.Position = UDim2.new(0, 8, 1, -26)
+hudRejoin.BackgroundColor3 = TH.accent
+hudRejoin.AutoButtonColor = false
+hudRejoin.Font = Enum.Font.GothamBold
+hudRejoin.TextSize = 8
+hudRejoin.TextColor3 = TH.ink
+hudRejoin.Text = "REJOIN"
+hudRejoin.Parent = hud
+Instance.new("UICorner", hudRejoin).CornerRadius = UDim.new(0, 5)
+sheen(grad(hudRejoin))
+table.insert(repainters, function()
+    hudRejoin.BackgroundColor3 = TH.accent
+    hudRejoin.TextColor3 = TH.ink
+end)
+hudRejoin.MouseButton1Click:Connect(rejoin)
+
+task.spawn(function()
+    while hud.Parent do
+        if hud.Visible then
+            local ok, p = pcall(function()
+                return game:GetService("Stats").Network.ServerStatsItem["Data Ping"]:GetValue()
+            end)
+            hudVals.ping.Text = (ok and p) and (math.floor(p) .. " ms") or "—"
+            hudVals.kills.Text = tostring(state.kills or 0)
+            hudVals.cash.Text = tostring(state.cash or 0)
+            hudVals.target.Text = tostring(state.target or "—")
+        end
+        task.wait(0.7)
+    end
+end)
+
+local hudDrag, hudFrom, hudGrab, hudTouch = false, nil, Vector2.zero, nil
+
+hudHead.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1
+        or input.UserInputType == Enum.UserInputType.Touch then
+        hudDrag = true
+        hudFrom = input.Position
+        hudTouch = input.UserInputType == Enum.UserInputType.Touch and input or nil
+        hudGrab = Vector2.new(input.Position.X - hud.AbsolutePosition.X, input.Position.Y - hud.AbsolutePosition.Y)
+    end
+end)
+
+UIS.InputChanged:Connect(function(input)
+    if not hudDrag then return end
+    local isMouse = input.UserInputType == Enum.UserInputType.MouseMovement
+    local isTouch = input.UserInputType == Enum.UserInputType.Touch and hudTouch ~= nil and input == hudTouch
+    if not isMouse and not isTouch then return end
+    if (input.Position - hudFrom).Magnitude < 22 then return end
+
+    local cam = workspace.CurrentCamera
+    if not cam then return end
+    local vp = cam.ViewportSize
+    local sz = hud.AbsoluteSize
+    hud.Position = UDim2.fromOffset(
+        math.clamp(input.Position.X - hudGrab.X, 0, math.max(vp.X - sz.X, 0)),
+        math.clamp(input.Position.Y - hudGrab.Y, 0, math.max(vp.Y - sz.Y, 0))
+    )
+end)
+
+UIS.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1
+        or input.UserInputType == Enum.UserInputType.Touch then
+        hudDrag = false
+        hudTouch = nil
+    end
+end)
+
+--// targeting
+local BULLET_SPEED = 800
+local SMOOTH_K = { Low = 14, Med = 8, High = 4.5 }
+
+local function isAnimal(m)
+    return m:IsA("Model")
+        and (m:GetAttribute("HerdId") ~= nil or m:FindFirstChild("Hitbox") ~= nil)
+end
+
+local function heldTool()
+    local c = plr.Character
+    if not c then return nil end
+    return c:FindFirstChildWhichIsA("Tool")
+end
+
+local function aimPartOf(m)
+    if state.aimPart == "Head" then
+        return m:FindFirstChild("Head") or m:FindFirstChild("Root") or m:FindFirstChild("Hitbox")
+    end
+    return m:FindFirstChild("Body") or m:FindFirstChild("Root") or m:FindFirstChild("Hitbox")
+end
+
+local function clearLine(from, to, model)
+    local rp = RaycastParams.new()
+    rp.FilterType = Enum.RaycastFilterType.Exclude
+    rp.FilterDescendantsInstances = { plr.Character or plr }
+    local hit = workspace:Raycast(from, to - from, rp)
+    if not hit then return true end
+    if hit.Instance.Transparency > 0.9 then return true end
+    return hit.Instance:IsDescendantOf(model)
+end
+
+local function visibleCheck(m, part, camPos)
+    if not state.visibleOnly then return true end
+    return clearLine(camPos, part.Position, m)
+end
+
+local function wallCheck(m, camPos)
+    if not state.wallCheck then return true end
+    local points = {}
+    local h = m:FindFirstChild("Head")
+    local r = m:FindFirstChild("Root") or m:FindFirstChild("Hitbox")
+    if h then table.insert(points, h.Position) end
+    if r then table.insert(points, r.Position) end
+    if #points == 0 then return true end
+    for _, p in ipairs(points) do
+        if clearLine(camPos, p, m) then return true end
+    end
+    return false
+end
+
+local function pickTarget()
+    local herd = workspace:FindFirstChild("HerdView")
+    if not herd then return nil end
+    local cam = workspace.CurrentCamera
+    if not cam then return nil end
+
+    local vp = cam.ViewportSize
+    local fov = tonumber(state.fov) or 90
+    local myPos = cam.CFrame.Position
+    local best, bestDist = nil, math.huge
+
+    for _, m in ipairs(herd:GetChildren()) do
+        if isAnimal(m) and state.species[norm(m.Name)] == true then
+            local part = aimPartOf(m)
+            if part then
+                local pos = part.Position
+                local dist = (pos - myPos).Magnitude
+                if dist < 700 and dist < bestDist then
+                    local sp, onScreen = cam:WorldToViewportPoint(pos)
+                    if onScreen and sp.Z > 0 then
+                        local dx, dy = sp.X - vp.X / 2, sp.Y - vp.Y / 2
+                        if math.sqrt(dx * dx + dy * dy) <= fov then
+                            if visibleCheck(m, part, myPos) and wallCheck(m, myPos) then
+                                best = { model = m, pos = pos }
+                                bestDist = dist
+                            end
+                        end
+                    end
+                end
+            end
+        end
+    end
+    return best
+end
+
+local function nearestTicked()
+    local herd = workspace:FindFirstChild("HerdView")
+    if not herd then return nil end
+    local char = plr.Character
+    local root = char and char:FindFirstChild("HumanoidRootPart")
+    if not root then return nil end
+
+    local best, bestDist = nil, math.huge
+    for _, m in ipairs(herd:GetChildren()) do
+        if isAnimal(m) and state.species[norm(m.Name)] == true then
+            local part = aimPartOf(m)
+            if part then
+                local d = (part.Position - root.Position).Magnitude
+                if d < bestDist then
+                    best = { model = m, part = part }
+                    bestDist = d
+                end
+            end
+        end
+    end
+    return best
+end
+
+RunService.RenderStepped:Connect(function(dt)
+    if not gui.Parent then return end
+    if not state.autoAim then
+        aimCircle.Visible = false
+        state.target = nil
+        return
+    end
+
+    aimCircle.Visible = not state.autoFarm
+
+    local cam = workspace.CurrentCamera
+    if not cam then return end
+
+    local t
+    if state.autoFarm then
+        local n = nearestTicked()
+        if n then
+            t = { model = n.model, pos = n.part.Position }
+        end
+    else
+        t = pickTarget()
+    end
+
+    if not t then
+        state.target = nil
+        if not state.autoFarm then status.Text = "no target in view" end
+        return
+    end
+
+    state.target = t.model.Name
+    local goalPos = t.pos
+
+    if state.prediction then
+        local mover = t.model:FindFirstChild("Root") or t.model:FindFirstChild("Hitbox")
+        if mover then
+            local vel = mover.AssemblyLinearVelocity
+            if vel.Magnitude > 0.5 then
+                local travel = (t.pos - cam.CFrame.Position).Magnitude / BULLET_SPEED
+                goalPos = t.pos + vel * travel
+            end
+        end
+    end
+
+    if state.smoothing == "Off" then
+        cam.CFrame = CFrame.lookAt(cam.CFrame.Position, goalPos)
+    else
+        local k = SMOOTH_K[state.smoothing] or 8
+        local alpha = 1 - math.exp(-k * dt)
+        cam.CFrame = cam.CFrame:Lerp(CFrame.lookAt(cam.CFrame.Position, goalPos), alpha)
+    end
+end)
+
+--// shooting
+local shootRates = { Fast = 0.12, Med = 0.25, Slow = 0.45 }
+local AMMO_WORDS = { "ammo", "clip", "mag", "bullet", "round", "reserve" }
+
+local function isAmmoName(n)
+    n = n:lower()
+    for _, w in ipairs(AMMO_WORDS) do
+        if n:find(w) then return true end
+    end
+    return false
+end
+
+local ammoMax = setmetatable({}, { __mode = "k" })
+
+local function topUp()
+    local tool = heldTool()
+    for _, h in ipairs({ tool, plr.Character }) do
+        if h then
+            for _, d in ipairs(h:GetDescendants()) do
+                if (d:IsA("IntValue") or d:IsA("NumberValue")) and isAmmoName(d.Name) then
+                    local top = ammoMax[d]
+                    if not top or d.Value > top then
+                        top = d.Value
+                        ammoMax[d] = top
+                    end
+                    if top < 1 then top = 1 end
+                    if d.Value ~= top then
+                        pcall(function() d.Value = top end)
+                    end
+                end
+            end
+        end
+    end
+end
+
+local function reloadRemote()
+    for _, d in ipairs(game:GetService("ReplicatedStorage"):GetDescendants()) do
+        if d.Name:lower():find("reload") and d:IsA("RemoteEvent") then
+            return d
+        end
+    end
+    return nil
+end
+
+local GUN_WORDS = { "gun", "rifle", "shotgun", "pistol", "sniper", "smg", "carbine", "bow", "revolver", "lmg" }
+
+local function equipGun()
+    if heldTool() then return end
+    local bp = plr:FindFirstChild("Backpack")
+    local char = plr.Character
+    local hum = char and char:FindFirstChildWhichIsA("Humanoid")
+    if not bp or not hum then return end
+
+    local pick
+    for _, t in ipairs(bp:GetChildren()) do
+        if t:IsA("Tool") then
+            local n = t.Name:lower()
+            for _, w in ipairs(GUN_WORDS) do
+                if n:find(w) then
+                    pick = t
+                    break
+                end
+            end
+            if pick then break end
+            pick = pick or t
+        end
+    end
+    if pick then pcall(function() hum:EquipTool(pick) end) end
+end
+
+--// input
+local VIM
+pcall(function() VIM = game:GetService("VirtualInputManager") end)
+local fireBtn, fireAt = nil, 0
+
+local function tapAt(pos)
+    if not VIM then return false end
+    local ok = pcall(function()
+        VIM:SendMouseButtonEvent(pos.X, pos.Y, 0, true, game, 1)
+        task.wait(0.05)
+        VIM:SendMouseButtonEvent(pos.X, pos.Y, 0, false, game, 1)
+    end)
+    return ok
+end
+
+local function holdAt(pos, ms)
+    if not VIM then return false end
+    local ok = pcall(function()
+        VIM:SendMouseButtonEvent(pos.X, pos.Y, 0, true, game, 1)
+        task.wait((ms or 150) / 1000)
+        VIM:SendMouseButtonEvent(pos.X, pos.Y, 0, false, game, 1)
+    end)
+    return ok
+end
+
+local function connFire(obj, evName)
+    local n = 0
+    pcall(function()
+        local sig = obj[evName]
+        if sig and type(getconnections) == "function" then
+            for _, c in ipairs(getconnections(sig)) do
+                pcall(function() c:Fire() end)
+                n = n + 1
+            end
+        end
+    end)
+    return n
+end
+
+local FIRE_EVENTS = { "Activated", "MouseButton1Click", "MouseButton1Down", "MouseButton1Up", "InputBegan", "InputEnded" }
+
+local function connFireAll(obj)
+    local n = 0
+    for _, ev in ipairs(FIRE_EVENTS) do
+        n = n + connFire(obj, ev)
+    end
+    if obj:IsA("TextBox") then
+        pcall(function() obj:CaptureFocus() end)
+        task.wait(0.03)
+        pcall(function() obj:ReleaseFocus(true) end)
+        n = n + connFire(obj, "FocusLost")
+    end
+    return n
+end
+
+local function isPressable(d)
+    return (d:IsA("GuiButton") or d:IsA("TextBox"))
+        and d.Visible
+        and d.AbsoluteSize.X > 4
+        and not d:IsDescendantOf(gui)
+end
+
+local function labelOf(d)
+    if d:IsA("TextButton") or d:IsA("TextBox") then
+        return tostring(d.Text)
+    end
+    return ""
+end
+
+local function ancestryScore(d)
+    local score = 0
+    local p = d.Parent
+    local depth = 0
+    while p and depth < 4 and not p:IsA("ScreenGui") do
+        local n = p.Name:lower()
+        if n:find("fire") or n:find("shoot") then score = score + 1 end
+        p = p.Parent
+        depth = depth + 1
+    end
+    return score
+end
+
+local function findFireButton()
+    if fireBtn and fireBtn.Parent and fireBtn.Visible and os.clock() - fireAt < 2 then
+        return fireBtn
+    end
+    fireBtn, fireAt = nil, os.clock()
+
+    local best, bestScore = nil, -math.huge
+    for _, d in ipairs(pg:GetDescendants()) do
+        if isPressable(d) then
+            local n = d.Name:lower()
+            local t = labelOf(d):lower()
+            local score = 0
+            if n == "fire" or t == "fire" then
+                score = 40
+            elseif n:find("fire") or t:find("fire") then
+                score = 30
+            elseif n:find("shoot") or t:find("shoot") then
+                score = 20
+            else
+                score = ancestryScore(d) * 10
+            end
+            if score > 0 then
+                score = score + math.min(d.AbsoluteSize.X * d.AbsoluteSize.Y / 400, 8)
+                if score > bestScore then
+                    best, bestScore = d, score
+                end
+            end
+        end
+    end
+
+    fireBtn = best
+    return best
+end
+
+local function pressFire()
+    local b = findFireButton()
+    if not b then
+        local tool = heldTool()
+        if tool then
+            pcall(function() tool:Activate() end)
+            return true
+        end
+        return false
+    end
+    return tapAt(b.AbsolutePosition + b.AbsoluteSize / 2)
+end
+
+--// sell popup
+local sellDbg
+
+local function textOf(d)
+    local ok, t = pcall(function() return d.Text end)
+    if ok and type(t) == "string" then return t:lower() end
+    return ""
+end
+
+local function sellGui()
+    for _, g in ipairs(pg:GetChildren()) do
+        if g:IsA("ScreenGui") then
+            local n = g.Name:lower()
+            if n:find("limitedsell", 1, true) then
+                local on = true
+                pcall(function() on = g.Enabled end)
+                if on then return g end
+            end
+        end
+    end
+    return nil
+end
+
+local function findSellButton()
+    local g = sellGui()
+    if not g then return nil end
+    local fallback
+    for _, d in ipairs(g:GetDescendants()) do
+        if (d:IsA("GuiButton") or d:IsA("TextBox")) and d.Visible and d.AbsoluteSize.X > 10 then
+            local n = d.Name:lower()
+            local t = textOf(d)
+            if n:find("sell", 1, true) or t:find("sell", 1, true) then
+                return d
+            end
+            fallback = fallback or d
+        end
+    end
+    return fallback
+end
+
+local function tapContinue()
+    local cam = workspace.CurrentCamera
+    if not cam then return end
+    local vp = cam.ViewportSize
+    tapAt(Vector2.new(vp.X * 0.5, vp.Y * 0.93))
+    tapAt(Vector2.new(vp.X * 0.68, vp.Y * 0.86))
+    tapAt(Vector2.new(vp.X * 0.5, vp.Y * 0.6))
+end
+
+local function pressSell(b)
+    if not b then return 0 end
+
+    local target = b
+    for _, d in ipairs(b:GetDescendants()) do
+        if (d:IsA("GuiButton") or d:IsA("TextBox")) and d.Visible then target = d end
+    end
+
+    local fired = connFireAll(target)
+    if target ~= b then fired = fired + connFireAll(b) end
+
+    local p = b.Parent
+    local depth = 0
+    while p and depth < 3 and not p:IsA("ScreenGui") do
+        fired = fired + connFireAll(p)
+        p = p.Parent
+        depth = depth + 1
+    end
+
+    local c = b.AbsolutePosition + b.AbsoluteSize / 2
+    tapAt(c)
+    tapAt(c + Vector2.new(-14, 0))
+    tapAt(c + Vector2.new(14, 0))
+    holdAt(c, 160)
+    pcall(function()
+        VU:CaptureController()
+        VU:ClickButton1(c)
+    end)
+
+    return fired
+end
+
+local sellAt, sellTries, sellLastFired = 0, 0, 0
+
+local function runSellCycle()
+    local g = sellGui()
+    if not g then return false end
+    local b = findSellButton()
+
+    if state.autoSell then
+        sellLastFired = pressSell(b)
+        if b then
+            state.kills = (state.kills or 0) + 1
+            status.Text = "selling"
+        else
+            tapContinue()
+            status.Text = "no sell button"
+        end
+    else
+        tapContinue()
+        status.Text = "continuing"
+    end
+    state.screenAt = os.clock()
+    return true
+end
+
+task.spawn(function()
+    while gui.Parent do
+        task.wait(0.2)
+        if not (state.autoFarm or state.autoShoot or state.autoClicker) then
+            sellTries = 0
+            continue
+        end
+        if os.clock() - sellAt < 0.6 then continue end
+
+        local g = sellGui()
+        if not g then
+            sellTries = 0
+            if sellDbg then sellDbg.Text = "screen: none" end
+            continue
+        end
+
+        local b = findSellButton()
+        if sellDbg then
+            sellDbg.Text = "screen: " .. g.Name .. " · btn: " .. (b and b.Name or "none")
+                .. " · conns: " .. tostring(sellLastFired) .. " · " .. sellTries
+        end
+
+        if sellTries >= 40 then continue end
+        sellAt = os.clock()
+        sellTries = sellTries + 1
+        runSellCycle()
+    end
+end)
+
+task.spawn(function()
+    while gui.Parent do
+        task.wait(shootRates[state.fireRate] or 0.25)
+        if not state.autoShoot then continue end
+        if os.clock() - (state.screenAt or 0) < 0.8 then continue end
+
+        if state.infiniteAmmo then topUp() end
+
+        if state.instantReload then
+            topUp()
+            local r = reloadRemote()
+            if r then pcall(function() r:FireServer() end) end
+        end
+
+        if state.noSpread and state.target then
+            local cam = workspace.CurrentCamera
+            local herd = workspace:FindFirstChild("HerdView")
+            local m = herd and herd:FindFirstChild(state.target)
+            local part = m and aimPartOf(m)
+            if cam and part then
+                local sp = cam:WorldToViewportPoint(part.Position)
+                local vp = cam.ViewportSize
+                local dx, dy = sp.X - vp.X / 2, sp.Y - vp.Y / 2
+                if math.sqrt(dx * dx + dy * dy) > 7 then continue end
+            end
+        end
+
+        pressFire()
+        state.shots = (state.shots or 0) + 1
+    end
+end)
+
+--// auto clicker
+task.spawn(function()
+    while gui.Parent do
+        task.wait(tonumber(state.clickRate) or 0.25)
+        if not state.autoClicker then continue end
+        local cam = workspace.CurrentCamera
+        if not cam then continue end
+        local vp = cam.ViewportSize
+        tapAt(Vector2.new(vp.X * 0.5, vp.Y * 0.62))
+    end
+end)
+
+--// auto farm movement
+local MOVE_STOP = 6
+local farmMoveAt, farmStuckAt, farmLastPos, farmEquipAt = 0, 0, nil, 0
+
+local function standPoint(t)
+    local char = plr.Character
+    local root = char and char:FindFirstChild("HumanoidRootPart")
+    local line = workspace:FindFirstChild("RangeFocus")
+
+    if not (line and line:IsA("BasePart")) then
+        return t.part.Position
+    end
+
+    local base = line.Position
+    if not root then return base end
+
+    local away = root.Position - base
+    away = Vector3.new(away.X, 0, away.Z)
+    if away.Magnitude < 0.5 then return base end
+
+    return base + away.Unit * 3.5
+end
+
+task.spawn(function()
+    while gui.Parent do
+        task.wait(0.1)
+        if not state.autoFarm then
+            farmLastPos = nil
+            continue
+        end
+
+        local char = plr.Character
+        local hum = char and char:FindFirstChildWhichIsA("Humanoid")
+        local root = char and char:FindFirstChild("HumanoidRootPart")
+        if not hum or not root then continue end
+
+        if not heldTool() and os.clock() - farmEquipAt > 0.7 then
+            farmEquipAt = os.clock()
+            equipGun()
+        end
+
+        local t = nearestTicked()
+        if not t then
+            status.Text = "waiting for a ticked animal"
+            continue
+        end
+
+        local stand = standPoint(t)
+        local dist = (stand - root.Position).Magnitude
+
+        if dist > MOVE_STOP then
+            if not farmLastPos or (root.Position - farmLastPos).Magnitude > 1.5 then
+                farmLastPos = root.Position
+                farmStuckAt = os.clock()
+            elseif os.clock() - farmStuckAt > 1.1 then
+                farmStuckAt = os.clock()
+                hum.Jump = true
+            end
+
+            if os.clock() - farmMoveAt > 0.45 then
+                farmMoveAt = os.clock()
+                hum:MoveTo(stand)
+            end
+
+            status.Text = "moving to the line"
+        else
+            farmLastPos = root.Position
+            status.Text = "farming " .. t.model.Name
+        end
+    end
+end)
+
+--// auto upgrade
+local function nearestPrompt(words)
+    local char = plr.Character
+    local root = char and char:FindFirstChild("HumanoidRootPart")
+    if not root then return nil end
+
+    local best, bestDist = nil, math.huge
+    for _, d in ipairs(workspace:GetDescendants()) do
+        if d:IsA("ProximityPrompt") then
+            local txt = (tostring(d.ActionText) .. " " .. tostring(d.ObjectText)):lower()
+            for _, w in ipairs(words) do
+                if txt:find(w) then
+                    local p = d.Parent
+                    local part = p and (p:IsA("BasePart") and p or p:FindFirstChildWhichIsA("BasePart"))
+                    if part then
+                        local dist = (part.Position - root.Position).Magnitude
+                        if dist < bestDist then
+                            best = { prompt = d, pos = part.Position }
+                            bestDist = dist
+                        end
+                    end
+                    break
+                end
+            end
+        end
+    end
+    return best
+end
+
+task.spawn(function()
+    while gui.Parent do
+        task.wait(0.5)
+        local words
+        if state.autoUpDummy then
+            words = { "upgrade", "dummy" }
+        elseif state.autoUpGuns then
+            words = { "upgrade", "buy", "gun", "rifle" }
+        else
+            continue
+        end
+
+        local char = plr.Character
+        local hum = char and char:FindFirstChildWhichIsA("Humanoid")
+        local root = char and char:FindFirstChild("HumanoidRootPart")
+        if not hum or not root then continue end
+
+        local hit = nearestPrompt(words)
+        if not hit then
+            status.Text = "no upgrade found"
+            continue
+        end
+
+        if (hit.pos - root.Position).Magnitude > 8 then
+            hum:MoveTo(hit.pos)
+            status.Text = "walking to upgrade"
+        else
+            pcall(function()
+                hit.prompt:InputHoldBegin()
+                task.wait(0.12)
+                hit.prompt:InputHoldEnd()
+            end)
+            status.Text = "upgrading"
+        end
+    end
+end)
+
+plr.Idled:Connect(function()
+    if not state.antiAfk then return end
+    local vu = game:GetService("VirtualUser")
+    vu:CaptureController()
+    vu:ClickButton2(Vector2.new())
+end)
+
+local pages = {}
+local tabs = {}
+
+local function page(name, cell, key)
+    local p = Instance.new("Frame")
+    p.Size = UDim2.new(1, 0, 0, 0)
+    p.AutomaticSize = Enum.AutomaticSize.Y
+    p.BackgroundTransparency = 1
+    p.Visible = false
+    p.Parent = content
+    local l = Instance.new("UIListLayout")
+    l.Padding = UDim.new(0, 4)
+    l.SortOrder = Enum.SortOrder.LayoutOrder
+    l.Parent = p
+
+    local h = Instance.new("Frame")
+    h.Size = UDim2.new(1, 0, 0, 16)
+    h.BackgroundTransparency = 1
+    h.LayoutOrder = 0
+    h.Parent = p
+
+    local has = iconInto(h, 14, key, cell) ~= nil
+
+    local hl = Instance.new("TextLabel")
+    hl.Size = UDim2.new(1, has and -20 or 0, 0, 16)
+    hl.Position = UDim2.new(0, has and 18 or 0, 0, 0)
+    hl.BackgroundTransparency = 1
+    hl.Font = Enum.Font.GothamBold
+    hl.TextSize = 9
+    hl.TextXAlignment = Enum.TextXAlignment.Left
+    hl.TextColor3 = TH.accent
+    hl.Text = name
+    hl.Parent = h
+    add("accentText", hl)
+    sheen(grad(hl))
+
+    local sep = Instance.new("Frame")
+    sep.Size = UDim2.new(1, 0, 0, 1)
+    sep.BorderSizePixel = 0
+    sep.BackgroundTransparency = 0.45
+    sep.BackgroundColor3 = TH.border
+    sep.LayoutOrder = 1
+    sep.Parent = p
+    add("plate", sep)
+
+    pages[name] = p
+    return p
+end
+
+local function tab(name, cell, order, key)
+    local b = Instance.new("TextButton")
+    b.Size = UDim2.new(1, 0, 0, 34)
+    b.BackgroundColor3 = TH.plate
+    b.AutoButtonColor = false
+    b.Text = ""
+    b.LayoutOrder = order
+    b.Parent = side
+    add("plate", b)
+    Instance.new("UICorner", b).CornerRadius = UDim.new(0, 8)
+    local s = Instance.new("UIStroke")
+    s.Transparency = 0.5
+    s.Color = TH.border
+    s.Parent = b
+    add("border", s)
+
+    iconInto(b, 18, key, cell, true)
+
+    tabs[name] = { btn = b, stroke = s }
+    return b
+end
+
+local function paintTabs(active)
+    for name, t in pairs(tabs) do
+        local on = name == active
+        tween(t.btn, { BackgroundColor3 = on and TH.plate2 or TH.plate }, 0.16)
+        tween(t.stroke, { Transparency = on and 0 or 0.5 }, 0.16)
+    end
+end
+
+local function showPage(name)
+    for n, p in pairs(pages) do p.Visible = (n == name) end
+    content.CanvasPosition = Vector2.zero
+    paintTabs(name)
+end
+
+local function rowFrame(parent, order)
+    local r = Instance.new("Frame")
+    r.Size = UDim2.new(1, 0, 0, 26)
+    r.BackgroundColor3 = TH.plate
+    r.BorderSizePixel = 0
+    r.LayoutOrder = order
+    r.Parent = parent
+    add("plate", r)
+    Instance.new("UICorner", r).CornerRadius = UDim.new(0, 7)
+    local p = Instance.new("UIPadding")
+    p.PaddingLeft = UDim.new(0, 6)
+    p.PaddingRight = UDim.new(0, 6)
+    p.Parent = r
+    return r
+end
+
+local function rowLabel(r, key, cell, text)
+    local has = iconInto(r, 14, key, cell) ~= nil
+
+    local l = Instance.new("TextLabel")
+    l.Size = UDim2.new(1, has and -66 or -48, 1, 0)
+    l.Position = UDim2.new(0, has and 20 or 0, 0, 0)
+    l.BackgroundTransparency = 1
+    l.Font = Enum.Font.GothamMedium
+    l.TextSize = 10
+    l.TextXAlignment = Enum.TextXAlignment.Left
+    l.TextColor3 = TH.text
+    l.Text = text
+    l.Parent = r
+    add("text", l)
+    return l
+end
+
+local function toggleRow(parent, cell, text, key, order, onToggle)
+    local r = rowFrame(parent, order)
+    rowLabel(r, key, cell, text)
+
+    local sw = Instance.new("TextButton")
+    sw.Size = UDim2.fromOffset(32, 17)
+    sw.Position = UDim2.new(1, -32, 0.5, -8)
+    sw.BackgroundColor3 = TH.plate2
+    sw.AutoButtonColor = false
+    sw.Text = ""
+    sw.Parent = r
+    Instance.new("UICorner", sw).CornerRadius = UDim.new(1, 0)
+    local s = Instance.new("UIStroke")
+    s.Transparency = 0.4
+    s.Color = TH.border
+    s.Parent = sw
+
+    local knob = Instance.new("Frame")
+    knob.Size = UDim2.fromOffset(12, 12)
+    knob.Position = UDim2.new(0, 3, 0.5, -6)
+    knob.BackgroundColor3 = TH.muted
+    knob.Parent = sw
+    Instance.new("UICorner", knob).CornerRadius = UDim.new(1, 0)
+
+    local on = false
+    state[key] = false
+
+    local function paint(animate)
+        local target = on and UDim2.new(1, -15, 0.5, -6) or UDim2.new(0, 3, 0.5, -6)
+        if animate then
+            tween(knob, { Position = target, BackgroundColor3 = on and TH.ink or TH.muted }, 0.16)
+            tween(sw, { BackgroundColor3 = on and TH.accent or TH.plate2 }, 0.16)
+            tween(s, { Transparency = on and 0 or 0.4 }, 0.16)
+        else
+            knob.Position = target
+            sw.BackgroundColor3 = on and TH.accent or TH.plate2
+            knob.BackgroundColor3 = on and TH.ink or TH.muted
+            s.Transparency = on and 0 or 0.4
+        end
+    end
+    table.insert(repainters, paint)
+
+    local function setOn(v, animate, silent)
+        on = v
+        state[key] = v
+        paint(animate)
+        if not silent then
+            print("[CizzleHUB/sfa] " .. key .. " = " .. tostring(v))
+            status.Text = key .. " → " .. (v and "ON" or "OFF")
+        end
+        if onToggle then onToggle(v) end
+    end
+
+    sw.MouseButton1Click:Connect(function() setOn(not on, true) end)
+    return { row = r, set = setOn }
+end
+
+local function cycleRow(parent, cell, text, key, options, order, onPick)
+    local r = rowFrame(parent, order)
+    rowLabel(r, key, cell, text)
+
+    local idx = 1
+    state[key] = options[1]
+
+    local b = Instance.new("TextButton")
+    b.Size = UDim2.fromOffset(52, 17)
+    b.Position = UDim2.new(1, -52, 0.5, -8)
+    b.BackgroundColor3 = TH.plate2
+    b.AutoButtonColor = false
+    b.Font = Enum.Font.GothamBold
+    b.TextSize = 8
+    b.TextColor3 = TH.accent
+    b.Text = options[1]
+    b.Parent = r
+    add("accentText", b)
+    Instance.new("UICorner", b).CornerRadius = UDim.new(0, 5)
+    local s = Instance.new("UIStroke")
+    s.Transparency = 0.35
+    s.Color = TH.border
+    s.Parent = b
+    add("border", s)
+
+    local function setIdx(i, silent)
+        idx = i
+        state[key] = options[idx]
+        b.Text = options[idx]
+        if not silent then
+            print("[CizzleHUB/sfa] " .. key .. " = " .. tostring(options[idx]))
+            status.Text = key .. " → " .. tostring(options[idx])
+        end
+    end
+
+    b.MouseButton1Click:Connect(function()
+        setIdx(idx % #options + 1)
+        if onPick then onPick(options[idx], idx) end
+    end)
+    return { row = r, setIdx = setIdx, get = function() return idx end }
+end
+
+local function actionRow(parent, cell, text, fn, order)
+    local r = rowFrame(parent, order)
+    rowLabel(r, nil, cell, text)
+    local b = Instance.new("TextButton")
+    b.Size = UDim2.fromOffset(44, 17)
+    b.Position = UDim2.new(1, -44, 0.5, -8)
+    b.BackgroundColor3 = TH.accent
+    b.AutoButtonColor = false
+    b.Font = Enum.Font.GothamBold
+    b.TextSize = 8
+    b.TextColor3 = TH.ink
+    b.Text = "RUN"
+    b.Parent = r
+    Instance.new("UICorner", b).CornerRadius = UDim.new(0, 5)
+    sheen(grad(b))
+    table.insert(repainters, function()
+        b.BackgroundColor3 = TH.accent
+        b.TextColor3 = TH.ink
+    end)
+    b.MouseButton1Click:Connect(fn)
+    return r
+end
+
+--// zone / species filter
+local speciesBoxes = {}
+local zoneBoxes = {}
+
+local function paintSpecies(key, on, animate)
+    local box = speciesBoxes[key]
+    if not box then return end
+    local bg = on and TH.accent or TH.plate2
+    if animate then
+        tween(box, { BackgroundColor3 = bg }, 0.12)
+    else
+        box.BackgroundColor3 = bg
+    end
+end
+
+local function setSpecies(key, on)
+    state.species[key] = on
+    paintSpecies(key, on, true)
+end
+
+local function zoneAllOn(zone)
+    for _, id in ipairs(zone.ids) do
+        if state.species[id] ~= true then return false end
+    end
+    return true
+end
+
+local function paintZone(zone)
+    local box = zoneBoxes[zone.name]
+    if not box then return end
+    box.BackgroundColor3 = zoneAllOn(zone) and TH.accent or TH.plate2
+end
+
+local function setZone(zone, on)
+    for _, id in ipairs(zone.ids) do
+        state.species[id] = on
+        paintSpecies(id, on, true)
+    end
+    paintZone(zone)
+end
+
+local function buildTargetList(parent, order)
+    local head2 = Instance.new("Frame")
+    head2.Size = UDim2.new(1, 0, 0, 18)
+    head2.BackgroundTransparency = 1
+    head2.LayoutOrder = order
+    head2.Parent = parent
+
+    local lbl = Instance.new("TextLabel")
+    lbl.Size = UDim2.fromOffset(60, 18)
+    lbl.BackgroundTransparency = 1
+    lbl.Font = Enum.Font.GothamBold
+    lbl.TextSize = 8
+    lbl.TextXAlignment = Enum.TextXAlignment.Left
+    lbl.TextColor3 = TH.accent
+    lbl.Text = "TARGETS"
+    lbl.Parent = head2
+    add("accentText", lbl)
+
+    local function mini(text, x, fn)
+        local b = Instance.new("TextButton")
+        b.Size = UDim2.fromOffset(34, 14)
+        b.Position = UDim2.new(1, x, 0, 2)
+        b.BackgroundColor3 = TH.plate2
+        b.AutoButtonColor = false
+        b.Font = Enum.Font.GothamBold
+        b.TextSize = 7
+        b.TextColor3 = TH.accent
+        b.Text = text
+        b.Parent = head2
+        add("plate2", b)
+        add("accentText", b)
+        Instance.new("UICorner", b).CornerRadius = UDim.new(0, 4)
+        b.MouseButton1Click:Connect(fn)
+        return b
+    end
+
+    mini("ALL", -72, function()
+        for _, zone in ipairs(ZONES) do setZone(zone, true) end
+    end)
+    mini("NONE", -34, function()
+        for _, zone in ipairs(ZONES) do setZone(zone, false) end
+    end)
+
+    local list = Instance.new("ScrollingFrame")
+    list.Size = UDim2.new(1, 0, 0, 148)
+    list.BackgroundColor3 = TH.card
+    list.BorderSizePixel = 0
+    list.ScrollBarThickness = 2
+    list.ScrollBarImageColor3 = TH.accent
+    list.CanvasSize = UDim2.new(0, 0, 0, 0)
+    list.AutomaticCanvasSize = Enum.AutomaticSize.Y
+    list.ScrollingDirection = Enum.ScrollingDirection.Y
+    list.ElasticBehavior = Enum.ElasticBehavior.WhenScrollable
+    list.LayoutOrder = order + 1
+    list.Parent = parent
+    add("plate", list)
+    Instance.new("UICorner", list).CornerRadius = UDim.new(0, 6)
+
+    local pad = Instance.new("UIPadding")
+    pad.PaddingLeft = UDim.new(0, 4)
+    pad.PaddingRight = UDim.new(0, 4)
+    pad.PaddingTop = UDim.new(0, 4)
+    pad.PaddingBottom = UDim.new(0, 4)
+    pad.Parent = list
+
+    local lay = Instance.new("UIListLayout")
+    lay.Padding = UDim.new(0, 2)
+    lay.SortOrder = Enum.SortOrder.LayoutOrder
+    lay.Parent = list
+
+    local n = 0
+
+    for _, zone in ipairs(ZONES) do
+        n = n + 1
+
+        local zr = Instance.new("Frame")
+        zr.Size = UDim2.new(1, 0, 0, 18)
+        zr.BackgroundColor3 = TH.plate2
+        zr.BorderSizePixel = 0
+        zr.LayoutOrder = n
+        zr.Parent = list
+        add("plate2", zr)
+        Instance.new("UICorner", zr).CornerRadius = UDim.new(0, 5)
+
+        local zt = Instance.new("TextLabel")
+        zt.Size = UDim2.new(1, -26, 1, 0)
+        zt.Position = UDim2.new(0, 6, 0, 0)
+        zt.BackgroundTransparency = 1
+        zt.Font = Enum.Font.GothamBold
+        zt.TextSize = 8
+        zt.TextXAlignment = Enum.TextXAlignment.Left
+        zt.TextColor3 = TH.accent
+        zt.Text = zone.name
+        zt.Parent = zr
+        add("accentText", zt)
+
+        local zbox = Instance.new("TextButton")
+        zbox.Size = UDim2.fromOffset(13, 13)
+        zbox.Position = UDim2.new(1, -18, 0.5, -6.5)
+        zbox.BackgroundColor3 = TH.plate2
+        zbox.AutoButtonColor = false
+        zbox.Text = ""
+        zbox.Parent = zr
+        Instance.new("UICorner", zbox).CornerRadius = UDim.new(0, 3)
+        zoneBoxes[zone.name] = zbox
+        table.insert(repainters, function()
+            zbox.BackgroundColor3 = zoneAllOn(zone) and TH.accent or TH.plate2
+        end)
+        zbox.MouseButton1Click:Connect(function()
+            setZone(zone, not zoneAllOn(zone))
+        end)
+
+        for _, k in ipairs(zone.ids) do
+            n = n + 1
+            state.species[k] = false
+
+            local r = Instance.new("Frame")
+            r.Size = UDim2.new(1, 0, 0, 18)
+            r.BackgroundColor3 = TH.plate
+            r.BorderSizePixel = 0
+            r.LayoutOrder = n
+            r.Parent = list
+            add("plate", r)
+            Instance.new("UICorner", r).CornerRadius = UDim.new(0, 5)
+
+            local bar = Instance.new("Frame")
+            bar.Size = UDim2.new(0, 2, 1, -6)
+            bar.Position = UDim2.new(0, 0, 0, 3)
+            bar.BackgroundColor3 = RCOL[RARITY[k]] or TH.muted
+            bar.BorderSizePixel = 0
+            bar.Parent = r
+            Instance.new("UICorner", bar).CornerRadius = UDim.new(0, 1)
+
+            local t = Instance.new("TextLabel")
+            t.Size = UDim2.new(1, -26, 1, 0)
+            t.Position = UDim2.new(0, 7, 0, 0)
+            t.BackgroundTransparency = 1
+            t.Font = Enum.Font.GothamMedium
+            t.TextSize = 9
+            t.TextXAlignment = Enum.TextXAlignment.Left
+            t.TextColor3 = TH.text
+            t.Text = pretty(k) .. " (" .. RARITY[k]:lower() .. ")"
+            t.Parent = r
+            add("text", t)
+
+            local box = Instance.new("TextButton")
+            box.Size = UDim2.fromOffset(13, 13)
+            box.Position = UDim2.new(1, -18, 0.5, -6.5)
+            box.BackgroundColor3 = TH.plate2
+            box.AutoButtonColor = false
+            box.Text = ""
+            box.Parent = r
+            Instance.new("UICorner", box).CornerRadius = UDim.new(0, 3)
+
+            speciesBoxes[k] = box
+            table.insert(repainters, function()
+                box.BackgroundColor3 = state.species[k] and TH.accent or TH.plate2
+            end)
+
+            box.MouseButton1Click:Connect(function()
+                setSpecies(k, not state.species[k])
+                paintZone(zone)
+            end)
+        end
+    end
+
+    return list
+end
+
+local themeRow
+
+local function applyTheme(i, silent)
+    TH = THEMES[i]
+    state.theme = TH.name
+
+    card.BackgroundColor3 = TH.card
+    for _, o in ipairs(reg.plate) do o.BackgroundColor3 = TH.plate end
+    for _, o in ipairs(reg.plate2) do o.BackgroundColor3 = TH.plate2 end
+    for _, o in ipairs(reg.border) do o.Color = TH.border end
+    for _, o in ipairs(reg.accentStroke) do o.Color = TH.accent end
+    for _, o in ipairs(reg.accentText) do o.TextColor3 = TH.accent end
+    for _, o in ipairs(reg.accentBg) do
+        if o:IsA("ScrollingFrame") then o.ScrollBarImageColor3 = TH.accent end
+    end
+    for _, o in ipairs(reg.text) do o.TextColor3 = TH.text end
+    for _, o in ipairs(reg.muted) do o.TextColor3 = TH.muted end
     for _, g in ipairs(reg.grads) do
         g.Color = ColorSequence.new({
             ColorSequenceKeypoint.new(0.00, TH.gdark),
@@ -162,1304 +1822,200 @@ local function applyTheme()
             ColorSequenceKeypoint.new(1.00, TH.gdark),
         })
     end
-end
-
-local state = {
-    autoAim = false, autoShoot = false, autoFarm = false, autoSell = false,
-    autoEquip = true, autoUpgradeDummy = false, autoUpgradeGuns = false,
-    prediction = false, autoWalk = true, antiAfk = false, respawnGuard = false,
-    wallCheck = true, visibleOnly = true, reload = true, infiniteAmmo = false,
-    fovLimit = true, fov = 260, smooth = 55, aimPart = "Head",
-    species = {}, zoneOpen = {}, target = nil, kills = 0, screenAt = 0, fireRate = "Normal",
-}
-for k in pairs(RARITY) do state.species[k] = true end
-for _, z in ipairs(ZONE_ORDER) do state.zoneOpen[z] = true end
-
---// shell
-local host = (gethui and gethui()) or pg
-local gui = Instance.new("ScreenGui")
-gui.Name = "CizzleSFA"
-gui.IgnoreGuiInset = true
-gui.ResetOnSpawn = false
-gui.DisplayOrder = 2000000
-gui.Parent = host
-
-local card = Instance.new("Frame")
-card.Name = "Card"
-card.Size = UDim2.fromOffset(322, 442)
-card.Position = UDim2.new(0.5, -161, 0.5, -221)
-card.BackgroundColor3 = TH.card
-card.BorderSizePixel = 0
-card.ClipsDescendants = true
-card.Parent = gui
-add("card", card)
-Instance.new("UICorner", card).CornerRadius = UDim.new(0, 14)
-local cstroke = Instance.new("UIStroke")
-cstroke.Color = TH.border
-cstroke.Thickness = 1
-cstroke.Parent = card
-add("border", cstroke)
-
-local head = Instance.new("Frame")
-head.Size = UDim2.new(1, 0, 0, 44)
-head.BackgroundTransparency = 1
-head.Parent = card
-
-local mark = Instance.new("ImageLabel")
-mark.Size = UDim2.fromOffset(28, 28)
-mark.Position = UDim2.new(0, 12, 0, 8)
-mark.BackgroundTransparency = 1
-mark.Image = LOGO
-mark.ScaleType = Enum.ScaleType.Fit
-mark.ImageTransparency = 0
-mark.ZIndex = 2
-mark.Parent = head
-
-local markFallback = Instance.new("TextLabel")
-markFallback.Size = UDim2.fromOffset(28, 28)
-markFallback.Position = UDim2.new(0, 12, 0, 8)
-markFallback.BackgroundTransparency = 1
-markFallback.Font = Enum.Font.Garamond
-markFallback.TextSize = 20
-markFallback.Text = "C"
-markFallback.TextColor3 = TH.accent
-markFallback.ZIndex = 1
-markFallback.Parent = head
-add("accentText", markFallback)
-
-local title = Instance.new("TextLabel")
-title.Size = UDim2.new(1, -140, 0, 20)
-title.Position = UDim2.new(0, 48, 0, 8)
-title.BackgroundTransparency = 1
-title.Font = Enum.Font.Garamond
-title.TextSize = 17
-title.TextXAlignment = Enum.TextXAlignment.Left
-title.Text = "CIZZLEHUB"
-title.TextColor3 = TH.text
-title.Parent = head
-add("text", title)
-
-local sub = Instance.new("TextLabel")
-sub.Size = UDim2.new(1, -140, 0, 14)
-sub.Position = UDim2.new(0, 48, 0, 24)
-sub.BackgroundTransparency = 1
-sub.Font = Enum.Font.Gotham
-sub.TextSize = 9
-sub.TextXAlignment = Enum.TextXAlignment.Left
-sub.Text = "SNIPE FOR ANIMALS"
-sub.TextColor3 = TH.muted
-sub.Parent = head
-add("muted", sub)
-
-local hideBtn = Instance.new("TextButton")
-hideBtn.Size = UDim2.fromOffset(26, 26)
-hideBtn.Position = UDim2.new(1, -64, 0, 9)
-hideBtn.BackgroundColor3 = TH.plate
-hideBtn.TextColor3 = TH.accent
-hideBtn.Font = Enum.Font.GothamBold
-hideBtn.TextSize = 14
-hideBtn.AutoButtonColor = false
-hideBtn.Text = "–"
-hideBtn.Parent = head
-add("plate", hideBtn)
-Instance.new("UICorner", hideBtn).CornerRadius = UDim.new(0, 7)
-
-local closeBtn = Instance.new("TextButton")
-closeBtn.Size = UDim2.fromOffset(26, 26)
-closeBtn.Position = UDim2.new(1, -34, 0, 9)
-closeBtn.BackgroundColor3 = TH.plate
-closeBtn.TextColor3 = TH.accent
-closeBtn.Font = Enum.Font.GothamBold
-closeBtn.TextSize = 14
-closeBtn.AutoButtonColor = false
-closeBtn.Text = "×"
-closeBtn.Parent = head
-add("plate", closeBtn)
-Instance.new("UICorner", closeBtn).CornerRadius = UDim.new(0, 7)
-
-local rule = Instance.new("Frame")
-rule.Size = UDim2.new(1, 0, 0, 1)
-rule.BackgroundColor3 = TH.border
-rule.BorderSizePixel = 0
-rule.BackgroundTransparency = 0.35
-rule.Position = UDim2.new(0, 0, 0, 44)
-rule.Parent = card
-add("border", rule)
-
---// reopen bubble
-local bubble = Instance.new("ImageButton")
-bubble.Size = UDim2.fromOffset(42, 42)
-bubble.Position = UDim2.new(0, 16, 0.5, -21)
-bubble.BackgroundColor3 = TH.plate
-bubble.BorderSizePixel = 0
-bubble.AutoButtonColor = false
-bubble.Image = LOGO
-bubble.ScaleType = Enum.ScaleType.Fit
-bubble.ImageTransparency = 0
-bubble.Visible = false
-bubble.ZIndex = 5
-bubble.Parent = gui
-add("plate", bubble)
-Instance.new("UICorner", bubble).CornerRadius = UDim.new(0, 12)
-local bstroke = Instance.new("UIStroke")
-bstroke.Color = TH.border
-bstroke.Parent = bubble
-add("border", bstroke)
-
-local bubbleFallback = Instance.new("TextLabel")
-bubbleFallback.Size = UDim2.fromScale(1, 1)
-bubbleFallback.BackgroundTransparency = 1
-bubbleFallback.Font = Enum.Font.Garamond
-bubbleFallback.TextSize = 26
-bubbleFallback.Text = "C"
-bubbleFallback.TextColor3 = TH.accent
-bubbleFallback.ZIndex = 4
-bubbleFallback.Visible = false
-bubbleFallback.Parent = bubble
-add("accentText", bubbleFallback)
-
-local function restoreLogo()
-    mark.Image = LOGO
-    mark.ImageTransparency = 0
-    bubble.Image = LOGO
-    bubble.ImageTransparency = 0
-end
-
---// fov circle
-local fovRing = Instance.new("Frame")
-fovRing.AnchorPoint = Vector2.new(0.5, 0.5)
-fovRing.Position = UDim2.new(0.5, 0, 0.5, 0)
-fovRing.Size = UDim2.fromOffset(state.fov * 2, state.fov * 2)
-fovRing.BackgroundTransparency = 1
-fovRing.BorderSizePixel = 0
-fovRing.ZIndex = 1
-fovRing.Visible = false
-fovRing.Parent = gui
-Instance.new("UICorner", fovRing).CornerRadius = UDim.new(1, 0)
-local fovStroke = Instance.new("UIStroke")
-fovStroke.Color = TH.accent
-fovStroke.Thickness = 1
-fovStroke.Transparency = 0.45
-fovStroke.Parent = fovRing
-add("accentStroke", fovStroke)
-
-local function paintFov()
-    fovRing.Size = UDim2.fromOffset(state.fov * 2, state.fov * 2)
-    fovRing.Visible = state.fovLimit and (state.autoAim or state.autoShoot)
-end
-
---// hud
-local hud = Instance.new("Frame")
-hud.Size = UDim2.fromOffset(150, 44)
-hud.Position = UDim2.new(0, 14, 0, 14)
-hud.BackgroundColor3 = TH.card
-hud.BackgroundTransparency = 0.15
-hud.BorderSizePixel = 0
-hud.Visible = false
-hud.ZIndex = 3
-hud.Parent = gui
-add("card", hud)
-Instance.new("UICorner", hud).CornerRadius = UDim.new(0, 9)
-local hstroke = Instance.new("UIStroke")
-hstroke.Color = TH.border
-hstroke.Parent = hud
-add("border", hstroke)
-
-local hudTarget = Instance.new("TextLabel")
-hudTarget.Size = UDim2.new(1, -12, 0, 14)
-hudTarget.Position = UDim2.new(0, 6, 0, 5)
-hudTarget.BackgroundTransparency = 1
-hudTarget.Font = Enum.Font.GothamMedium
-hudTarget.TextSize = 9
-hudTarget.TextXAlignment = Enum.TextXAlignment.Left
-hudTarget.TextTruncate = Enum.TextTruncate.AtEnd
-hudTarget.Text = "target: —"
-hudTarget.TextColor3 = TH.text
-hudTarget.Parent = hud
-add("text", hudTarget)
-
-local hudKills = Instance.new("TextLabel")
-hudKills.Size = UDim2.new(1, -12, 0, 12)
-hudKills.Position = UDim2.new(0, 6, 0, 21)
-hudKills.BackgroundTransparency = 1
-hudKills.Font = Enum.Font.Code
-hudKills.TextSize = 8
-hudKills.TextXAlignment = Enum.TextXAlignment.Left
-hudKills.Text = "kills: 0"
-hudKills.TextColor3 = TH.muted
-hudKills.Parent = hud
-add("muted", hudKills)
-
---// tabs
-local tabs, pages = {}, {}
-local activePage = "Aim"
-local tabBar = Instance.new("Frame")
-tabBar.Size = UDim2.new(1, -24, 0, 30)
-tabBar.Position = UDim2.new(0, 12, 0, 52)
-tabBar.BackgroundTransparency = 1
-tabBar.Parent = card
-local tl = Instance.new("UIListLayout")
-tl.FillDirection = Enum.FillDirection.Horizontal
-tl.Padding = UDim.new(0, 6)
-tl.Parent = tabBar
-
-local body = Instance.new("Frame")
-body.Size = UDim2.new(1, -24, 1, -154)
-body.Position = UDim2.new(0, 12, 0, 88)
-body.BackgroundTransparency = 1
-body.Parent = card
-
-local function paintTabs(active)
-    for name, t in pairs(tabs) do
-        local on = name == active
-        tween(t.btn, { BackgroundColor3 = on and TH.plate2 or TH.plate }, 0.14)
-        tween(t.stroke, { Transparency = on and 0 or 0.55 }, 0.14)
-        tween(t.label, { TextColor3 = on and TH.accent or TH.muted }, 0.14)
+    for _, fn in ipairs(repainters) do fn(false) end
+    for name, p in pairs(pages) do
+        if p.Visible then paintTabs(name) end
+    end
+    if themeRow then themeRow.setIdx(i, true) end
+    if not silent then
+        pcall(function() writefile(TFILE, tostring(i)) end)
+        toast("Theme → " .. TH.name)
     end
 end
 
-local function showPage(name)
-    for n, p in pairs(pages) do p.Visible = (n == name) end
-    activePage = name
-    paintTabs(name)
-end
+tab("Aim", nil, 1, "autoAim")
+tab("Shoot", nil, 2, "autoShoot")
+tab("Auto", nil, 3, "autoTrain")
+tab("Config", nil, 4, "theme")
 
-local function tab(name, order)
-    local b = Instance.new("TextButton")
-    b.Size = UDim2.new(1 / 4, -5, 1, 0)
-    b.BackgroundColor3 = TH.plate
-    b.AutoButtonColor = false
-    b.Text = ""
-    b.LayoutOrder = order
-    b.Parent = tabBar
-    add("plate", b)
-    Instance.new("UICorner", b).CornerRadius = UDim.new(0, 8)
-    local s = Instance.new("UIStroke")
-    s.Color = TH.border
-    s.Transparency = 0.55
-    s.Parent = b
-    add("border", s)
-
-    local l = Instance.new("TextLabel")
-    l.Size = UDim2.fromScale(1, 1)
-    l.BackgroundTransparency = 1
-    l.Font = Enum.Font.GothamBold
-    l.TextSize = 10
-    l.Text = name:upper()
-    l.TextColor3 = TH.muted
-    l.Parent = b
-    add("muted", l)
-
-    tabs[name] = { btn = b, stroke = s, label = l }
-
-    local p = Instance.new("ScrollingFrame")
-    p.Size = UDim2.fromScale(1, 1)
-    p.BackgroundTransparency = 1
-    p.BorderSizePixel = 0
-    p.ScrollBarThickness = 2
-    p.ScrollBarImageColor3 = TH.border
-    p.CanvasSize = UDim2.new()
-    p.AutomaticCanvasSize = Enum.AutomaticSize.Y
-    p.Visible = false
-    p.Parent = body
-    local pl = Instance.new("UIListLayout")
-    pl.Padding = UDim.new(0, 6)
-    pl.Parent = p
-    pages[name] = p
-
-    b.MouseButton1Click:Connect(function() showPage(name) end)
-    return p
-end
-
---// rows
-local function rowFrame(parent, order)
-    local r = Instance.new("Frame")
-    r.Size = UDim2.new(1, -6, 0, 30)
-    r.BackgroundColor3 = TH.plate
-    r.BorderSizePixel = 0
-    r.LayoutOrder = order
-    r.Parent = parent
-    add("plate", r)
-    Instance.new("UICorner", r).CornerRadius = UDim.new(0, 8)
-    local p = Instance.new("UIPadding")
-    p.PaddingLeft = UDim.new(0, 7)
-    p.PaddingRight = UDim.new(0, 7)
-    p.Parent = r
-    return r
-end
-
-local function rowLabel(r, text, iconKey)
-    local lead = 0
-    if iconKey and EXTRA[iconKey] and EXTRA[iconKey] ~= "" then
-        local im = Instance.new("ImageLabel")
-        im.Size = UDim2.fromOffset(16, 16)
-        im.Position = UDim2.new(0, 0, 0.5, -8)
-        im.BackgroundTransparency = 1
-        im.Image = EXTRA[iconKey]
-        im.ScaleType = Enum.ScaleType.Fit
-        im.Parent = r
-        lead = 20
-    elseif iconKey and SHEET ~= "" then
-        local im = Instance.new("ImageLabel")
-        im.Size = UDim2.fromOffset(16, 16)
-        im.Position = UDim2.new(0, 0, 0.5, -8)
-        im.BackgroundTransparency = 1
-        im.Image = SHEET
-        im.ScaleType = Enum.ScaleType.Crop
-        im.ImageRectSize = Vector2.new(204, 205)
-        im.Parent = r
-        lead = 20
+local pAim = page("Aim", nil, "autoAim")
+local autoAimRow = toggleRow(pAim, nil, "Auto Aim", "autoAim", 2, function(v)
+    aimCircle.Visible = v
+    if v then
+        local picked = 0
+        for _, on in pairs(state.species) do
+            if on then picked = picked + 1 end
+        end
+        if picked == 0 then toast("Select at least one animal in the target list below.") end
     else
-        local chip = Instance.new("TextLabel")
-        chip.Size = UDim2.fromOffset(14, 14)
-        chip.Position = UDim2.new(0, 0, 0.5, -7)
-        chip.BackgroundColor3 = TH.plate2
-        chip.Font = Enum.Font.GothamBold
-        chip.TextSize = 8
-        chip.Text = (text:sub(1, 1)):upper()
-        chip.TextColor3 = TH.accent
-        chip.Parent = r
-        add("plate2", chip)
-        add("accentText", chip)
-        Instance.new("UICorner", chip).CornerRadius = UDim.new(0, 4)
-        lead = 20
+        state.target = nil
     end
+end)
+toggleRow(pAim, 1, "Prediction", "prediction", 3)
+cycleRow(pAim, 2, "Smoothing", "smoothing", { "Off", "Low", "Med", "High" }, 4)
+cycleRow(pAim, 3, "FOV", "fov", { "60", "90", "140", "200" }, 5, function()
+    setCircle()
+end)
+cycleRow(pAim, 4, "Aim Part", "aimPart", { "Head", "Torso" }, 6)
+toggleRow(pAim, 5, "Visible Only", "visibleOnly", 7)
+toggleRow(pAim, 6, "Wall Check", "wallCheck", 8)
 
-    local l = Instance.new("TextLabel")
-    l.Size = UDim2.new(1, -92 - lead, 1, 0)
-    l.Position = UDim2.new(0, lead, 0, 0)
-    l.BackgroundTransparency = 1
-    l.Font = Enum.Font.GothamMedium
-    l.TextSize = 11
-    l.TextXAlignment = Enum.TextXAlignment.Left
-    l.TextTruncate = Enum.TextTruncate.AtEnd
-    l.Text = text
-    l.TextColor3 = TH.text
-    l.Parent = r
-    add("text", l)
-    return l
-end
+buildTargetList(pAim, 9)
 
-local function toggleRow(parent, text, key, order, iconKey)
-    local r = rowFrame(parent, order)
-    rowLabel(r, text, iconKey)
-
-    local sw = Instance.new("TextButton")
-    sw.Size = UDim2.fromOffset(38, 20)
-    sw.Position = UDim2.new(1, -38, 0.5, -10)
-    sw.BackgroundColor3 = TH.plate2
-    sw.AutoButtonColor = false
-    sw.Text = ""
-    sw.Parent = r
-    add("plate2", sw)
-    Instance.new("UICorner", sw).CornerRadius = UDim.new(1, 0)
-    local s = Instance.new("UIStroke")
-    s.Color = TH.border
-    s.Transparency = 0.4
-    s.Parent = sw
-    add("border", s)
-
-    local knob = Instance.new("Frame")
-    knob.Size = UDim2.fromOffset(16, 16)
-    knob.Position = UDim2.new(0, 3, 0.5, -8)
-    knob.BackgroundColor3 = TH.muted
-    knob.Parent = sw
-    Instance.new("UICorner", knob).CornerRadius = UDim.new(1, 0)
-
-    local function paint(animate)
-        local on = state[key]
-        local target = on and UDim2.new(1, -19, 0.5, -8) or UDim2.new(0, 3, 0.5, -8)
-        if animate then
-            tween(knob, { Position = target }, 0.14)
-            tween(sw, { BackgroundColor3 = on and TH.accent or TH.plate2 }, 0.14)
-        else
-            knob.Position = target
-            sw.BackgroundColor3 = on and TH.accent or TH.plate2
-        end
-        if key == "fovLimit" then paintFov() end
-        if key == "autoAim" or key == "autoShoot" then
-            paintFov()
-            hud.Visible = state.autoAim or state.autoShoot or state.autoFarm
-        end
+local pShoot = page("Shoot", nil, "autoShoot")
+local autoShootRow = toggleRow(pShoot, nil, "Auto Shoot", "autoShoot", 1, function(v)
+    if v and not heldTool() then
+        toast("Equip a weapon before enabling auto shoot.")
     end
+end)
+cycleRow(pShoot, 8, "Fire Rate", "fireRate", { "Fast", "Med", "Slow" }, 2)
+toggleRow(pShoot, 9, "Instant Reload", "instantReload", 3)
+toggleRow(pShoot, 10, "Infinite Ammo", "infiniteAmmo", 4)
+toggleRow(pShoot, 7, "No Spread", "noSpread", 5)
+toggleRow(pShoot, nil, "Auto Clicker", "autoClicker", 6)
+cycleRow(pShoot, nil, "Click Rate", "clickRate", { "0.1", "0.25", "0.5" }, 7)
 
-    sw.MouseButton1Click:Connect(function()
-        state[key] = not state[key]
-        paint(true)
-        print("[CizzleHUB/sfa] " .. key .. " = " .. tostring(state[key]))
-    end)
-
-    paint(false)
-    return r, paint
-end
-
-local function actionRow(parent, text, fn, order, iconKey)
-    local b = Instance.new("TextButton")
-    b.Size = UDim2.new(1, -6, 0, 30)
-    b.BackgroundColor3 = TH.plate
-    b.AutoButtonColor = false
-    b.Text = ""
-    b.LayoutOrder = order
-    b.Parent = parent
-    add("plate", b)
-    Instance.new("UICorner", b).CornerRadius = UDim.new(0, 8)
-
-    local l = Instance.new("TextLabel")
-    l.Size = UDim2.fromScale(1, 1)
-    l.BackgroundTransparency = 1
-    l.Font = Enum.Font.GothamMedium
-    l.TextSize = 11
-    l.Text = text
-    l.TextColor3 = TH.accent
-    l.Parent = b
-    add("accentText", l)
-
-    b.MouseButton1Click:Connect(fn)
-    return b
-end
-
-local function sliderRow(parent, text, key, min, max, order, onChange)
-    local r = rowFrame(parent, order)
-    r.Size = UDim2.new(1, -6, 0, 42)
-    local l = rowLabel(r, text, nil)
-    l.Size = UDim2.new(1, -40, 0, 14)
-    l.Position = UDim2.new(0, 20, 0, 4)
-
-    local val = Instance.new("TextLabel")
-    val.Size = UDim2.fromOffset(44, 14)
-    val.Position = UDim2.new(1, -44, 0, 4)
-    val.BackgroundTransparency = 1
-    val.Font = Enum.Font.Code
-    val.TextSize = 9
-    val.TextXAlignment = Enum.TextXAlignment.Right
-    val.Text = tostring(state[key])
-    val.TextColor3 = TH.accent
-    val.Parent = r
-    add("accentText", val)
-
-    local track = Instance.new("TextButton")
-    track.Size = UDim2.new(1, -20, 0, 6)
-    track.Position = UDim2.new(0, 20, 0, 26)
-    track.BackgroundColor3 = TH.plate2
-    track.AutoButtonColor = false
-    track.Text = ""
-    track.Parent = r
-    add("plate2", track)
-    Instance.new("UICorner", track).CornerRadius = UDim.new(1, 0)
-
-    local fill = Instance.new("Frame")
-    fill.Size = UDim2.fromScale((state[key] - min) / (max - min), 1)
-    fill.BackgroundColor3 = TH.accent
-    fill.BorderSizePixel = 0
-    fill.Parent = track
-    add("accentBg", fill)
-    Instance.new("UICorner", fill).CornerRadius = UDim.new(1, 0)
-
-    local grabbing = false
-
-    local function setFrom(x)
-        local rel = math.clamp((x - track.AbsolutePosition.X) / math.max(track.AbsoluteSize.X, 1), 0, 1)
-        local v = math.floor(min + rel * (max - min) + 0.5)
-        state[key] = v
-        fill.Size = UDim2.fromScale(rel, 1)
-        val.Text = tostring(v)
-        if onChange then onChange(v) end
+local pAuto = page("Auto", nil, "autoTrain")
+toggleRow(pAuto, nil, "Auto Farm", "autoFarm", 2, function(v)
+    if v then
+        autoAimRow.set(true, true, true)
+        autoShootRow.set(true, true, true)
+        toast("Auto Farm engaged. Choose your targets in the Aim tab — the hub handles the rest.")
+    else
+        autoAimRow.set(false, true, true)
+        autoShootRow.set(false, true, true)
+        state.target = nil
+        status.Text = "auto farm off"
+        local char = plr.Character
+        local hum = char and char:FindFirstChildWhichIsA("Humanoid")
+        local root = char and char:FindFirstChild("HumanoidRootPart")
+        if hum and root then hum:MoveTo(root.Position) end
     end
+end)
+toggleRow(pAuto, 16, "Auto Sell", "autoSell", 3, function(v)
+    toast(v and "Selling caught animals." or "Skipping the sell screen.")
+end)
 
-    track.InputBegan:Connect(function(i)
-        if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then
-            grabbing = true
-            setFrom(i.Position.X)
-        end
-    end)
-    UIS.InputChanged:Connect(function(i)
-        if not grabbing then return end
-        if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseMovement then
-            setFrom(i.Position.X)
-        end
-    end)
-    UIS.InputEnded:Connect(function(i)
-        if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then
-            grabbing = false
-        end
-    end)
+sellDbg = Instance.new("TextLabel")
+sellDbg.Size = UDim2.new(1, 0, 0, 14)
+sellDbg.BackgroundTransparency = 1
+sellDbg.Font = Enum.Font.Code
+sellDbg.TextSize = 7
+sellDbg.TextXAlignment = Enum.TextXAlignment.Left
+sellDbg.TextColor3 = TH.muted
+sellDbg.LayoutOrder = 4
+sellDbg.Text = "screen: none"
+sellDbg.Parent = pAuto
+add("muted", sellDbg)
 
-    return r
-end
-
-local function section(parent, text, order)
-    local l = Instance.new("TextLabel")
-    l.Size = UDim2.new(1, -6, 0, 16)
-    l.BackgroundTransparency = 1
-    l.Font = Enum.Font.GothamBold
-    l.TextSize = 9
-    l.Text = text:upper()
-    l.TextXAlignment = Enum.TextXAlignment.Left
-    l.TextColor3 = TH.muted
-    l.LayoutOrder = order
-    l.Parent = parent
-    add("muted", l)
-    return l
-end
-
-local function note(parent, text, order)
-    local l = Instance.new("TextLabel")
-    l.Size = UDim2.new(1, -6, 0, 12)
-    l.BackgroundTransparency = 1
-    l.Font = Enum.Font.Code
-    l.TextSize = 8
-    l.TextXAlignment = Enum.TextXAlignment.Left
-    l.Text = text
-    l.TextColor3 = TH.muted
-    l.LayoutOrder = order
-    l.Parent = parent
-    add("muted", l)
-    return l
-end
-
-local function toast(msg)
-    local t = Instance.new("TextLabel")
-    t.Size = UDim2.new(1, -24, 0, 24)
-    t.Position = UDim2.new(0, 12, 1, -34)
-    t.BackgroundColor3 = TH.plate2
-    t.BackgroundTransparency = 0.1
-    t.Font = Enum.Font.GothamMedium
-    t.TextSize = 10
-    t.TextColor3 = TH.accent
-    t.Text = msg
-    t.ZIndex = 10
-    t.Parent = card
-    add("plate2", t)
-    add("accentText", t)
-    Instance.new("UICorner", t).CornerRadius = UDim.new(0, 7)
-    task.delay(1.6, function()
-        pcall(function() tween(t, { BackgroundTransparency = 1, TextTransparency = 1 }, 0.3) end)
-        task.wait(0.35)
-        pcall(function() t:Destroy() end)
-    end)
-end
-
---// world
-local function herdView() return workspace:FindFirstChild("HerdView") end
-
-local function isAnimal(m)
-    if not m:IsA("Model") then return false end
-    if m:GetAttribute("HerdId") or m:GetAttribute("Rig") then return true end
-    return m:FindFirstChild("Hitbox") ~= nil and m:FindFirstChild("Root") ~= nil
-end
-
-local function rootOf(m)
-    return m:FindFirstChild("Root") or m:FindFirstChild("Head") or m.PrimaryPart
-end
-
-local function aimPart(m)
-    if state.aimPart == "Random" then
-        local opts = {}
-        for _, n in ipairs({ "Head", "Body", "Hitbox", "Root" }) do
-            local p = m:FindFirstChild(n)
-            if p and p:IsA("BasePart") then table.insert(opts, p) end
-        end
-        if #opts > 0 then return opts[math.random(1, #opts)] end
-        return rootOf(m)
+actionRow(pAuto, nil, "Sell Now", function()
+    local g = sellGui()
+    if not g then
+        toast("no sell screen up")
+        return
     end
-    local p = m:FindFirstChild(state.aimPart)
-    if p and p:IsA("BasePart") then return p end
-    return rootOf(m)
-end
-
-local function heldTool()
-    local c = plr.Character
-    if not c then return nil end
-    for _, t in ipairs(c:GetChildren()) do
-        if t:IsA("Tool") then return t end
-    end
-    return nil
-end
-
-local function isGun(t)
-    local n = t.Name:lower()
-    return n:find("gun") or n:find("rifle") or n:find("shotgun") or n:find("sniper")
-        or n:find("pistol") or n:find("smg") or n:find("glock")
-end
-
-local function cam() return workspace.CurrentCamera end
-
-local function onScreen(pos)
-    local c = cam()
-    if not c then return false, 0 end
-    local sp, vis = c:WorldToViewportPoint(pos)
-    if not vis or sp.Z < 0 then return false, 0 end
-    local v = c.ViewportSize
-    if sp.X < 0 or sp.Y < 0 or sp.X > v.X or sp.Y > v.Y then return false, 0 end
-    local d = (Vector2.new(sp.X, sp.Y) - Vector2.new(v.X / 2, v.Y / 2)).Magnitude
-    if state.fovLimit and d > state.fov then return false, d end
-    return true, d
-end
-
-local function visible(pos)
-    if not state.wallCheck then return true end
-    local c = cam()
-    local ch = plr.Character
-    if not c or not ch then return true end
-    local rp = RaycastParams.new()
-    rp.FilterType = Enum.RaycastFilterType.Exclude
-    rp.FilterDescendantsInstances = { ch, herdView() }
-    local r = workspace:Raycast(c.CFrame.Position, pos - c.CFrame.Position, rp)
-    return r == nil
-end
-
-local function pickTarget()
-    local hv = herdView()
-    if not hv then return nil end
-    local best, bestD = nil, math.huge
-    local fallback, fallbackD = nil, math.huge
-    for _, m in ipairs(hv:GetChildren()) do
-        if isAnimal(m) then
-            local r = rootOf(m)
-            if r and state.species[norm(m.Name)] ~= false then
-                local ok, d = onScreen(r.Position)
-                if ok and d < fallbackD then fallback, fallbackD = m, d end
-                if ok and d < bestD and visible(r.Position) then best, bestD = m, d end
-            end
-        end
-    end
-    if best then return best end
-    if state.visibleOnly then return fallback end
-    return fallback
-end
-
-local function alive(m)
-    if not m or not m.Parent then return false end
-    return true
-end
-
---// fire
-local function fireButton()
-    for _, d in ipairs(pg:GetDescendants()) do
-        if (d:IsA("GuiButton") or d:IsA("TextBox"))
-            and d.Visible and d.AbsoluteSize.X > 16 and d.AbsoluteSize.Y > 16
-            and not d:IsDescendantOf(gui) then
-            local n = d.Name:lower()
-            if n:find("fire") then return d end
-        end
-    end
-    return nil
-end
-
-local function tapAt(pos)
-    if not VIM then return false end
-    local ok = pcall(function()
-        local id = math.random(1, 99999)
-        VIM:SendTouchEvent(id, Enum.UserInputState.Begin, pos.X, pos.Y, game)
-        task.wait(0.03)
-        VIM:SendTouchEvent(id, Enum.UserInputState.Change, pos.X, pos.Y, game)
-        task.wait(0.04)
-        VIM:SendTouchEvent(id, Enum.UserInputState.End, pos.X, pos.Y, game)
-    end)
-    pcall(function()
-        VIM:SendMouseButtonEvent(pos.X, pos.Y, 0, true, game, 1)
-        task.wait(0.05)
-        VIM:SendMouseButtonEvent(pos.X, pos.Y, 0, false, game, 1)
-    end)
-    return ok
-end
-
-local function pressFire()
-    local b = fireButton()
-    if b then return tapAt(b.AbsolutePosition + b.AbsoluteSize / 2) end
-    local t = heldTool()
-    if t then
-        pcall(function() t:Activate() end)
-        return true
-    end
-    return false
-end
-
---// sell
-local function sellGui()
-    for _, g in ipairs(pg:GetChildren()) do
-        if g:IsA("ScreenGui") and g.Enabled then
-            local n = g.Name:lower()
-            if n:find("limitedsell") then return g end
-        end
-    end
-    return nil
-end
-
-local function sellButton(g)
-    for _, d in ipairs(g:GetDescendants()) do
-        if (d:IsA("GuiButton") or d:IsA("TextBox")) and d.Visible and d.AbsoluteSize.X > 10 then
-            return d
-        end
-    end
-    return nil
-end
-
-local function vp()
-    local c = cam()
-    return c and c.ViewportSize or Vector2.new(1280, 720)
-end
-
-local sellDbg
-local clickLog = "idle"
-
-local function pointOf(btn)
-    if btn then return btn.AbsolutePosition + btn.AbsoluteSize / 2 end
-    local v = vp()
-    return Vector2.new(v.X * SELL_PT.X, v.Y * SELL_PT.Y)
-end
-
-local function continuePoint()
-    local v = vp()
-    return Vector2.new(v.X * CONT_PT.X, v.Y * CONT_PT.Y)
-end
-
---// pages
-local pAim = tab("Aim", 1)
-local pShoot = tab("Shoot", 2)
-local pAuto = tab("Auto", 3)
-local pCfg = tab("Config", 4)
-
---// AIM
-section(pAim, "Targeting", 1)
-toggleRow(pAim, "Auto Aim", "autoAim", 2, "autoAim")
-toggleRow(pAim, "Prediction", "prediction", 3)
-toggleRow(pAim, "Wall Check", "wallCheck", 4)
-toggleRow(pAim, "Visible Only", "visibleOnly", 5)
-
-section(pAim, "Camera", 6)
-sliderRow(pAim, "Smoothing", "smooth", 0, 100, 7)
-sliderRow(pAim, "FOV limit", "fov", 40, 600, 8, function() paintFov() end)
-toggleRow(pAim, "Draw FOV circle", "fovLimit", 9)
-
-local partBtn
-local PARTS = { "Head", "Body", "Hitbox", "Random" }
-partBtn = actionRow(pAim, "Aim part: " .. state.aimPart, function()
-    local i = 1
-    for n, v in ipairs(PARTS) do if v == state.aimPart then i = n end end
-    state.aimPart = PARTS[i % #PARTS + 1]
-    partBtn.TextLabel.Text = "Aim part: " .. state.aimPart
-end, 10)
-
-section(pAim, "Target list", 11)
-local bulk = Instance.new("Frame")
-bulk.Size = UDim2.new(1, -6, 0, 24)
-bulk.BackgroundTransparency = 1
-bulk.LayoutOrder = 12
-bulk.Parent = pAim
-local bl = Instance.new("UIListLayout")
-bl.FillDirection = Enum.FillDirection.Horizontal
-bl.Padding = UDim.new(0, 6)
-bl.Parent = bulk
-
-local speciesBtns = {}
-local function repaintSpecies()
-    for k, b in pairs(speciesBtns) do
-        b.BackgroundColor3 = (state.species[k] ~= false) and TH.accent or TH.plate2
-    end
-end
-
-local function bulkBtn(text, val, order)
-    local b = Instance.new("TextButton")
-    b.Size = UDim2.new(0.5, -3, 1, 0)
-    b.BackgroundColor3 = TH.plate
-    b.AutoButtonColor = false
-    b.Font = Enum.Font.GothamBold
-    b.TextSize = 9
-    b.Text = text
-    b.TextColor3 = TH.accent
-    b.LayoutOrder = order
-    b.Parent = bulk
-    add("plate", b)
-    add("accentText", b)
-    Instance.new("UICorner", b).CornerRadius = UDim.new(0, 7)
-    b.MouseButton1Click:Connect(function()
-        for k in pairs(state.species) do state.species[k] = val end
-        repaintSpecies()
-    end)
-end
-bulkBtn("ALL", true, 1)
-bulkBtn("NONE", false, 2)
-
-local list = Instance.new("ScrollingFrame")
-list.Size = UDim2.new(1, -6, 0, 168)
-list.BackgroundColor3 = TH.card
-list.BorderSizePixel = 0
-list.ScrollBarThickness = 2
-list.ScrollBarImageColor3 = TH.border
-list.CanvasSize = UDim2.new()
-list.AutomaticCanvasSize = Enum.AutomaticSize.Y
-list.LayoutOrder = 13
-list.Parent = pAim
-add("card", list)
-Instance.new("UICorner", list).CornerRadius = UDim.new(0, 8)
-local ll = Instance.new("UIListLayout")
-ll.Padding = UDim.new(0, 2)
-ll.Parent = list
-local lp = Instance.new("UIPadding")
-lp.PaddingLeft = UDim.new(0, 4)
-lp.PaddingRight = UDim.new(0, 4)
-lp.PaddingTop = UDim.new(0, 4)
-lp.Parent = list
-
-local order = 0
-for _, zone in ipairs(ZONE_ORDER) do
-    local inZone = {}
-    for k, v in pairs(RARITY) do
-        if v[2] == zone then table.insert(inZone, k) end
-    end
-    if #inZone > 0 then
-        table.sort(inZone, function(a, b)
-            local ra, rb = RANK[RARITY[a][1]] or 99, RANK[RARITY[b][1]] or 99
-            if ra ~= rb then return ra < rb end
-            return a < b
-        end)
-
-        order = order + 1
-        local z = Instance.new("TextButton")
-        z.Size = UDim2.new(1, 0, 0, 16)
-        z.BackgroundColor3 = TH.plate
-        z.AutoButtonColor = false
-        z.Font = Enum.Font.GothamBold
-        z.TextSize = 8
-        z.TextXAlignment = Enum.TextXAlignment.Left
-        z.Text = "▾ " .. zone:upper()
-        z.TextColor3 = TH.muted
-        z.LayoutOrder = order
-        z.Parent = list
-        add("plate", z)
-        add("muted", z)
-        Instance.new("UICorner", z).CornerRadius = UDim.new(0, 5)
-
-        local rows = {}
-        for _, k in ipairs(inZone) do
-            order = order + 1
-            local r = Instance.new("TextButton")
-            r.Size = UDim2.new(1, 0, 0, 18)
-            r.BackgroundColor3 = TH.plate
-            r.AutoButtonColor = false
-            r.Text = ""
-            r.LayoutOrder = order
-            r.Visible = state.zoneOpen[zone]
-            r.Parent = list
-            add("plate", r)
-            Instance.new("UICorner", r).CornerRadius = UDim.new(0, 5)
-            table.insert(rows, r)
-
-            local dot = Instance.new("Frame")
-            dot.Size = UDim2.fromOffset(6, 6)
-            dot.Position = UDim2.new(0, 6, 0.5, -3)
-            dot.BackgroundColor3 = RCOL[RARITY[k][1]] or TH.muted
-            dot.BorderSizePixel = 0
-            dot.Parent = r
-            Instance.new("UICorner", dot).CornerRadius = UDim.new(1, 0)
-
-            local nl = Instance.new("TextLabel")
-            nl.Size = UDim2.new(1, -34, 1, 0)
-            nl.Position = UDim2.new(0, 16, 0, 0)
-            nl.BackgroundTransparency = 1
-            nl.Font = Enum.Font.Gotham
-            nl.TextSize = 9
-            nl.TextXAlignment = Enum.TextXAlignment.Left
-            nl.TextTruncate = Enum.TextTruncate.AtEnd
-            nl.Text = pretty(k) .. "  ·  " .. RARITY[k][1]
-            nl.TextColor3 = TH.text
-            nl.Parent = r
-            add("text", nl)
-
-            local box = Instance.new("Frame")
-            box.Size = UDim2.fromOffset(10, 10)
-            box.Position = UDim2.new(1, -16, 0.5, -5)
-            box.BackgroundColor3 = TH.accent
-            box.BorderSizePixel = 0
-            box.Parent = r
-            speciesBtns[k] = box
-
-            r.MouseButton1Click:Connect(function()
-                state.species[k] = not (state.species[k] ~= false)
-                repaintSpecies()
-            end)
-        end
-
-        z.MouseButton1Click:Connect(function()
-            state.zoneOpen[zone] = not state.zoneOpen[zone]
-            z.Text = (state.zoneOpen[zone] and "▾ " or "▸ ") .. zone:upper()
-            for _, r in ipairs(rows) do r.Visible = state.zoneOpen[zone] end
-        end)
-    end
-end
-
---// SHOOT
-section(pShoot, "Shooting", 1)
-toggleRow(pShoot, "Auto Shoot", "autoShoot", 2, "autoShoot")
-note(pShoot, "fires the on-screen FIRE control via VIM", 3)
-
-section(pShoot, "Rate", 4)
-local rateBtn
-local rates = { "Slow", "Normal", "Fast" }
-rateBtn = actionRow(pShoot, "Rate: " .. state.fireRate, function()
-    local i = 1
-    for n, v in ipairs(rates) do if v == state.fireRate then i = n end end
-    state.fireRate = rates[i % #rates + 1]
-    rateBtn.TextLabel.Text = "Rate: " .. state.fireRate
+    local b = findSellButton()
+    local n = pressSell(b)
+    toast("fired " .. tostring(n) .. " conns on " .. (b and b.Name or "nil"))
 end, 5)
 
-section(pShoot, "Gun", 6)
-toggleRow(pShoot, "Auto Re-equip", "autoEquip", 7)
-toggleRow(pShoot, "Auto Reload", "reload", 8)
-toggleRow(pShoot, "Infinite Ammo", "infiniteAmmo", 9)
-note(pShoot, "reload presses R when the mag empties", 10)
+toggleRow(pAuto, 14, "Auto Upgrade Dummy", "autoUpDummy", 6)
+toggleRow(pAuto, 13, "Auto Upgrade Guns", "autoUpGuns", 7)
+toggleRow(pAuto, 15, "Anti AFK", "antiAfk", 8)
 
---// AUTO
-section(pAuto, "Farming", 1)
-toggleRow(pAuto, "Auto Farm", "autoFarm", 2, "autoFarm")
-toggleRow(pAuto, "Auto Walk", "autoWalk", 3)
-note(pAuto, "walks to a stand point and holds the line", 4)
+local pCfg = page("Config", nil, "theme")
+actionRow(pCfg, 16, "Copy Discord", function()
+    pcall(setclipboard, DISCORD)
+    toast("Invite copied.")
+end, 2)
 
-section(pAuto, "Selling", 5)
-toggleRow(pAuto, "Auto Sell", "autoSell", 6)
-note(pAuto, "on: taps SELL. off: taps past the popup.", 7)
-sellDbg = note(pAuto, "clicker: idle", 8)
-actionRow(pAuto, "Sell Now", function()
-    local g = sellGui()
-    if not g then toast("no sell popup up") return end
-    tapAt(pointOf(sellButton(g)))
-    toast("tapped sell point")
-end, 9)
+themeRow = cycleRow(pCfg, nil, "Theme", "theme", {
+    "Gold", "Gold+", "Void", "Mint", "Bloodrave", "Hacker",
+}, 3, function(_, i) applyTheme(i) end)
 
-section(pAuto, "Upgrades", 10)
-toggleRow(pAuto, "Auto Upgrade Dummy", "autoUpgradeDummy", 11)
-toggleRow(pAuto, "Auto Upgrade Guns", "autoUpgradeGuns", 12)
+local hudToggle = toggleRow(pCfg, 17, "HUD Overlay", "hud", 4, function(v)
+    hud.Visible = v
+end)
 
---// CONFIG
-section(pCfg, "Appearance", 1)
-local themeBtn
-local function themeIndex()
-    for i, t in ipairs(THEMES) do if t == TH then return i end end
-    return 1
-end
-themeBtn = actionRow(pCfg, "Theme: " .. TH.name, function()
-    local i = themeIndex() % #THEMES + 1
-    TH = THEMES[i]
-    applyTheme()
-    themeBtn.TextLabel.Text = "Theme: " .. TH.name
-    if writefile then pcall(writefile, TFILE, TH.name) end
-end, 2, "theme")
+hudHide.MouseButton1Click:Connect(function()
+    hudToggle.set(false, true, true)
+end)
 
-section(pCfg, "Session", 3)
-toggleRow(pCfg, "Anti AFK", "antiAfk", 4)
-toggleRow(pCfg, "Respawn Guard", "respawnGuard", 5)
-actionRow(pCfg, "Rejoin", function()
-    pcall(function() game:GetService("TeleportService"):Teleport(game.PlaceId) end)
-end, 6)
-actionRow(pCfg, "Unload", function()
+actionRow(pCfg, 18, "Rejoin", rejoin, 5)
+actionRow(pCfg, 19, "Unload", function()
     if hub and hub.unload then pcall(hub.unload) end
     gui:Destroy()
-end, 7)
+end, 6)
 
-local foot = note(card, "v" .. VERSION .. "  ·  " .. DISCORD, 99)
-foot.Position = UDim2.new(0, 12, 1, -16)
-foot.Size = UDim2.new(1, -24, 0, 12)
-
---// shell wiring
-local collapsed = false
-
-local function setCollapsed(v)
-    collapsed = v
-    body.Visible = not v
-    tabBar.Visible = not v
-    foot.Visible = not v
-    tween(card, { Size = UDim2.fromOffset(322, v and 46 or 442) }, 0.18)
-    hideBtn.Text = v and "+" or "–"
+for name, t in pairs(tabs) do
+    t.btn.MouseButton1Click:Connect(function() showPage(name) end)
 end
 
-local function setOpen(open)
-    if open then
-        card.Visible = true
-        bubble.Visible = false
-        restoreLogo()
-        armDrag()
-    else
-        card.Visible = false
-        bubble.Visible = true
-        restoreLogo()
-        if collapsed then setCollapsed(false) end
+closeBtn.MouseButton1Click:Connect(function()
+    card.Visible = false
+    bubble.Visible = true
+end)
+bubble.MouseButton1Click:Connect(function()
+    card.Visible = true
+    bubble.Visible = false
+end)
+
+local pressing, pressFrom, moved, wasDrag, grabOff, activeTouch = false, nil, 0, false, Vector2.zero, nil
+
+head.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1
+        or input.UserInputType == Enum.UserInputType.Touch then
+        pressing = true
+        pressFrom = input.Position
+        moved = 0
+        wasDrag = false
+        activeTouch = input.UserInputType == Enum.UserInputType.Touch and input or nil
+        grabOff = Vector2.new(input.Position.X - card.AbsolutePosition.X, input.Position.Y - card.AbsolutePosition.Y)
     end
-end
+end)
 
-closeBtn.MouseButton1Click:Connect(function() setOpen(false) end)
-bubble.MouseButton1Click:Connect(function() setOpen(true) end)
-hideBtn.MouseButton1Click:Connect(function() setCollapsed(not collapsed) end)
+UIS.InputChanged:Connect(function(input)
+    if not pressing then return end
+    local isMouse = input.UserInputType == Enum.UserInputType.MouseMovement
+    local isTouch = input.UserInputType == Enum.UserInputType.Touch and activeTouch ~= nil and input == activeTouch
+    if not isMouse and not isTouch then return end
+
+    moved = (input.Position - pressFrom).Magnitude
+    if not wasDrag and moved > 22 then
+        wasDrag = true
+        grabOff = Vector2.new(input.Position.X - card.AbsolutePosition.X, input.Position.Y - card.AbsolutePosition.Y)
+    end
+    if wasDrag then
+        local cam = workspace.CurrentCamera
+        if not cam then return end
+        local vp = cam.ViewportSize
+        local sz = card.AbsoluteSize
+        card.Position = UDim2.fromOffset(
+            math.clamp(input.Position.X - grabOff.X, 0, math.max(vp.X - sz.X, 0)),
+            math.clamp(input.Position.Y - grabOff.Y, 0, math.max(vp.Y - sz.Y, 0))
+        )
+    end
+end)
+
+UIS.InputEnded:Connect(function(input)
+    if not pressing then return end
+    local isMouse = input.UserInputType == Enum.UserInputType.MouseButton1
+    local isTouch = input.UserInputType == Enum.UserInputType.Touch and activeTouch ~= nil and input == activeTouch
+    if not isMouse and not isTouch then return end
+    pressing = false
+    activeTouch = nil
+end)
 
 showPage("Aim")
 
---// drag, re-armed on every open
-local dragConns = {}
-local dragging, dragFrom, activeTouch = false, nil, nil
-
-local function clearDrag()
-    for _, c in ipairs(dragConns) do pcall(function() c:Disconnect() end) end
-    dragConns = {}
-    dragging, dragFrom, activeTouch = false, nil, nil
-end
-
-function armDrag()
-    clearDrag()
-    table.insert(dragConns, head.InputBegan:Connect(function(i)
-        if i.UserInputType == Enum.UserInputType.Touch then
-            activeTouch = i
-        elseif i.UserInputType ~= Enum.UserInputType.MouseButton1 then
-            return
-        end
-        dragging = true
-        dragFrom = Vector2.new(i.Position.X - card.AbsolutePosition.X, i.Position.Y - card.AbsolutePosition.Y)
-    end))
-    table.insert(dragConns, UIS.InputChanged:Connect(function(i)
-        if not dragging then return end
-        if i.UserInputType ~= Enum.UserInputType.Touch and i.UserInputType ~= Enum.UserInputType.MouseMovement then return end
-        if activeTouch and i ~= activeTouch then return end
-        local v = vp()
-        card.Position = UDim2.fromOffset(
-            math.clamp(i.Position.X - dragFrom.X, 0, math.max(v.X - card.AbsoluteSize.X, 0)),
-            math.clamp(i.Position.Y - dragFrom.Y, 0, math.max(v.Y - card.AbsoluteSize.Y, 0))
-        )
-    end))
-    table.insert(dragConns, UIS.InputEnded:Connect(function(i)
-        if not dragging then return end
-        local isMouse = i.UserInputType == Enum.UserInputType.MouseButton1
-        local isTouch = i.UserInputType == Enum.UserInputType.Touch and activeTouch and i == activeTouch
-        if not isMouse and not isTouch then return end
-        dragging, activeTouch = false, nil
-    end))
-end
-
---// theme restore
-if isfile and readfile and isfile(TFILE) then
-    local ok, name = pcall(readfile, TFILE)
-    if ok and name then
-        for _, t in ipairs(THEMES) do
-            if t.name == name then TH = t break end
-        end
-        applyTheme()
-        themeBtn.TextLabel.Text = "Theme: " .. TH.name
-    end
-end
-
---// aim loop
-task.spawn(function()
-    while gui.Parent do
-        local dt = task.wait(0.03)
-        if not state.autoAim then continue end
-        local t = pickTarget()
-        state.target = t
-        if t then
-            local p = aimPart(t)
-            local c = cam()
-            if p and c then
-                local goal = p.Position
-                if state.prediction then
-                    local v = p.AssemblyLinearVelocity or Vector3.zero
-                    goal = goal + v * 0.12
-                end
-                local want = CFrame.lookAt(c.CFrame.Position, goal)
-                local a = math.clamp(state.smooth / 100, 0.02, 1)
-                c.CFrame = c.CFrame:Lerp(want, a)
-            end
+pcall(function()
+    if isfile(TFILE) then
+        local saved = tonumber(readfile(TFILE))
+        if saved and THEMES[saved] then
+            applyTheme(saved, true)
         end
     end
 end)
 
---// shoot loop
-local fireRates = { Slow = 0.5, Normal = 0.25, Fast = 0.12 }
-task.spawn(function()
-    while gui.Parent do
-        task.wait(fireRates[state.fireRate] or 0.25)
-        if not state.autoShoot then continue end
-        if os.clock() - (state.screenAt or 0) < 0.7 then continue end
-        if not alive(state.target) then state.target = pickTarget() end
-        if state.target then pressFire() end
-    end
-end)
-
---// ammo + reload
-task.spawn(function()
-    while gui.Parent do
-        task.wait(0.4)
-        local t = heldTool()
-        if not t then continue end
-        if state.infiniteAmmo then
-            for _, v in ipairs(t:GetDescendants()) do
-                if v:IsA("IntValue") and v.Name:lower():find("ammo") then
-                    if v:GetAttribute("Max") then v.Value = v:GetAttribute("Max") end
-                end
-            end
-            local a = t:FindFirstChild("Ammo")
-            if a and a:IsA("ValueBase") and a:GetAttribute("Max") then a.Value = a:GetAttribute("Max") end
-        elseif state.reload then
-            local a = t:FindFirstChild("Ammo")
-            if a and a:IsA("ValueBase") and typeof(a.Value) == "number" and a.Value <= 0 and VIM then
-                pcall(function() VIM:SendKeyEvent(true, Enum.KeyCode.R, false, game) end)
-                task.wait(0.05)
-                pcall(function() VIM:SendKeyEvent(false, Enum.KeyCode.R, false, game) end)
-                task.wait(0.6)
-            end
-        end
-    end
-end)
-
---// hidden sell clicker
-local sellTries = 0
-local lastTap = 0
-task.spawn(function()
-    while gui.Parent do
-        task.wait(0.22)
-        local ok, err = pcall(function()
-            if not state.autoFarm then
-                sellTries = 0
-                clickLog = "farm off"
-                return
-            end
-            local g = sellGui()
-            if not g then
-                sellTries = 0
-                clickLog = "no popup"
-                return
-            end
-            if os.clock() - lastTap < 0.32 then return end
-            if sellTries >= 24 then
-                clickLog = "gave up"
-                return
-            end
-            lastTap = os.clock()
-            sellTries = sellTries + 1
-            state.screenAt = os.clock()
-
-            if state.autoSell then
-                local p = pointOf(sellButton(g))
-                tapAt(p)
-                clickLog = "sell @ " .. math.floor(p.X) .. "," .. math.floor(p.Y)
-                state.kills = (state.kills or 0) + 1
-            else
-                local p = continuePoint()
-                tapAt(p)
-                clickLog = "continue @ " .. math.floor(p.X) .. "," .. math.floor(p.Y)
-            end
-        end)
-        if not ok then clickLog = "err: " .. tostring(err) end
-        if sellDbg then sellDbg.Text = "clicker: " .. clickLog .. " · try " .. sellTries end
-    end
-end)
-
---// farm loop
-local lastMove, stuckAt = 0, 0
-task.spawn(function()
-    while gui.Parent do
-        task.wait(0.35)
-        if not state.autoFarm then continue end
-        local ch = plr.Character
-        local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
-        local hum = ch and ch:FindFirstChildOfClass("Humanoid")
-        if not hrp or not hum then continue end
-
-        if state.autoEquip and not heldTool() then
-            task.wait(0.2)
-            if not heldTool() then
-                for _, t in ipairs(plr.Backpack:GetChildren()) do
-                    if t:IsA("Tool") and isGun(t) then
-                        hum:EquipTool(t)
-                        break
-                    end
-                end
-            end
-        end
-
-        local t = pickTarget()
-        state.target = t
-        if t and state.autoWalk then
-            local r = rootOf(t)
-            if r then
-                local flat = Vector3.new(r.Position.X, hrp.Position.Y, r.Position.Z)
-                local dir = hrp.Position - flat
-                if dir.Magnitude < 0.1 then dir = Vector3.new(0, 0, 1) end
-                local stand = flat + dir.Unit * 3.5
-                if (hrp.Position - stand).Magnitude > 6 then
-                    if os.clock() - lastMove > 0.45 then
-                        lastMove = os.clock()
-                        hum:MoveTo(stand)
-                    end
-                    if (hrp.Position - stand).Magnitude > 40 and os.clock() - stuckAt > 1.1 then
-                        stuckAt = os.clock()
-                        hum.Jump = true
-                    end
-                end
-            end
-        end
-    end
-end)
-
---// upgrade prompts
-task.spawn(function()
-    while gui.Parent do
-        task.wait(0.6)
-        if not (state.autoUpgradeDummy or state.autoUpgradeGuns) then continue end
-        for _, d in ipairs(pg:GetDescendants()) do
-            if d:IsA("TextButton") and d.Visible and not d:IsDescendantOf(gui) then
-                local n = d.Name:lower()
-                if state.autoUpgradeDummy and n:find("upgrade") then
-                    tapAt(d.AbsolutePosition + d.AbsoluteSize / 2)
-                elseif state.autoUpgradeGuns and (n:find("buy") or n:find("gun")) then
-                    tapAt(d.AbsolutePosition + d.AbsoluteSize / 2)
-                end
-            end
-        end
-    end
-end)
-
---// hud
-task.spawn(function()
-    while gui.Parent do
-        task.wait(0.3)
-        hud.Visible = state.autoAim or state.autoShoot or state.autoFarm
-        paintFov()
-        if state.target and alive(state.target) then
-            local rr = RARITY[norm(state.target.Name)]
-            hudTarget.Text = "target: " .. state.target.Name .. (rr and ("  ·  " .. rr[1]) or "")
-            hudTarget.TextColor3 = rr and (RCOL[rr[1]] or TH.text) or TH.text
-        else
-            hudTarget.Text = "target: —"
-            hudTarget.TextColor3 = TH.muted
-        end
-        hudKills.Text = "kills: " .. tostring(state.kills or 0)
-    end
-end)
-
---// anti afk
-plr.Idled:Connect(function()
-    if not state.antiAfk then return end
-    pcall(function()
-        VU:CaptureController()
-        VU:ClickButton2(Vector2.new())
-    end)
-end)
-
-plr.CharacterAdded:Connect(function()
-    if not state.respawnGuard then return end
-    task.wait(1.5)
-    toast("respawned")
-end)
-
---// keep alive
-task.spawn(function()
-    while gui.Parent do
-        task.wait(0.5)
-        if gui.Parent ~= host then
-            local h = (gethui and gethui()) or pg
-            if h then gui.Parent = h end
-        end
-    end
-end)
-
-restoreLogo()
-paintFov()
-toast("CizzleHUB · SFA loaded")
-print("[CizzleHUB/sfa] loaded, place " .. tostring(game.PlaceId))
+toast("Snipe For Animals · v" .. VERSION)
+print("[CizzleHUB/sfa] loaded, place " .. CizzlePlaceId)
