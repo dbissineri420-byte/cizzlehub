@@ -1,4 +1,4 @@
---// CizzleHUB · Snipe For Animals — UI shell v3.9
+--// CizzleHUB · Snipe For Animals — UI shell v4.0
 local hub = ...
 local plr = game:GetService("Players").LocalPlayer
 local pg = plr:WaitForChild("PlayerGui")
@@ -6,7 +6,7 @@ local UIS = game:GetService("UserInputService")
 local TS = game:GetService("TweenService")
 
 local LOGO    = "rbxassetid://126551699543223"
-local VERSION = hub and hub.version or "3.9"
+local VERSION = hub and hub.version or "4.0"
 local DISCORD = (hub and hub.discord) or "https://discord.gg/Qwq7BKEmyZ"
 local TFILE   = "cizzle_sfa_theme.txt"
 
@@ -139,56 +139,39 @@ task.spawn(function()
     end
 end)
 
-local function iconInto(parent, size, key, cell, code)
+--// icon: image only, no letter fallback
+local function iconInto(parent, size, key, cell, centered)
+    local src = key and EXTRA[key]
+    local useSheet = (not src or src == "") and SHEET ~= "" and cell
+    if (not src or src == "") and not useSheet then return nil end
+
     local holder = Instance.new("Frame")
     holder.Size = UDim2.fromOffset(size, size)
-    holder.Position = UDim2.new(0, 0, 0.5, -size / 2)
+    if centered then
+        holder.Position = UDim2.new(0.5, -size / 2, 0.5, -size / 2)
+    else
+        holder.Position = UDim2.new(0, 0, 0.5, -size / 2)
+    end
     holder.BackgroundTransparency = 1
     holder.Parent = parent
 
-    local extra = key and EXTRA[key]
-    if extra and extra ~= "" then
-        local im = Instance.new("ImageLabel")
-        im.Size = UDim2.fromScale(1, 1)
-        im.BackgroundTransparency = 1
-        im.Image = extra
-        im.ScaleType = Enum.ScaleType.Crop
+    local im = Instance.new("ImageLabel")
+    im.Size = UDim2.fromScale(1, 1)
+    im.BackgroundTransparency = 1
+    im.ScaleType = Enum.ScaleType.Crop
+
+    if useSheet then
+        im.Image = SHEET
+        im.ImageRectOffset = Vector2.new((cell % COLS) * CW, math.floor(cell / COLS) * CH)
+        im.ImageRectSize = Vector2.new(CW, CH)
+    else
+        im.Image = src
         local off = SRC * INSET
         im.ImageRectOffset = Vector2.new(off, off)
         im.ImageRectSize = Vector2.new(SRC - off * 2, SRC - off * 2)
-        im.Parent = holder
-        return holder
     end
 
-    if SHEET ~= "" and cell then
-        local im = Instance.new("ImageLabel")
-        im.Size = UDim2.fromScale(1, 1)
-        im.BackgroundTransparency = 1
-        im.Image = SHEET
-        im.ScaleType = Enum.ScaleType.Crop
-        im.ImageRectOffset = Vector2.new((cell % COLS) * CW, math.floor(cell / COLS) * CH)
-        im.ImageRectSize = Vector2.new(CW, CH)
-        im.Parent = holder
-        return holder
-    end
-
-    local cb = Instance.new("Frame")
-    cb.Size = UDim2.fromScale(1, 1)
-    cb.BackgroundColor3 = TH.plate2
-    cb.BorderSizePixel = 0
-    cb.Parent = holder
-    add("plate2", cb)
-    Instance.new("UICorner", cb).CornerRadius = UDim.new(0, 3)
-
-    local c = Instance.new("TextLabel")
-    c.Size = UDim2.fromScale(1, 1)
-    c.BackgroundTransparency = 1
-    c.Font = Enum.Font.GothamBold
-    c.TextSize = 7
-    c.TextColor3 = TH.gdark
-    c.Text = code
-    c.Parent = cb
-    add("accentText", c)
+    im.Parent = holder
     return holder
 end
 
@@ -364,7 +347,7 @@ add("accentStroke", bst)
 local pages = {}
 local tabs = {}
 
-local function page(name, code, cell, key)
+local function page(name, cell, key)
     local p = Instance.new("Frame")
     p.Size = UDim2.new(1, 0, 0, 0)
     p.AutomaticSize = Enum.AutomaticSize.Y
@@ -382,11 +365,11 @@ local function page(name, code, cell, key)
     h.LayoutOrder = 0
     h.Parent = p
 
-    iconInto(h, 14, key, cell, code)
+    local has = iconInto(h, 14, key, cell) ~= nil
 
     local hl = Instance.new("TextLabel")
-    hl.Size = UDim2.new(1, -20, 0, 16)
-    hl.Position = UDim2.new(0, 18, 0, 0)
+    hl.Size = UDim2.new(1, has and -20 or 0, 0, 16)
+    hl.Position = UDim2.new(0, has and 18 or 0, 0, 0)
     hl.BackgroundTransparency = 1
     hl.Font = Enum.Font.GothamBold
     hl.TextSize = 9
@@ -410,7 +393,7 @@ local function page(name, code, cell, key)
     return p
 end
 
-local function tab(name, code, cell, order, key)
+local function tab(name, cell, order, key)
     local b = Instance.new("TextButton")
     b.Size = UDim2.new(1, 0, 0, 34)
     b.BackgroundColor3 = TH.plate
@@ -426,20 +409,9 @@ local function tab(name, code, cell, order, key)
     s.Parent = b
     add("border", s)
 
-    iconInto(b, 16, key, cell, code)
+    iconInto(b, 18, key, cell, true)
 
-    local gl = Instance.new("TextLabel")
-    gl.Size = UDim2.new(1, 0, 0, 10)
-    gl.Position = UDim2.new(0, 0, 0, 21)
-    gl.BackgroundTransparency = 1
-    gl.Font = Enum.Font.GothamMedium
-    gl.TextSize = 7
-    gl.TextColor3 = TH.muted
-    gl.Text = name
-    gl.Parent = b
-    add("muted", gl)
-
-    tabs[name] = { btn = b, stroke = s, label = gl }
+    tabs[name] = { btn = b, stroke = s }
     return b
 end
 
@@ -448,7 +420,6 @@ local function paintTabs(active)
         local on = name == active
         tween(t.btn, { BackgroundColor3 = on and TH.plate2 or TH.plate }, 0.16)
         tween(t.stroke, { Transparency = on and 0 or 0.5 }, 0.16)
-        tween(t.label, { TextColor3 = on and TH.accent or TH.muted }, 0.16)
     end
 end
 
@@ -474,12 +445,12 @@ local function rowFrame(parent, order)
     return r
 end
 
-local function rowLabel(r, key, cell, code, text)
-    iconInto(r, 14, key, cell, code)
+local function rowLabel(r, key, cell, text)
+    local has = iconInto(r, 14, key, cell) ~= nil
 
     local l = Instance.new("TextLabel")
-    l.Size = UDim2.new(1, -66, 1, 0)
-    l.Position = UDim2.new(0, 20, 0, 0)
+    l.Size = UDim2.new(1, has and -66 or -48, 1, 0)
+    l.Position = UDim2.new(0, has and 20 or 0, 0, 0)
     l.BackgroundTransparency = 1
     l.Font = Enum.Font.GothamMedium
     l.TextSize = 10
@@ -491,9 +462,9 @@ local function rowLabel(r, key, cell, code, text)
     return l
 end
 
-local function toggleRow(parent, code, cell, text, key, order)
+local function toggleRow(parent, cell, text, key, order)
     local r = rowFrame(parent, order)
-    rowLabel(r, key, cell, code, text)
+    rowLabel(r, key, cell, text)
 
     local sw = Instance.new("TextButton")
     sw.Size = UDim2.fromOffset(32, 17)
@@ -543,9 +514,9 @@ local function toggleRow(parent, code, cell, text, key, order)
     return r
 end
 
-local function cycleRow(parent, code, cell, text, key, options, order, onPick)
+local function cycleRow(parent, cell, text, key, options, order, onPick)
     local r = rowFrame(parent, order)
-    rowLabel(r, key, cell, code, text)
+    rowLabel(r, key, cell, text)
 
     local idx = 1
     state[key] = options[1]
@@ -585,9 +556,9 @@ local function cycleRow(parent, code, cell, text, key, options, order, onPick)
     return { row = r, setIdx = setIdx, get = function() return idx end }
 end
 
-local function actionRow(parent, code, cell, text, fn, order)
+local function actionRow(parent, cell, text, fn, order)
     local r = rowFrame(parent, order)
-    rowLabel(r, nil, cell, code, text)
+    rowLabel(r, nil, cell, text)
     local b = Instance.new("TextButton")
     b.Size = UDim2.fromOffset(44, 17)
     b.Position = UDim2.new(1, -44, 0.5, -8)
@@ -645,47 +616,47 @@ local function applyTheme(i, silent)
     end
 end
 
-tab("Aim", "AIM", nil, 1, "autoAim")
-tab("Shoot", "SHT", nil, 2, "autoShoot")
-tab("Auto", "AUT", nil, 3, "autoTrain")
-tab("Config", "CFG", nil, 4, "theme")
+tab("Aim", nil, 1, "autoAim")
+tab("Shoot", nil, 2, "autoShoot")
+tab("Auto", nil, 3, "autoTrain")
+tab("Config", nil, 4, "theme")
 
-local pAim = page("Aim", "AIM", nil, "autoAim")
-toggleRow(pAim, "AA", nil, "Auto Aim", "autoAim", 2)
-toggleRow(pAim, "PR", 1, "Prediction", "prediction", 3)
-cycleRow(pAim, "SM", 2, "Smoothing", "smoothing", { "Off", "Low", "Med", "High" }, 4)
-cycleRow(pAim, "FV", 3, "FOV", "fov", { "60", "90", "140", "200" }, 5)
-cycleRow(pAim, "AP", 4, "Aim Part", "aimPart", { "Head", "Torso" }, 6)
-toggleRow(pAim, "VO", 5, "Visible Only", "visibleOnly", 7)
-toggleRow(pAim, "WC", 6, "Wall Check", "wallCheck", 8)
+local pAim = page("Aim", nil, "autoAim")
+toggleRow(pAim, nil, "Auto Aim", "autoAim", 2)
+toggleRow(pAim, 1, "Prediction", "prediction", 3)
+cycleRow(pAim, 2, "Smoothing", "smoothing", { "Off", "Low", "Med", "High" }, 4)
+cycleRow(pAim, 3, "FOV", "fov", { "60", "90", "140", "200" }, 5)
+cycleRow(pAim, 4, "Aim Part", "aimPart", { "Head", "Torso" }, 6)
+toggleRow(pAim, 5, "Visible Only", "visibleOnly", 7)
+toggleRow(pAim, 6, "Wall Check", "wallCheck", 8)
 
-local pShoot = page("Shoot", "SHT", nil, "autoShoot")
-toggleRow(pShoot, "AS", nil, "Auto Shoot", "autoShoot", 2)
-cycleRow(pShoot, "FR", 8, "Fire Rate", "fireRate", { "Fast", "Med", "Slow" }, 3)
-toggleRow(pShoot, "IR", 9, "Instant Reload", "instantReload", 4)
-toggleRow(pShoot, "IA", 10, "Infinite Ammo", "infiniteAmmo", 5)
-toggleRow(pShoot, "NS", 7, "No Spread", "noSpread", 6)
+local pShoot = page("Shoot", nil, "autoShoot")
+toggleRow(pShoot, nil, "Auto Shoot", "autoShoot", 2)
+cycleRow(pShoot, 8, "Fire Rate", "fireRate", { "Fast", "Med", "Slow" }, 3)
+toggleRow(pShoot, 9, "Instant Reload", "instantReload", 4)
+toggleRow(pShoot, 10, "Infinite Ammo", "infiniteAmmo", 5)
+toggleRow(pShoot, 7, "No Spread", "noSpread", 6)
 
-local pAuto = page("Auto", "AUT", nil, "autoTrain")
-toggleRow(pAuto, "AT", nil, "Auto Train", "autoTrain", 2)
-toggleRow(pAuto, "SL", 13, "Auto Sell", "autoSell", 3)
-cycleRow(pAuto, "SA", 13, "Sell At", "sellAt", { "10", "25", "50", "Full" }, 4)
-toggleRow(pAuto, "RG", 14, "Respawn Guard", "respawnGuard", 5)
-toggleRow(pAuto, "AF", 15, "Anti AFK", "antiAfk", 6)
+local pAuto = page("Auto", nil, "autoTrain")
+toggleRow(pAuto, nil, "Auto Train", "autoTrain", 2)
+toggleRow(pAuto, 13, "Auto Sell", "autoSell", 3)
+cycleRow(pAuto, 13, "Sell At", "sellAt", { "10", "25", "50", "Full" }, 4)
+toggleRow(pAuto, 14, "Respawn Guard", "respawnGuard", 5)
+toggleRow(pAuto, 15, "Anti AFK", "antiAfk", 6)
 
-local pCfg = page("Config", "CFG", nil, "theme")
-actionRow(pCfg, "DC", 16, "Copy Discord", function()
+local pCfg = page("Config", nil, "theme")
+actionRow(pCfg, 16, "Copy Discord", function()
     pcall(setclipboard, DISCORD)
     toast("invite copied")
 end, 2)
 
-themeRow = cycleRow(pCfg, "TH", nil, "Theme", "theme", {
+themeRow = cycleRow(pCfg, nil, "Theme", "theme", {
     "Gold", "Gold+", "Void", "Mint", "Bloodrave", "Hacker",
 }, 3, function(_, i) applyTheme(i) end)
 
-toggleRow(pCfg, "HUD", 17, "HUD Overlay", "hud", 4)
-actionRow(pCfg, "RJ", 18, "Rejoin", function() toast("rejoin not wired") end, 5)
-actionRow(pCfg, "UN", 19, "Unload", function()
+toggleRow(pCfg, 17, "HUD Overlay", "hud", 4)
+actionRow(pCfg, 18, "Rejoin", function() toast("rejoin not wired") end, 5)
+actionRow(pCfg, 19, "Unload", function()
     if hub and hub.unload then pcall(hub.unload) end
     gui:Destroy()
 end, 6)
