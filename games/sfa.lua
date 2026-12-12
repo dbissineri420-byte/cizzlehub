@@ -1,4 +1,4 @@
---// CizzleHUB · Snipe For Animals — v5.4
+--// CizzleHUB · Snipe For Animals — v5.5
 local hub = ...
 local plr = game:GetService("Players").LocalPlayer
 local pg = plr:WaitForChild("PlayerGui")
@@ -7,7 +7,7 @@ local TS = game:GetService("TweenService")
 local RunService = game:GetService("RunService")
 
 local LOGO    = "rbxassetid://126551699543223"
-local VERSION = "5.4"
+local VERSION = "5.5"
 local DISCORD = (hub and hub.discord) or "https://discord.gg/Qwq7BKEmyZ"
 local TFILE   = "cizzle_sfa_theme.txt"
 
@@ -882,7 +882,7 @@ local function equipGun()
     end
 end
 
---// fire control: a TextBox named "Fire" — NOT a GuiButton, so no MouseButton1Click
+--// fire control
 local VU = game:GetService("VirtualUser")
 local VIM
 pcall(function() VIM = game:GetService("VirtualInputManager") end)
@@ -1014,6 +1014,47 @@ local function signalTap(b)
     return any
 end
 
+local remoteCache
+local function findFireRemote()
+    if remoteCache and remoteCache.Parent then return remoteCache end
+    remoteCache = nil
+
+    local best, bestScore = nil, 0
+    for _, d in ipairs(game:GetService("ReplicatedStorage"):GetDescendants()) do
+        if d:IsA("RemoteEvent") then
+            local n = d.Name:lower()
+            local score = 0
+            if n == "fire" or n == "shoot" or n == "shot" then
+                score = 3
+            elseif n:find("fire") then
+                score = 2
+            elseif n:find("shoot") or n:find("attack") then
+                score = 1
+            end
+            if score > bestScore then
+                best, bestScore = d, score
+            end
+        end
+    end
+
+    remoteCache = best
+    return best
+end
+
+local function fireRemote(withArgs)
+    local r = findFireRemote()
+    if not r then return false end
+    local cam = workspace.CurrentCamera
+    local ok = pcall(function()
+        if withArgs and cam then
+            r:FireServer(cam.CFrame.Position, cam.CFrame.LookVector)
+        else
+            r:FireServer()
+        end
+    end)
+    return ok
+end
+
 local function pressFire()
     local path = state.firePath or "Click"
 
@@ -1026,8 +1067,12 @@ local function pressFire()
         return false
     end
 
+    if path == "Remote" then return fireRemote(false) end
+    if path == "Remote+Args" then return fireRemote(true) end
+
     local b = findFireButton()
     if not b then
+        if fireRemote(false) then return true end
         local tool = heldTool()
         if tool then
             pcall(function() tool:Activate() end)
@@ -1042,20 +1087,20 @@ local function pressFire()
     return clickVU(b)
 end
 
---// button probe
-local probe
-local function closeProbe()
-    if probe then
-        probe:Destroy()
-        probe = nil
+--// panels
+local panel
+local function closePanel()
+    if panel then
+        panel:Destroy()
+        panel = nil
     end
 end
 
-local function openProbe()
-    closeProbe()
+local function openPanel(title, items)
+    closePanel()
     local p = Instance.new("ScrollingFrame")
-    p.Size = UDim2.fromOffset(212, 176)
-    p.Position = UDim2.new(0, 12, 1, -190)
+    p.Size = UDim2.fromOffset(214, 186)
+    p.Position = UDim2.new(0, 12, 1, -200)
     p.BackgroundColor3 = TH.card
     p.BorderSizePixel = 0
     p.ScrollBarThickness = 2
@@ -1064,7 +1109,7 @@ local function openProbe()
     p.AutomaticCanvasSize = Enum.AutomaticSize.Y
     p.ZIndex = 30
     p.Parent = gui
-    probe = p
+    panel = p
     Instance.new("UICorner", p).CornerRadius = UDim.new(0, 8)
     local s = Instance.new("UIStroke")
     s.Color = TH.border
@@ -1079,9 +1124,9 @@ local function openProbe()
     lay.Padding = UDim.new(0, 2)
     lay.Parent = p
 
-    local function prow(text, fn, height, colour)
+    local function row(text, fn, height, colour)
         local b = Instance.new("TextButton")
-        b.Size = UDim2.new(1, 0, 0, height or 18)
+        b.Size = UDim2.new(1, 0, 0, height or 16)
         b.BackgroundColor3 = colour or TH.plate
         b.AutoButtonColor = false
         b.Font = Enum.Font.Gotham
@@ -1093,12 +1138,20 @@ local function openProbe()
         b.ZIndex = 30
         b.Parent = p
         Instance.new("UICorner", b).CornerRadius = UDim.new(0, 4)
-        b.MouseButton1Click:Connect(fn)
+        if fn then b.MouseButton1Click:Connect(fn) end
         return b
     end
 
-    prow("× close  ·  path: " .. tostring(state.firePath), closeProbe, 16, TH.plate2)
+    row("× close", closePanel, 15, TH.plate2)
+    row(title, nil, 14, TH.card)
 
+    for _, it in ipairs(items) do
+        row(it.text, it.fn, it.h, it.col)
+    end
+end
+
+local function scanButtons()
+    local items = {}
     local n = 0
     for _, d in ipairs(pg:GetDescendants()) do
         if n >= 26 then break end
@@ -1107,17 +1160,71 @@ local function openProbe()
             local label = d.ClassName .. " · " .. d.Name
             local txt = labelOf(d)
             if txt ~= "" then label = label .. " · " .. txt end
-            prow(label, function()
-                state.firePin = d
-                local ok = pressFire()
-                toast((ok and "tapped " or "no fire from ") .. d.Name)
-            end)
+            items[#items + 1] = {
+                text = label,
+                fn = function()
+                    state.firePin = d
+                    pressFire()
+                    toast("pinned " .. d.Name)
+                end,
+            }
         end
     end
-
-    if n == 0 then
-        prow("nothing pressable found in PlayerGui", function() end)
+    if #items == 0 then
+        items[1] = { text = "nothing pressable in PlayerGui" }
     end
+    openPanel("visible controls — tap to pin", items)
+end
+
+local function dumpGun()
+    local items = {}
+    local tool = heldTool()
+
+    if tool then
+        items[#items + 1] = { text = "TOOL: " .. tool.Name, col = TH.plate2 }
+        for _, d in ipairs(tool:GetDescendants()) do
+            local extra = ""
+            if d:IsA("ValueBase") then extra = " = " .. tostring(d.Value) end
+            items[#items + 1] = { text = "  " .. d.ClassName .. " · " .. d.Name .. extra }
+        end
+    else
+        items[#items + 1] = { text = "TOOL: none equipped" }
+    end
+
+    items[#items + 1] = { text = "" }
+    local b = findFireButton()
+    if b then
+        items[#items + 1] = { text = "CTRL: " .. b.ClassName .. " " .. b.Name, col = TH.plate2 }
+        local evs = { "InputBegan", "InputEnded", "FocusLost", "MouseButton1Down", "MouseButton1Up", "MouseButton1Click" }
+        for _, en in ipairs(evs) do
+            local ok, sig = pcall(function() return b[en] end)
+            if ok and sig then
+                local cnt = "?"
+                pcall(function()
+                    if type(getconnections) == "function" then cnt = tostring(#getconnections(sig)) end
+                end)
+                items[#items + 1] = { text = "  " .. en .. ": " .. cnt }
+            end
+        end
+    else
+        items[#items + 1] = { text = "CTRL: none found" }
+    end
+
+    items[#items + 1] = { text = "" }
+    items[#items + 1] = { text = "FIRE REMOTES:", col = TH.plate2 }
+    local found = 0
+    for _, d in ipairs(game:GetService("ReplicatedStorage"):GetDescendants()) do
+        if d:IsA("RemoteEvent") or d:IsA("RemoteFunction") then
+            local n = d.Name:lower()
+            if n:find("fire") or n:find("shoot") or n:find("attack") or n:find("shot") or n:find("hit") then
+                found = found + 1
+                items[#items + 1] = { text = "  " .. d.ClassName .. " · " .. d:GetFullName() }
+            end
+        end
+    end
+    if found == 0 then items[#items + 1] = { text = "  none" } end
+
+    openPanel("gun dump — screenshot this", items)
 end
 
 task.spawn(function()
@@ -1438,8 +1545,8 @@ local function cycleRow(parent, cell, text, key, options, order, onPick)
     state[key] = options[1]
 
     local b = Instance.new("TextButton")
-    b.Size = UDim2.fromOffset(44, 17)
-    b.Position = UDim2.new(1, -44, 0.5, -8)
+    b.Size = UDim2.fromOffset(52, 17)
+    b.Position = UDim2.new(1, -52, 0.5, -8)
     b.BackgroundColor3 = TH.plate2
     b.AutoButtonColor = false
     b.Font = Enum.Font.GothamBold
@@ -1772,28 +1879,57 @@ toggleRow(pAim, 6, "Wall Check", "wallCheck", 8)
 buildTargetList(pAim, 9)
 
 local pShoot = page("Shoot", nil, "autoShoot")
-local autoShootRow = toggleRow(pShoot, nil, "Auto Shoot", "autoShoot", 2, function(v)
+local autoShootRow = toggleRow(pShoot, nil, "Auto Shoot", "autoShoot", 1, function(v)
     if not v then return end
     if not heldTool() then
         toast("Equip a weapon before enabling auto shoot.")
     end
-    local b = findFireButton()
-    if b then
-        toast("Fire control: " .. b.ClassName .. " " .. b.Name)
-    else
-        toast("No fire control found — open Scan Buttons.")
+end)
+
+local infoLbl = Instance.new("TextLabel")
+infoLbl.Size = UDim2.new(1, 0, 0, 26)
+infoLbl.BackgroundColor3 = TH.card
+infoLbl.BorderSizePixel = 0
+infoLbl.Font = Enum.Font.Code
+infoLbl.TextSize = 7
+infoLbl.TextWrapped = true
+infoLbl.TextXAlignment = Enum.TextXAlignment.Left
+infoLbl.TextYAlignment = Enum.TextYAlignment.Top
+infoLbl.TextColor3 = TH.muted
+infoLbl.LayoutOrder = 2
+infoLbl.Text = "reading…"
+infoLbl.Parent = pShoot
+add("muted", infoLbl)
+Instance.new("UICorner", infoLbl).CornerRadius = UDim.new(0, 5)
+local ipad = Instance.new("UIPadding")
+ipad.PaddingLeft = UDim.new(0, 5)
+ipad.PaddingTop = UDim.new(0, 3)
+ipad.Parent = infoLbl
+
+task.spawn(function()
+    while gui.Parent do
+        local g = heldTool()
+        local b = findFireButton()
+        local r = findFireRemote()
+        infoLbl.Text = "gun: " .. (g and g.Name or "none")
+            .. "\nctrl: " .. (b and (b.ClassName .. " " .. b.Name) or "none")
+            .. "\nremote: " .. (r and r.Name or "none")
+            .. "\npath: " .. tostring(state.firePath)
+        task.wait(0.6)
     end
 end)
+
 cycleRow(pShoot, 8, "Fire Rate", "fireRate", { "Fast", "Med", "Slow" }, 3)
 toggleRow(pShoot, 9, "Instant Reload", "instantReload", 4)
 toggleRow(pShoot, 10, "Infinite Ammo", "infiniteAmmo", 5)
 toggleRow(pShoot, 7, "No Spread", "noSpread", 6)
-cycleRow(pShoot, nil, "Fire Path", "firePath", { "Click", "VIM", "Focus", "Signal", "Activate" }, 7)
+cycleRow(pShoot, nil, "Fire Path", "firePath", { "Click", "VIM", "Focus", "Signal", "Remote", "Remote+Args", "Activate" }, 7)
 actionRow(pShoot, 11, "Test Fire", function()
     local ok = pressFire()
-    toast(ok and ("tried path: " .. tostring(state.firePath)) or "press failed — try another path")
+    toast(ok and ("tried: " .. tostring(state.firePath)) or "press failed")
 end, 8)
-actionRow(pShoot, 12, "Scan Buttons", openProbe, 9)
+actionRow(pShoot, 12, "Dump Gun", dumpGun, 9)
+actionRow(pShoot, 13, "Scan Buttons", scanButtons, 10)
 
 local pAuto = page("Auto", nil, "autoTrain")
 toggleRow(pAuto, nil, "Auto Farm", "autoFarm", 2, function(v)
