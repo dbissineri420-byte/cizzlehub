@@ -1,4 +1,4 @@
---// CizzleHUB · Snipe For Animals — v7.3
+--// CizzleHUB · Snipe For Animals — v7.4
 local hub = ...
 local plr = game:GetService("Players").LocalPlayer
 local pg = plr:WaitForChild("PlayerGui")
@@ -8,7 +8,7 @@ local RunService = game:GetService("RunService")
 local VU = game:GetService("VirtualUser")
 
 local LOGO    = "rbxassetid://126551699543223"
-local VERSION = "7.3"
+local VERSION = "7.4"
 local DISCORD = (hub and hub.discord) or "https://discord.gg/Qwq7BKEmyZ"
 local TFILE   = "cizzle_sfa_theme.txt"
 
@@ -1049,7 +1049,7 @@ local sellDbg
 --// x: left edge 0 → right edge 1   ·   y: top 0 → bottom 1
 local SPOTS = {
     Vector2.new(0.653, 0.245),
-    Vector2.new(0.650, 0.328),
+    Vector2.new(0.668, 0.328),
 }
 local CONT_X, CONT_Y = 0.50, 0.93
 
