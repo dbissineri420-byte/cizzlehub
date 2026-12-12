@@ -9,7 +9,7 @@ local VU = game:GetService("VirtualUser")
 
 local LOGO    = "rbxassetid://126551699543223"
 local VERSION = "7.5"
-local DISCORD = (hub and hub.discord) or "https://discord.gg/Qwq7BKEmyZ"
+local DISCORD = (hub and hub.discord) or "https://discord.gg/cizzle"
 local TFILE   = "cizzle_sfa_theme.txt"
 
 local SHEET = ""
