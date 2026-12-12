@@ -1,4 +1,4 @@
---// CizzleHUB · Snipe For Animals — v5.3
+--// CizzleHUB · Snipe For Animals — v5.4
 local hub = ...
 local plr = game:GetService("Players").LocalPlayer
 local pg = plr:WaitForChild("PlayerGui")
@@ -7,7 +7,7 @@ local TS = game:GetService("TweenService")
 local RunService = game:GetService("RunService")
 
 local LOGO    = "rbxassetid://126551699543223"
-local VERSION = hub and hub.version or "5.3"
+local VERSION = "5.4"
 local DISCORD = (hub and hub.discord) or "https://discord.gg/Qwq7BKEmyZ"
 local TFILE   = "cizzle_sfa_theme.txt"
 
@@ -882,9 +882,25 @@ local function equipGun()
     end
 end
 
---// fire button: the game fires through its own GUI control, not tool:Activate()
+--// fire control: a TextBox named "Fire" — NOT a GuiButton, so no MouseButton1Click
 local VU = game:GetService("VirtualUser")
+local VIM
+pcall(function() VIM = game:GetService("VirtualInputManager") end)
 local fireBtn, fireAt = nil, 0
+
+local function isPressable(d)
+    return (d:IsA("GuiButton") or d:IsA("TextBox"))
+        and d.Visible
+        and d.AbsoluteSize.X > 4
+        and not d:IsDescendantOf(gui)
+end
+
+local function labelOf(d)
+    if d:IsA("TextButton") or d:IsA("TextBox") then
+        return tostring(d.Text)
+    end
+    return ""
+end
 
 local function ancestryScore(d)
     local score = 0
@@ -909,10 +925,9 @@ local function findFireButton()
 
     local best, bestScore = nil, -math.huge
     for _, d in ipairs(pg:GetDescendants()) do
-        if d:IsA("GuiButton") and d.Visible and d.AbsoluteSize.X > 4
-            and not d:IsDescendantOf(gui) then
+        if isPressable(d) then
             local n = d.Name:lower()
-            local t = d:IsA("TextButton") and d.Text:lower() or ""
+            local t = labelOf(d):lower()
             local score = 0
             if n == "fire" or t == "fire" then
                 score = 40
@@ -949,6 +964,56 @@ local function fireSignal(sig)
     return fired
 end
 
+local function centreOf(b)
+    return b.AbsolutePosition + b.AbsoluteSize / 2
+end
+
+local function clickVU(b)
+    local c = centreOf(b)
+    local ok = pcall(function()
+        VU:CaptureController()
+        VU:ClickButton1(c)
+    end)
+    if b:IsA("TextBox") then
+        task.wait(0.05)
+        pcall(function() b:ReleaseFocus(true) end)
+    end
+    return ok
+end
+
+local function clickVIM(b)
+    if not VIM then return false end
+    local c = centreOf(b)
+    local ok = pcall(function()
+        VIM:SendMouseButtonEvent(c.X, c.Y, 0, true, game, 1)
+        task.wait(0.09)
+        VIM:SendMouseButtonEvent(c.X, c.Y, 0, false, game, 1)
+    end)
+    return ok
+end
+
+local function focusTap(b)
+    local ok = pcall(function()
+        b:CaptureFocus()
+        task.wait(0.09)
+        b:ReleaseFocus(true)
+    end)
+    return ok
+end
+
+local function signalTap(b)
+    local any = fireSignal(b.InputBegan)
+    task.wait(0.04)
+    any = fireSignal(b.InputEnded) or any
+    if b:IsA("GuiButton") then
+        any = fireSignal(b.MouseButton1Down) or any
+        any = fireSignal(b.MouseButton1Up) or any
+        any = fireSignal(b.MouseButton1Click) or any
+    end
+    any = fireSignal(b.FocusLost) or any
+    return any
+end
+
 local function pressFire()
     local path = state.firePath or "Click"
 
@@ -962,7 +1027,6 @@ local function pressFire()
     end
 
     local b = findFireButton()
-
     if not b then
         local tool = heldTool()
         if tool then
@@ -972,19 +1036,10 @@ local function pressFire()
         return false
     end
 
-    if path == "Signal" then
-        local any = fireSignal(b.MouseButton1Down)
-        task.wait(0.04)
-        any = fireSignal(b.MouseButton1Up) or any
-        any = fireSignal(b.MouseButton1Click) or any
-        return any
-    end
-
-    local ok = pcall(function()
-        VU:CaptureController()
-        VU:ClickButton1(b.AbsolutePosition + b.AbsoluteSize / 2)
-    end)
-    return ok
+    if path == "Signal" then return signalTap(b) end
+    if path == "Focus" then return focusTap(b) end
+    if path == "VIM" then return clickVIM(b) end
+    return clickVU(b)
 end
 
 --// button probe
@@ -999,8 +1054,8 @@ end
 local function openProbe()
     closeProbe()
     local p = Instance.new("ScrollingFrame")
-    p.Size = UDim2.fromOffset(212, 172)
-    p.Position = UDim2.new(0, 12, 1, -186)
+    p.Size = UDim2.fromOffset(212, 176)
+    p.Position = UDim2.new(0, 12, 1, -190)
     p.BackgroundColor3 = TH.card
     p.BorderSizePixel = 0
     p.ScrollBarThickness = 2
@@ -1047,23 +1102,21 @@ local function openProbe()
     local n = 0
     for _, d in ipairs(pg:GetDescendants()) do
         if n >= 26 then break end
-        if d:IsA("GuiButton") and d.Visible and d.AbsoluteSize.X > 4
-            and not d:IsDescendantOf(gui) then
+        if isPressable(d) then
             n = n + 1
             local label = d.ClassName .. " · " .. d.Name
-            if d:IsA("TextButton") and d.Text ~= "" then
-                label = label .. " · " .. d.Text
-            end
+            local txt = labelOf(d)
+            if txt ~= "" then label = label .. " · " .. txt end
             prow(label, function()
                 state.firePin = d
                 local ok = pressFire()
-                toast((ok and "fired via " or "no fire from ") .. d.Name)
+                toast((ok and "tapped " or "no fire from ") .. d.Name)
             end)
         end
     end
 
     if n == 0 then
-        prow("no visible buttons found in PlayerGui", function() end)
+        prow("nothing pressable found in PlayerGui", function() end)
     end
 end
 
@@ -1726,19 +1779,19 @@ local autoShootRow = toggleRow(pShoot, nil, "Auto Shoot", "autoShoot", 2, functi
     end
     local b = findFireButton()
     if b then
-        toast("Found button: " .. b.Name)
+        toast("Fire control: " .. b.ClassName .. " " .. b.Name)
     else
-        toast("No FIRE button found — open Scan Buttons.")
+        toast("No fire control found — open Scan Buttons.")
     end
 end)
 cycleRow(pShoot, 8, "Fire Rate", "fireRate", { "Fast", "Med", "Slow" }, 3)
 toggleRow(pShoot, 9, "Instant Reload", "instantReload", 4)
 toggleRow(pShoot, 10, "Infinite Ammo", "infiniteAmmo", 5)
 toggleRow(pShoot, 7, "No Spread", "noSpread", 6)
-cycleRow(pShoot, nil, "Fire Path", "firePath", { "Click", "Signal", "Activate" }, 7)
+cycleRow(pShoot, nil, "Fire Path", "firePath", { "Click", "VIM", "Focus", "Signal", "Activate" }, 7)
 actionRow(pShoot, 11, "Test Fire", function()
     local ok = pressFire()
-    toast(ok and ("pressed via " .. tostring(state.firePath)) or "press failed — try another path")
+    toast(ok and ("tried path: " .. tostring(state.firePath)) or "press failed — try another path")
 end, 8)
 actionRow(pShoot, 12, "Scan Buttons", openProbe, 9)
 
