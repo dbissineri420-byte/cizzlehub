@@ -1,4 +1,4 @@
---// CizzleHUB · Snipe For Animals — v6.3
+--// CizzleHUB · Snipe For Animals — v6.5
 local hub = ...
 local plr = game:GetService("Players").LocalPlayer
 local pg = plr:WaitForChild("PlayerGui")
@@ -8,7 +8,7 @@ local RunService = game:GetService("RunService")
 local VU = game:GetService("VirtualUser")
 
 local LOGO    = "rbxassetid://126551699543223"
-local VERSION = "6.3"
+local VERSION = "6.5"
 local DISCORD = (hub and hub.discord) or "https://discord.gg/Qwq7BKEmyZ"
 local TFILE   = "cizzle_sfa_theme.txt"
 
@@ -919,6 +919,24 @@ local function holdAt(pos, ms)
     return ok
 end
 
+local function tapTouch(pos)
+    if not VIM then return false end
+    local id = math.random(1, 99999)
+    local ok = pcall(function()
+        VIM:SendTouchEvent(id, Enum.UserInputState.Begin, pos.X, pos.Y, game)
+        task.wait(0.03)
+        VIM:SendTouchEvent(id, Enum.UserInputState.Change, pos.X, pos.Y, game)
+        task.wait(0.05)
+        VIM:SendTouchEvent(id, Enum.UserInputState.End, pos.X, pos.Y, game)
+    end)
+    return ok
+end
+
+local function clickAt(pos)
+    tapTouch(pos)
+    tapAt(pos)
+end
+
 local function connFire(obj, evName)
     local n = 0
     pcall(function()
@@ -1026,6 +1044,11 @@ end
 --// sell popup
 local sellDbg
 
+--// clicker points, as a fraction of the screen
+--// x: left edge 0 → right edge 1   ·   y: top 0 → bottom 1
+local SELL_X, SELL_Y = 0.64, 0.23
+local CONT_X, CONT_Y = 0.50, 0.93
+
 local function textOf(d)
     local ok, t = pcall(function() return d.Text end)
     if ok and type(t) == "string" then return t:lower() end
@@ -1063,97 +1086,56 @@ local function findSellButton()
     return fallback
 end
 
-local function tapContinue()
+local function viewport()
     local cam = workspace.CurrentCamera
-    if not cam then return end
-    local vp = cam.ViewportSize
-    tapAt(Vector2.new(vp.X * 0.5, vp.Y * 0.93))
-    tapAt(Vector2.new(vp.X * 0.68, vp.Y * 0.86))
-    tapAt(Vector2.new(vp.X * 0.5, vp.Y * 0.6))
+    return cam and cam.ViewportSize or Vector2.new(1280, 720)
 end
 
-local function pressSell(b)
-    if not b then return 0 end
-
-    local target = b
-    for _, d in ipairs(b:GetDescendants()) do
-        if (d:IsA("GuiButton") or d:IsA("TextBox")) and d.Visible then target = d end
-    end
-
-    local fired = connFireAll(target)
-    if target ~= b then fired = fired + connFireAll(b) end
-
-    local p = b.Parent
-    local depth = 0
-    while p and depth < 3 and not p:IsA("ScreenGui") do
-        fired = fired + connFireAll(p)
-        p = p.Parent
-        depth = depth + 1
-    end
-
-    local c = b.AbsolutePosition + b.AbsoluteSize / 2
-    tapAt(c)
-    tapAt(c + Vector2.new(-14, 0))
-    tapAt(c + Vector2.new(14, 0))
-    holdAt(c, 160)
-    pcall(function()
-        VU:CaptureController()
-        VU:ClickButton1(c)
-    end)
-
-    return fired
-end
-
-local sellAt, sellTries, sellLastFired = 0, 0, 0
-
-local function runSellCycle()
-    local g = sellGui()
-    if not g then return false end
+local function sellPoint()
     local b = findSellButton()
-
-    if state.autoSell then
-        sellLastFired = pressSell(b)
-        if b then
-            state.kills = (state.kills or 0) + 1
-            status.Text = "selling"
-        else
-            tapContinue()
-            status.Text = "no sell button"
-        end
-    else
-        tapContinue()
-        status.Text = "continuing"
-    end
-    state.screenAt = os.clock()
-    return true
+    if b then return b.AbsolutePosition + b.AbsoluteSize / 2 end
+    local vp = viewport()
+    return Vector2.new(vp.X * SELL_X, vp.Y * SELL_Y)
 end
+
+local function continuePoint()
+    local vp = viewport()
+    return Vector2.new(vp.X * CONT_X, vp.Y * CONT_Y)
+end
+
+--// the clicker: no detection gate, taps on a fixed beat
+local TAP_EVERY = 0.16
+local tapAt2, taps = 0, 0
 
 task.spawn(function()
     while gui.Parent do
-        task.wait(0.2)
-        if not (state.autoFarm or state.autoShoot or state.autoClicker) then
-            sellTries = 0
+        task.wait(0.02)
+        if not (state.autoSell or state.autoFarm) then
+            if sellDbg then sellDbg.Text = "clicker: off" end
             continue
         end
-        if os.clock() - sellAt < 0.6 then continue end
+        if os.clock() - tapAt2 < TAP_EVERY then continue end
+        tapAt2 = os.clock()
+        taps = taps + 1
 
-        local g = sellGui()
-        if not g then
-            sellTries = 0
-            if sellDbg then sellDbg.Text = "screen: none" end
-            continue
-        end
-
-        local b = findSellButton()
-        if sellDbg then
-            sellDbg.Text = "screen: " .. g.Name .. " · btn: " .. (b and b.Name or "none")
-                .. " · conns: " .. tostring(sellLastFired) .. " · " .. sellTries
-        end
-
-        if sellTries >= 40 then continue end
-        sellAt = os.clock()
-        sellTries = sellTries + 1
-        runSellCycle()
+        local ok, err = pcall(function()
+            if state.autoSell then
+                local p = sellPoint()
+                clickAt(p)
+                state.kills = (state.kills or 0) + 1
+                if sellDbg then
+                    sellDbg.Text = "tapping sell " .. math.floor(p.X) .. "," .. math.floor(p.Y) .. " · " .. taps
+                end
+            else
+                local p = continuePoint()
+                clickAt(p)
+                if sellDbg then
+                    sellDbg.Text = "tapping continue " .. math.floor(p.X) .. "," .. math.floor(p.Y) .. " · " .. taps
+                end
+            end
+            if sellGui() then state.screenAt = os.clock() end
+        end)
+        if not ok and sellDbg then sellDbg.Text = "err: " .. tostring(err) end
     end
 end)
 
@@ -1904,24 +1886,13 @@ sellDbg.TextSize = 7
 sellDbg.TextXAlignment = Enum.TextXAlignment.Left
 sellDbg.TextColor3 = TH.muted
 sellDbg.LayoutOrder = 4
-sellDbg.Text = "screen: none"
+sellDbg.Text = "clicker: off"
 sellDbg.Parent = pAuto
 add("muted", sellDbg)
 
-actionRow(pAuto, nil, "Sell Now", function()
-    local g = sellGui()
-    if not g then
-        toast("no sell screen up")
-        return
-    end
-    local b = findSellButton()
-    local n = pressSell(b)
-    toast("fired " .. tostring(n) .. " conns on " .. (b and b.Name or "nil"))
-end, 5)
-
-toggleRow(pAuto, 14, "Auto Upgrade Dummy", "autoUpDummy", 6)
-toggleRow(pAuto, 13, "Auto Upgrade Guns", "autoUpGuns", 7)
-toggleRow(pAuto, 15, "Anti AFK", "antiAfk", 8)
+toggleRow(pAuto, 14, "Auto Upgrade Dummy", "autoUpDummy", 5)
+toggleRow(pAuto, 13, "Auto Upgrade Guns", "autoUpGuns", 6)
+toggleRow(pAuto, 15, "Anti AFK", "antiAfk", 7)
 
 local pCfg = page("Config", nil, "theme")
 actionRow(pCfg, 16, "Copy Discord", function()
@@ -2018,4 +1989,4 @@ pcall(function()
 end)
 
 toast("Snipe For Animals · v" .. VERSION)
-print("[CizzleHUB/sfa] loaded, place " .. CizzlePlaceId)
+print("[CizzleHUB/sfa] loaded, place " .. tostring(game.PlaceId))
