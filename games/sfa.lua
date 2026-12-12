@@ -1,4 +1,4 @@
---// CizzleHUB · Snipe For Animals — UI shell v4.0
+--// CizzleHUB · Snipe For Animals — UI shell v4.1
 local hub = ...
 local plr = game:GetService("Players").LocalPlayer
 local pg = plr:WaitForChild("PlayerGui")
@@ -6,7 +6,7 @@ local UIS = game:GetService("UserInputService")
 local TS = game:GetService("TweenService")
 
 local LOGO    = "rbxassetid://126551699543223"
-local VERSION = hub and hub.version or "4.0"
+local VERSION = hub and hub.version or "4.1"
 local DISCORD = (hub and hub.discord) or "https://discord.gg/Qwq7BKEmyZ"
 local TFILE   = "cizzle_sfa_theme.txt"
 
@@ -90,6 +90,50 @@ local function toast(msg)
     task.delay(3, function() t:Destroy() end)
 end
 
+local TeleportService = game:GetService("TeleportService")
+local LOADER_URL = "https://raw.githubusercontent.com/dbissineri420-byte/cizzlehub/main/loader.lua"
+
+local function queueLoader()
+    local line = 'loadstring(game:HttpGet("' .. LOADER_URL .. '"))()'
+    local done = false
+    pcall(function()
+        if type(queue_on_teleport) == "function" then
+            queue_on_teleport(line)
+            done = true
+        end
+    end)
+    if done then return true end
+    pcall(function()
+        if syn and syn.queue_on_teleport then
+            syn.queue_on_teleport(line)
+            done = true
+        end
+    end)
+    if done then return true end
+    pcall(function()
+        if fluxus and fluxus.queue_on_teleport then
+            fluxus.queue_on_teleport(line)
+            done = true
+        end
+    end)
+    return done
+end
+
+local function rejoin()
+    local queued = queueLoader()
+    toast(queued and "rejoining…" or "rejoining (hub won't reopen)")
+    local ok = pcall(function()
+        if game.JobId ~= "" then
+            TeleportService:TeleportToPlaceInstance(game.PlaceId, game.JobId, plr)
+        else
+            TeleportService:Teleport(game.PlaceId, plr)
+        end
+    end)
+    if not ok then
+        pcall(function() TeleportService:Teleport(game.PlaceId, plr) end)
+    end
+end
+
 local gui = Instance.new("ScreenGui")
 gui.Name = "CizzleSFA"
 gui.IgnoreGuiInset = true
@@ -139,7 +183,6 @@ task.spawn(function()
     end
 end)
 
---// icon: image only, no letter fallback
 local function iconInto(parent, size, key, cell, centered)
     local src = key and EXTRA[key]
     local useSheet = (not src or src == "") and SHEET ~= "" and cell
@@ -344,6 +387,161 @@ bst.Color = TH.gdark
 bst.Parent = bubble
 add("accentStroke", bst)
 
+--// HUD overlay
+local hud = Instance.new("Frame")
+hud.Size = UDim2.fromOffset(150, 112)
+hud.Position = UDim2.new(1, -162, 0, 14)
+hud.BackgroundColor3 = TH.card
+hud.BorderSizePixel = 0
+hud.Visible = false
+hud.Parent = gui
+Instance.new("UICorner", hud).CornerRadius = UDim.new(0, 10)
+
+local hudStroke = Instance.new("UIStroke")
+hudStroke.Color = TH.border
+hudStroke.Transparency = 0.15
+hudStroke.Parent = hud
+add("border", hudStroke)
+
+table.insert(repainters, function()
+    hud.BackgroundColor3 = TH.card
+    hudStroke.Color = TH.border
+end)
+
+local hudHead = Instance.new("Frame")
+hudHead.Size = UDim2.new(1, 0, 0, 18)
+hudHead.BackgroundTransparency = 1
+hudHead.Active = true
+hudHead.Parent = hud
+
+local hudTitle = Instance.new("TextLabel")
+hudTitle.Size = UDim2.new(1, -26, 1, 0)
+hudTitle.Position = UDim2.new(0, 8, 0, 0)
+hudTitle.BackgroundTransparency = 1
+hudTitle.Font = Enum.Font.GothamBold
+hudTitle.TextSize = 7
+hudTitle.TextXAlignment = Enum.TextXAlignment.Left
+hudTitle.TextColor3 = TH.muted
+hudTitle.Text = "HUD"
+hudTitle.Parent = hudHead
+add("muted", hudTitle)
+
+local hudHide = Instance.new("TextButton")
+hudHide.Size = UDim2.fromOffset(14, 14)
+hudHide.Position = UDim2.new(1, -18, 0, 2)
+hudHide.BackgroundTransparency = 1
+hudHide.Font = Enum.Font.GothamBold
+hudHide.TextSize = 10
+hudHide.TextColor3 = TH.muted
+hudHide.AutoButtonColor = false
+hudHide.Text = "×"
+hudHide.Parent = hudHead
+add("muted", hudHide)
+
+local hudVals = {}
+
+local function hudRow(y, label, key)
+    local l = Instance.new("TextLabel")
+    l.Size = UDim2.fromOffset(64, 13)
+    l.Position = UDim2.new(0, 8, 0, y)
+    l.BackgroundTransparency = 1
+    l.Font = Enum.Font.Gotham
+    l.TextSize = 8
+    l.TextXAlignment = Enum.TextXAlignment.Left
+    l.TextColor3 = TH.muted
+    l.Text = label
+    l.Parent = hud
+    add("muted", l)
+
+    local v = Instance.new("TextLabel")
+    v.Size = UDim2.new(1, -80, 0, 13)
+    v.Position = UDim2.new(0, 72, 0, y)
+    v.BackgroundTransparency = 1
+    v.Font = Enum.Font.GothamBold
+    v.TextSize = 8
+    v.TextXAlignment = Enum.TextXAlignment.Right
+    v.TextColor3 = TH.accent
+    v.Text = "—"
+    v.Parent = hud
+    add("accentText", v)
+    hudVals[key] = v
+end
+
+hudRow(20, "TARGET", "target")
+hudRow(34, "KILLS", "kills")
+hudRow(48, "CASH", "cash")
+hudRow(62, "PING", "ping")
+
+local hudRejoin = Instance.new("TextButton")
+hudRejoin.Size = UDim2.new(1, -16, 0, 18)
+hudRejoin.Position = UDim2.new(0, 8, 1, -26)
+hudRejoin.BackgroundColor3 = TH.accent
+hudRejoin.AutoButtonColor = false
+hudRejoin.Font = Enum.Font.GothamBold
+hudRejoin.TextSize = 8
+hudRejoin.TextColor3 = TH.ink
+hudRejoin.Text = "REJOIN"
+hudRejoin.Parent = hud
+Instance.new("UICorner", hudRejoin).CornerRadius = UDim.new(0, 5)
+sheen(grad(hudRejoin))
+table.insert(repainters, function()
+    hudRejoin.BackgroundColor3 = TH.accent
+    hudRejoin.TextColor3 = TH.ink
+end)
+hudRejoin.MouseButton1Click:Connect(rejoin)
+
+task.spawn(function()
+    while hud.Parent do
+        if hud.Visible then
+            local ok, p = pcall(function()
+                return game:GetService("Stats").Network.ServerStatsItem["Data Ping"]:GetValue()
+            end)
+            hudVals.ping.Text = (ok and p) and (math.floor(p) .. " ms") or "—"
+            hudVals.kills.Text = tostring(state.kills or 0)
+            hudVals.cash.Text = tostring(state.cash or 0)
+            hudVals.target.Text = tostring(state.target or "—")
+        end
+        task.wait(0.7)
+    end
+end)
+
+local hudDrag, hudFrom, hudGrab, hudTouch = false, nil, Vector2.zero, nil
+
+hudHead.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1
+        or input.UserInputType == Enum.UserInputType.Touch then
+        hudDrag = true
+        hudFrom = input.Position
+        hudTouch = input.UserInputType == Enum.UserInputType.Touch and input or nil
+        hudGrab = Vector2.new(input.Position.X - hud.AbsolutePosition.X, input.Position.Y - hud.AbsolutePosition.Y)
+    end
+end)
+
+UIS.InputChanged:Connect(function(input)
+    if not hudDrag then return end
+    local isMouse = input.UserInputType == Enum.UserInputType.MouseMovement
+    local isTouch = input.UserInputType == Enum.UserInputType.Touch and hudTouch ~= nil and input == hudTouch
+    if not isMouse and not isTouch then return end
+    if (input.Position - hudFrom).Magnitude < 22 then return end
+
+    local cam = workspace.CurrentCamera
+    if not cam then return end
+    local vp = cam.ViewportSize
+    local sz = hud.AbsoluteSize
+    hud.Position = UDim2.fromOffset(
+        math.clamp(input.Position.X - hudGrab.X, 0, math.max(vp.X - sz.X, 0)),
+        math.clamp(input.Position.Y - hudGrab.Y, 0, math.max(vp.Y - sz.Y, 0))
+    )
+end)
+
+UIS.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1
+        or input.UserInputType == Enum.UserInputType.Touch then
+        hudDrag = false
+        hudTouch = nil
+    end
+end)
+
 local pages = {}
 local tabs = {}
 
@@ -462,7 +660,7 @@ local function rowLabel(r, key, cell, text)
     return l
 end
 
-local function toggleRow(parent, cell, text, key, order)
+local function toggleRow(parent, cell, text, key, order, onToggle)
     local r = rowFrame(parent, order)
     rowLabel(r, key, cell, text)
 
@@ -504,14 +702,19 @@ local function toggleRow(parent, cell, text, key, order)
     end
     table.insert(repainters, paint)
 
-    sw.MouseButton1Click:Connect(function()
-        on = not on
-        state[key] = on
-        paint(true)
-        print("[CizzleHUB/sfa] " .. key .. " = " .. tostring(on))
-        status.Text = key .. " → " .. (on and "ON" or "OFF") .. " (stub)"
-    end)
-    return r
+    local function setOn(v, animate, silent)
+        on = v
+        state[key] = v
+        paint(animate)
+        if not silent then
+            print("[CizzleHUB/sfa] " .. key .. " = " .. tostring(v))
+            status.Text = key .. " → " .. (v and "ON" or "OFF") .. " (stub)"
+        end
+        if onToggle then onToggle(v) end
+    end
+
+    sw.MouseButton1Click:Connect(function() setOn(not on, true) end)
+    return { row = r, set = setOn }
 end
 
 local function cycleRow(parent, cell, text, key, options, order, onPick)
@@ -654,8 +857,15 @@ themeRow = cycleRow(pCfg, nil, "Theme", "theme", {
     "Gold", "Gold+", "Void", "Mint", "Bloodrave", "Hacker",
 }, 3, function(_, i) applyTheme(i) end)
 
-toggleRow(pCfg, 17, "HUD Overlay", "hud", 4)
-actionRow(pCfg, 18, "Rejoin", function() toast("rejoin not wired") end, 5)
+local hudToggle = toggleRow(pCfg, 17, "HUD Overlay", "hud", 4, function(v)
+    hud.Visible = v
+end)
+
+hudHide.MouseButton1Click:Connect(function()
+    hudToggle.set(false, true, true)
+end)
+
+actionRow(pCfg, 18, "Rejoin", rejoin, 5)
 actionRow(pCfg, 19, "Unload", function()
     if hub and hub.unload then pcall(hub.unload) end
     gui:Destroy()
