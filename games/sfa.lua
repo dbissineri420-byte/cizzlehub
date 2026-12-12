@@ -1,4 +1,4 @@
---// CizzleHUB · Snipe For Animals — v5.9
+--// CizzleHUB · Snipe For Animals — v6.0
 local hub = ...
 local plr = game:GetService("Players").LocalPlayer
 local pg = plr:WaitForChild("PlayerGui")
@@ -8,7 +8,7 @@ local RunService = game:GetService("RunService")
 local VU = game:GetService("VirtualUser")
 
 local LOGO    = "rbxassetid://126551699543223"
-local VERSION = "5.9"
+local VERSION = "6.0"
 local DISCORD = (hub and hub.discord) or "https://discord.gg/Qwq7BKEmyZ"
 local TFILE   = "cizzle_sfa_theme.txt"
 
@@ -894,10 +894,55 @@ local function equipGun()
     if pick then pcall(function() hum:EquipTool(pick) end) end
 end
 
---// fire control — VIM press only
+--// input helpers
 local VIM
 pcall(function() VIM = game:GetService("VirtualInputManager") end)
 local fireBtn, fireAt = nil, 0
+
+local function tapAt(pos)
+    if not VIM then return false end
+    local ok = pcall(function()
+        VIM:SendMouseButtonEvent(pos.X, pos.Y, 0, true, game, 1)
+        task.wait(0.05)
+        VIM:SendMouseButtonEvent(pos.X, pos.Y, 0, false, game, 1)
+    end)
+    return ok
+end
+
+local function clickVU(pos)
+    return pcall(function()
+        VU:CaptureController()
+        VU:ClickButton1(pos)
+    end)
+end
+
+local function connFire(obj, evName)
+    local n = 0
+    pcall(function()
+        local sig = obj[evName]
+        if sig and type(getconnections) == "function" then
+            for _, c in ipairs(getconnections(sig)) do
+                pcall(function() c:Fire() end)
+                n = n + 1
+            end
+        end
+    end)
+    return n
+end
+
+local function connFireAll(obj)
+    local n = 0
+    for _, ev in ipairs({ "Activated", "MouseButton1Click", "MouseButton1Down", "InputBegan", "InputEnded" }) do
+        n = n + connFire(obj, ev)
+    end
+    if obj:IsA("TextBox") then
+        pcall(function() obj:CaptureFocus() end)
+        task.wait(0.03)
+        pcall(function() obj:ReleaseFocus(true) end)
+        n = n + connFire(obj, "FocusLost")
+    end
+    return n
+end
 
 local function isPressable(d)
     return (d:IsA("GuiButton") or d:IsA("TextBox"))
@@ -960,27 +1005,18 @@ local function findFireButton()
     return best
 end
 
-local function tapAt(pos)
-    if not VIM then return false end
-    local ok = pcall(function()
-        VIM:SendMouseButtonEvent(pos.X, pos.Y, 0, true, game, 1)
-        task.wait(0.07)
-        VIM:SendMouseButtonEvent(pos.X, pos.Y, 0, false, game, 1)
-    end)
-    return ok
-end
-
+--// press fire with every method at once
 local function pressFire()
     local b = findFireButton()
-    if not b then
-        local tool = heldTool()
-        if tool then
-            pcall(function() tool:Activate() end)
-            return true
-        end
-        return false
+    if b then
+        connFireAll(b)
+        local c = b.AbsolutePosition + b.AbsoluteSize / 2
+        tapAt(c)
+        clickVU(c)
     end
-    return tapAt(b.AbsolutePosition + b.AbsoluteSize / 2)
+    local tool = heldTool()
+    if tool then pcall(function() tool:Activate() end) end
+    return b ~= nil or tool ~= nil
 end
 
 --// sell screen
@@ -992,6 +1028,15 @@ local function textOf(d)
     return ""
 end
 
+local CONTINUE_WORDS = { "continue", "click to", "tap to", "tap anywhere", "skip" }
+
+local function hasContinue(t)
+    for _, w in ipairs(CONTINUE_WORDS) do
+        if t:find(w, 1, true) then return true end
+    end
+    return false
+end
+
 local function findSellButton()
     local best, bestScore = nil, 0
     for _, d in ipairs(pg:GetDescendants()) do
@@ -1001,8 +1046,8 @@ local function findSellButton()
             local t = textOf(d)
             local n = d.Name:lower()
             local score = 0
-            if t:find("sell") then score = 3
-            elseif n:find("sell") then score = 2 end
+            if t:find("sell", 1, true) then score = 3
+            elseif n:find("sell", 1, true) then score = 2 end
             if score > bestScore then
                 best, bestScore = d, score
             end
@@ -1011,66 +1056,61 @@ local function findSellButton()
     return best
 end
 
-local function sellScreenUp()
+local function continueText()
     for _, d in ipairs(pg:GetDescendants()) do
         if not d:IsDescendantOf(gui) and d.Visible then
             local t = textOf(d)
-            if t:find("tap to continue") or t:find("tap anywhere") or t:find("tap to") then
-                return true
+            if t ~= "" and hasContinue(t) then return t end
+        end
+    end
+    return nil
+end
+
+local function fullScreenThing()
+    local cam = workspace.CurrentCamera
+    if not cam then return nil end
+    local vp = cam.ViewportSize
+    local best, bestArea = nil, 0
+    for _, d in ipairs(pg:GetDescendants()) do
+        if d:IsA("GuiObject") and d.Visible and not d:IsDescendantOf(gui) then
+            local a = d.AbsoluteSize.X * d.AbsoluteSize.Y
+            if d.AbsoluteSize.X >= vp.X * 0.7 and a > bestArea then
+                best, bestArea = d, a
             end
         end
     end
-    return false
+    return best
 end
 
-local function connFire(obj, evName)
-    local n = 0
-    pcall(function()
-        local sig = obj[evName]
-        if sig and type(getconnections) == "function" then
-            for _, c in ipairs(getconnections(sig)) do
-                pcall(function() c:Fire() end)
-                n = n + 1
-            end
-        end
-    end)
-    return n
+local function tapPoints()
+    local cam = workspace.CurrentCamera
+    if not cam then return {} end
+    local vp = cam.ViewportSize
+    return {
+        Vector2.new(vp.X * 0.68, vp.Y * 0.86),
+        Vector2.new(vp.X * 0.5, vp.Y * 0.93),
+        Vector2.new(vp.X * 0.5, vp.Y * 0.5),
+    }
 end
 
-local function pressSell()
-    local b = findSellButton()
+local function pressSell(b)
     if not b then return false end
-
-    local fired = 0
-    for _, ev in ipairs({ "Activated", "MouseButton1Click", "MouseButton1Down", "InputBegan", "InputEnded" }) do
-        fired = fired + connFire(b, ev)
-    end
-    if b:IsA("TextBox") then
-        pcall(function() b:CaptureFocus() end)
-        task.wait(0.04)
-        pcall(function() b:ReleaseFocus(true) end)
-        fired = fired + connFire(b, "FocusLost")
-    end
-
-    if fired > 0 then return true end
-
+    connFireAll(b)
     local c = b.AbsolutePosition + b.AbsoluteSize / 2
     tapAt(c)
-    tapAt(c + Vector2.new(-10, 0))
-    tapAt(c + Vector2.new(10, 0))
+    clickVU(c)
+    tapAt(c + Vector2.new(-12, 0))
+    tapAt(c + Vector2.new(12, 0))
     return true
 end
 
 local function tapContinue()
-    local cam = workspace.CurrentCamera
-    if not cam then return false end
-    local vp = cam.ViewportSize
-    tapAt(Vector2.new(vp.X * 0.68, vp.Y * 0.86))
-    tapAt(Vector2.new(vp.X * 0.5, vp.Y * 0.93))
-    pcall(function()
-        VU:CaptureController()
-        VU:ClickButton1(Vector2.new(vp.X * 0.5, vp.Y * 0.5))
-    end)
+    local big = fullScreenThing()
+    if big then connFireAll(big) end
+    for _, p in ipairs(tapPoints()) do
+        tapAt(p)
+        clickVU(p)
+    end
     return true
 end
 
@@ -1083,27 +1123,30 @@ task.spawn(function()
             sellTries = 0
             continue
         end
-        if os.clock() - sellAt < 0.7 then continue end
+        if os.clock() - sellAt < 0.6 then continue end
 
-        if not sellScreenUp() then
+        local btn = findSellButton()
+        local txt = continueText()
+        local up = (btn ~= nil) or (txt ~= nil)
+
+        if not up then
             sellTries = 0
             if sellDbg then sellDbg.Text = "screen: none" end
             continue
         end
 
         if sellDbg then
-            local b = findSellButton()
-            sellDbg.Text = "screen: up · sell btn: " .. (b and b.Name or "none") .. " · try " .. sellTries
+            sellDbg.Text = "screen: " .. (txt or "?") .. " · btn: " .. (btn and btn.Name or "none") .. " · " .. sellTries
         end
 
-        if sellTries >= 12 then continue end
+        if sellTries >= 40 then continue end
 
         sellAt = os.clock()
         sellTries = sellTries + 1
         state.screenAt = os.clock()
 
         if state.autoSell then
-            if pressSell() then
+            if pressSell(btn) then
                 state.kills = (state.kills or 0) + 1
                 status.Text = "selling"
             else
