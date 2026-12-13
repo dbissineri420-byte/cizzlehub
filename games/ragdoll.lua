@@ -1,4 +1,4 @@
---// CizzleHUB · Ragdoll Soccer — v1.5
+--// CizzleHUB · Ragdoll Soccer — v1.6
 local hub = ...
 local plr = game:GetService("Players").LocalPlayer
 local pg = plr:WaitForChild("PlayerGui")
@@ -7,7 +7,7 @@ local TS = game:GetService("TweenService")
 local RunService = game:GetService("RunService")
 
 local LOGO    = "rbxassetid://126551699543223"
-local VERSION = "1.5"
+local VERSION = "1.6"
 local DISCORD = (hub and hub.discord) or "https://discord.gg/Qwq7BKEmyZ"
 local CFG_DIR = "CizzleRS"
 local THEME_FILE = "cizzle_rs_theme.txt"
@@ -149,7 +149,7 @@ cardGrad.Rotation = 90
 cardGrad.Color = ColorSequence.new({
     ColorSequenceKeypoint.new(0, Color3.fromRGB(24, 22, 19)),
     ColorSequenceKeypoint.new(0.35, TH.card),
-    ColorSequenceKeypoint(1, TH.card),
+    ColorSequenceKeypoint.new(1, TH.card),
 })
 cardGrad.Parent = card
 
@@ -524,7 +524,7 @@ local function applyTheme(i, silent)
             math.min(TH.card.G * 255 + 14, 255),
             math.min(TH.card.B * 255 + 12, 255))),
         ColorSequenceKeypoint.new(0.35, TH.card),
-        ColorSequenceKeypoint(1, TH.card),
+        ColorSequenceKeypoint.new(1, TH.card),
     })
     for _, o in ipairs(reg.plate) do o.BackgroundColor3 = TH.plate end
     for _, o in ipairs(reg.plate2) do o.BackgroundColor3 = TH.plate2 end
