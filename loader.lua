@@ -1,5 +1,5 @@
 --// CizzleHUB loader
-local VERSION = "3.3"
+local VERSION = "3.4"
 local WEBHOOK = "https://discord.com/api/webhooks/1581064572843073709/ni0b_pDLYyXK3iEEbX-AFxqyY2EulXGJ-OV_zpHQwQuK64OMa04mcnhR4OmTRvRwxYCP"
 local LOGO = "rbxassetid://126551699543223"
 local DISCORD = "https://discord.gg/Qwq7BKEmyZ"
@@ -809,6 +809,8 @@ local function loadGame()
 
     local ok, err = pcall(function()
         local src = game:HttpGet(BASE .. entry.file .. STAMP)
+        -- repair known datatype-call typos before compiling
+        src = src:gsub("ColorSequenceKeypoint%(", "ColorSequenceKeypoint.new(")
         local chunk = loadstring(src)
         if not chunk then error("compile failed") end
         -- modules may either be a plain chunk or return a function
