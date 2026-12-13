@@ -1,4 +1,4 @@
---// CizzleHUB · Ragdoll Soccer — v0.4 (GUI ONLY)
+--// CizzleHUB · Ragdoll Soccer — v0.5 (GUI ONLY)
 local hub = ...
 local plr = game:GetService("Players").LocalPlayer
 local pg = plr:WaitForChild("PlayerGui")
@@ -6,7 +6,7 @@ local UIS = game:GetService("UserInputService")
 local TS = game:GetService("TweenService")
 
 local LOGO    = "rbxassetid://126551699543223"
-local VERSION = "0.4"
+local VERSION = "0.5"
 local DISCORD = (hub and hub.discord) or "https://discord.gg/Qwq7BKEmyZ"
 
 local THEMES = {
@@ -104,8 +104,8 @@ gs.Parent = glow
 add("border", gs)
 
 local card = Instance.new("Frame")
-card.Size = UDim2.fromOffset(330, 452)
-card.Position = UDim2.new(0, 10, 0.5, -226)
+card.Size = UDim2.fromOffset(330, 300)
+card.Position = UDim2.new(0, 10, 0.5, -150)
 card.BackgroundColor3 = TH.card
 card.BorderSizePixel = 0
 card.ClipsDescendants = true
@@ -121,7 +121,7 @@ task.defer(function()
     if not cam then return end
     local vp = cam.ViewportSize
     local sz = card.AbsoluteSize
-    if sz.X < 1 then sz = Vector2.new(330, 452) end
+    if sz.X < 1 then sz = Vector2.new(330, 300) end
     card.Position = UDim2.fromOffset(
         math.clamp(10, 0, math.max(vp.X - sz.X, 0)),
         math.clamp((vp.Y - sz.Y) / 2, 0, math.max(vp.Y - sz.Y, 0))
@@ -232,7 +232,7 @@ add("plate", stripRule)
 
 --// columns
 local content = Instance.new("ScrollingFrame")
-content.Size = UDim2.fromOffset(206, 380)
+content.Size = UDim2.fromOffset(206, 228)
 content.Position = UDim2.new(0, 8, 0, 50)
 content.BackgroundTransparency = 1
 content.BorderSizePixel = 0
@@ -245,7 +245,7 @@ content.ElasticBehavior = Enum.ElasticBehavior.WhenScrollable
 content.Parent = card
 
 local rightCol = Instance.new("Frame")
-rightCol.Size = UDim2.fromOffset(104, 380)
+rightCol.Size = UDim2.fromOffset(104, 228)
 rightCol.Position = UDim2.new(0, 218, 0, 50)
 rightCol.BackgroundTransparency = 1
 rightCol.Parent = card
@@ -256,7 +256,7 @@ rlay.Parent = rightCol
 
 local status = Instance.new("TextLabel")
 status.Size = UDim2.new(1, -70, 0, 10)
-status.Position = UDim2.new(0, 8, 1, -13)
+status.Position = UDim2.new(0, 8, 1, -12)
 status.BackgroundTransparency = 1
 status.Font = Enum.Font.Gotham
 status.TextSize = 7
@@ -268,7 +268,7 @@ add("muted", status)
 
 local foot = Instance.new("TextLabel")
 foot.Size = UDim2.fromOffset(60, 10)
-foot.Position = UDim2.new(1, -68, 1, -13)
+foot.Position = UDim2.new(1, -68, 1, -12)
 foot.BackgroundTransparency = 1
 foot.Font = Enum.Font.Gotham
 foot.TextSize = 6
@@ -357,7 +357,7 @@ local function pair(parent, aText, aFn, bText, bFn, order)
     local function half(text, x, fn)
         local b = Instance.new("TextButton")
         b.Size = UDim2.new(0.5, -2, 1, 0)
-        b.Position = UDim2.new(0, x, 0, 0)
+        b.Position = UDim2.new(x, 0, 0, 0)
         b.BackgroundColor3 = TH.plate
         b.AutoButtonColor = false
         b.Font = Enum.Font.Gotham
@@ -617,7 +617,7 @@ local ok, err = pcall(function()
     btn(d1, "Auto Tackle", 2, nil)
     btn(d1, "Auto Slide  ·  box safety", 3, nil)
     btn(d1, "Ball Chase", 4, nil)
-    local d2 = grp(d2 or pDef, "Tackle", 2)
+    local d2 = grp(pDef, "Tackle", 2)
     sld(d2, "Tackle Delay", "tackleDelay", 0, 200, 2)
     sld(d2, "Chase Range", "chaseRange", 5, 80, 3)
     local d3 = grp(pDef, "Safety", 3)
@@ -673,7 +673,7 @@ local ok, err = pcall(function()
     clay.FillDirection = Enum.FillDirection.Horizontal
     clay.Padding = UDim.new(0, 3)
     clay.Parent = chips
-    for i, t in ipairs(THEMES) do
+    for _, t in ipairs(THEMES) do
         local c = Instance.new("TextButton")
         c.Size = UDim2.fromOffset(0, 15)
         c.AutomaticSize = Enum.AutomaticSize.X
@@ -690,7 +690,7 @@ local ok, err = pcall(function()
         c.MouseButton1Click:Connect(function() status.Text = "theme " .. t.name end)
     end
 
-    --// right column — always visible
+    --// right column
     local c1 = grp(rightCol, "Config", 1)
     txt(c1, "Config Name", "cfgName", 2)
     local pick = Instance.new("Frame")
@@ -814,5 +814,5 @@ UIS.InputEnded:Connect(function(input)
     activeTouch = nil
 end)
 
-toast("Ragdoll Soccer · v" .. VERSION)
+toast("Ragdoll Soccer · " .. VERSION)
 print("[CizzleHUB/rs] gui only, place " .. tostring(game.PlaceId))
