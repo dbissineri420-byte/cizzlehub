@@ -1,5 +1,5 @@
 --// CizzleHUB loader
-local VERSION = "3.2"
+local VERSION = "3.3"
 local WEBHOOK = "https://discord.com/api/webhooks/1581064572843073709/ni0b_pDLYyXK3iEEbX-AFxqyY2EulXGJ-OV_zpHQwQuK64OMa04mcnhR4OmTRvRwxYCP"
 local LOGO = "rbxassetid://126551699543223"
 local DISCORD = "https://discord.gg/Qwq7BKEmyZ"
@@ -20,6 +20,31 @@ local GAMES = {
     [106931373443671] = { name = "Ragdoll Soccer", file = "games/ragdoll.lua" },
     [1] = { name = "TEST GAME", file = "games/test.lua" },
 }
+
+-- mirror every key as a string so a string PlaceId still resolves
+do
+    local snap = {}
+    for k, v in pairs(GAMES) do snap[k] = v end
+    for k, v in pairs(snap) do GAMES[tostring(k)] = v end
+end
+
+-- fallback on the experience id, so the lobby and any sub-place both resolve
+local BY_GID = {
+    [10770730129] = GAMES[106931373443671],
+}
+
+local function resolveGame()
+    local pid = game.PlaceId
+    local e = GAMES[pid] or GAMES[tostring(pid)]
+    if e then return e, "place" end
+
+    local ok, gid = pcall(function() return tonumber(game.GameId) end)
+    if ok and gid then
+        local e2 = BY_GID[gid]
+        if e2 then return e2, "gameid" end
+    end
+    return nil, nil
+end
 
 local TS = game:GetService("TweenService")
 local UIS = game:GetService("UserInputService")
@@ -736,23 +761,24 @@ end
 
 --// loading
 local function loadGame()
-    local entry = GAMES[game.PlaceId]
+    local entry, via = resolveGame()
 
     if not entry then
-        st("unsupported")
+        st("unsupported pid=" .. tostring(game.PlaceId))
         gui:SetAttribute("alive", false)
         gui:Destroy()
         local g2, c2 = panel()
         plabel(c2, "Unsupported game", 19, TEXT, Enum.Font.Garamond, 1)
         plabel(c2, (game.Name or "This game") .. " isn't supported yet.", 12, MUTED, nil, 2)
-        local cb = pbutton(c2, "Copy Discord — request it", true, 3)
+        plabel(c2, "PlaceId=" .. tostring(game.PlaceId) .. "\nGameId=" .. tostring(game.GameId), 11, Color3.fromRGB(120, 114, 100), Enum.Font.Code, 3)
+        local cb = pbutton(c2, "Copy Discord — request it", true, 4)
         cb.MouseButton1Click:Connect(function() pcall(setclipboard, DISCORD) end)
-        local cl = pbutton(c2, "Close", false, 4)
+        local cl = pbutton(c2, "Close", false, 5)
         cl.MouseButton1Click:Connect(function() g2:Destroy() end)
         return
     end
 
-    st("loading " .. entry.file)
+    st("loading " .. entry.file .. " via " .. tostring(via))
     gui:SetAttribute("alive", false)
     gui:Destroy()
 
