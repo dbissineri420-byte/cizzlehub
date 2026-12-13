@@ -1,4 +1,4 @@
---// CizzleHUB · Ragdoll Soccer — v0.2 (GUI ONLY)
+--// CizzleHUB · Ragdoll Soccer — v0.3 (GUI ONLY)
 local hub = ...
 local plr = game:GetService("Players").LocalPlayer
 local pg = plr:WaitForChild("PlayerGui")
@@ -6,7 +6,7 @@ local UIS = game:GetService("UserInputService")
 local TS = game:GetService("TweenService")
 
 local LOGO    = "rbxassetid://126551699543223"
-local VERSION = "0.2"
+local VERSION = "0.3"
 local DISCORD = (hub and hub.discord) or "https://discord.gg/Qwq7BKEmyZ"
 
 local THEMES = {
@@ -31,7 +31,16 @@ end
 local reg = { plate = {}, plate2 = {}, border = {}, accentText = {}, text = {}, muted = {}, grads = {} }
 local repainters = {}
 
-local function add(role, inst) table.insert(reg[role], inst) return inst end
+--// hardened: an unknown bucket creates itself instead of erroring
+local function add(role, inst)
+    local bucket = reg[role]
+    if not bucket then
+        bucket = {}
+        reg[role] = bucket
+    end
+    table.insert(bucket, inst)
+    return inst
+end
 
 local function grad(parent, rot)
     local g = Instance.new("UIGradient")
@@ -139,6 +148,19 @@ glow.Parent = card
 glow.ZIndex = -1
 
 Instance.new("UICorner", card).CornerRadius = UDim.new(0, 11)
+
+--// keep it on screen whatever the viewport
+task.defer(function()
+    local cam = workspace.CurrentCamera
+    if not cam then return end
+    local vp = cam.ViewportSize
+    local sz = card.AbsoluteSize
+    if sz.X < 1 then sz = Vector2.new(286, 400) end
+    card.Position = UDim2.fromOffset(
+        math.clamp(10, 0, math.max(vp.X - sz.X, 0)),
+        math.clamp((vp.Y - sz.Y) / 2, 0, math.max(vp.Y - sz.Y, 0))
+    )
+end)
 
 local stroke = Instance.new("UIStroke")
 stroke.Thickness = 1
@@ -310,6 +332,7 @@ content.AutomaticCanvasSize = Enum.AutomaticSize.Y
 content.ScrollingDirection = Enum.ScrollingDirection.Y
 content.ElasticBehavior = Enum.ElasticBehavior.WhenScrollable
 content.Parent = card
+add("accentBg", content)
 
 local pages = {}
 local tabs = {}
