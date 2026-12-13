@@ -1,4 +1,4 @@
---// CizzleHUB · Ragdoll Soccer — v1.0
+--// CizzleHUB · Ragdoll Soccer — v1.1
 local hub = ...
 local plr = game:GetService("Players").LocalPlayer
 local pg = plr:WaitForChild("PlayerGui")
@@ -7,7 +7,7 @@ local TS = game:GetService("TweenService")
 local RunService = game:GetService("RunService")
 
 local LOGO    = "rbxassetid://126551699543223"
-local VERSION = "1.0"
+local VERSION = "1.1"
 local DISCORD = (hub and hub.discord) or "https://discord.gg/Qwq7BKEmyZ"
 local CFG_DIR = "CizzleRS"
 local THEME_FILE = "cizzle_rs_theme.txt"
@@ -500,7 +500,7 @@ local function applyTheme(i, silent)
             math.min(TH.card.G * 255 + 14, 255),
             math.min(TH.card.B * 255 + 12, 255))),
         ColorSequenceKeypoint.new(0.35, TH.card),
-        ColorSequenceKeypoint.new(1, TH.card),
+        ColorSequenceKeypoint(1, TH.card),
     })
     for _, o in ipairs(reg.plate) do o.BackgroundColor3 = TH.plate end
     for _, o in ipairs(reg.plate2) do o.BackgroundColor3 = TH.plate2 end
@@ -1096,7 +1096,7 @@ end
 local function getRig()
     local ch = plr.Character
     if not ch then return nil, nil end
-    local base = ch:FindFirstChild("Collider") or ch:FindFirstChild("Root") or ch:FindFirstChild("Pelvis")
+    local base = ch:FindFirstChild("Root") or ch:FindFirstChild("Collider") or ch:FindFirstChild("Pelvis")
     if not base then return nil, nil end
     return ch, base
 end
@@ -1187,11 +1187,11 @@ local function findShoot()
             local full = d:GetFullName()
             local n = d.Name:lower()
             local t = (d:IsA("TextButton") and d.Text or ""):lower()
-            if n:find("shoot") or n:find("kick") or t:find("kick") or t:find("shoot") then
+            if n:find("shoot") or n:find("kick") or n:find("dive") or t:find("kick") or t:find("shoot") or t:find("dive") then
                 local score = 0
                 if d.Visible then score = score + 50 else score = score - 40 end
                 if d.AbsoluteSize.X > 20 and d.AbsoluteSize.Y > 20 then score = score + 20 else score = score - 20 end
-                if n:find("shoot") then score = score + 15 end
+                if n:find("shoot") or n:find("dive") then score = score + 15 end
                 if full:find("Clubs") or full:find("Chips") or full:find("Lessons") then score = score - 30 end
                 table.insert(list, { b = d, s = score })
             end
@@ -1388,14 +1388,155 @@ local function botStep()
     end
 end
 
+--// keeper engine
+local GOAL_W_X   = 191.5
+local GOAL_E_X   = -185.0
+local GOAL_Z     = 25.304
+local MOUTH_Z    = 40.18
+local MOUTH_LO   = GOAL_Z - MOUTH_Z / 2 + 3
+local MOUTH_HI   = GOAL_Z + MOUTH_Z / 2 - 3
+local DIVE_REACH = 11
+local DIVE_CD    = 0.5
+local LOCK_HZ    = 0.35
+
+local defendX = nil
+local lockBtn, lockAt, diveAt = nil, 0, 0
+local kv, kvAtt = nil, nil
+local kRead = {}
+
+local function keeperRoot()
+    local rig, base = getRig()
+    if not rig then return nil, nil end
+    return rig, rig:FindFirstChild("Root") or base
+end
+
+local function stopKeeper()
+    if kv then kv:Destroy(); kv = nil end
+    if kvAtt then kvAtt:Destroy(); kvAtt = nil end
+end
+
+local function pushKeeper(root, dir, speed)
+    if root.Anchored then
+        root.CFrame = root.CFrame + dir * (speed / 60)
+        return
+    end
+    if not kv then
+        kvAtt = Instance.new("Attachment")
+        kvAtt.Parent = root
+        kv = Instance.new("LinearVelocity")
+        kv.Attachment0 = kvAtt
+        kv.RelativeTo = Enum.ActuatorRelativeTo.World
+        kv.MaxForce = 1e6
+        kv.VectorVelocity = Vector3.zero
+        kv.Parent = root
+    end
+    kv.VectorVelocity = dir * speed
+end
+
+local function tapButton(b)
+    if not b or not b.Parent then return end
+    local c = b.AbsolutePosition + b.AbsoluteSize / 2
+    pcall(function() VIM:SendMouseButtonEvent(c.X, c.Y, 0, true, nil, 0) end)
+    task.delay(0.07, function()
+        pcall(function() VIM:SendMouseButtonEvent(c.X, c.Y, 0, false, nil, 0) end)
+    end)
+end
+
+local function findLock()
+    local g = pg:FindFirstChild("GameUI")
+    local m = g and g:FindFirstChild("Mobile")
+    local b = m and m:FindFirstChild("Buttons")
+    return b and b:FindFirstChild("Lock") or nil
+end
+
+local function dive()
+    if not ensureButton() then return end
+    press()
+    task.delay(0.1, lift)
+    diveAt = os.clock()
+end
+
+local function keeperStep()
+    local rig, root = keeperRoot()
+    local ball = getBall()
+    if not rig or not ball then stopKeeper(); return end
+    local bp, rp = ball.Position, root.Position
+    if not defendX then
+        defendX = rp.X >= 0 and GOAL_W_X or GOAL_E_X
+        say("defend  ·  x=" .. tostring(defendX))
+    end
+
+    local depth = (state.lineDepth or 0)
+    if depth < 1 then depth = 4 end
+    local holdX = defendX > 0 and (defendX - depth) or (defendX + depth)
+
+    local vel = ball.AssemblyLinearVelocity
+    local crossZ, crossY, eta = nil, nil, nil
+    local dx = defendX - bp.X
+    local toward = (defendX > 0 and vel.X > 1.5) or (defendX < 0 and vel.X < -1.5)
+    if toward and math.abs(vel.X) > 0.5 then
+        local t = dx / vel.X
+        if t > 0 and t < 2.2 then
+            eta = t
+            crossZ = bp.Z + vel.Z * t
+            crossY = bp.Y + vel.Y * t - 0.5 * 196 * t * t
+        end
+    end
+
+    local targetZ = math.clamp(crossZ or bp.Z, MOUTH_LO, MOUTH_HI)
+    local targetX = holdX
+
+    if state.autoSmother and flat(bp, rp) < (state.maxRush or 0) and (not crossZ or (crossY and crossY < 3)) then
+        targetX = bp.X
+        targetZ = bp.Z
+    end
+
+    kRead.z = targetZ
+    kRead.x = targetX
+    kRead.cross = crossZ
+    kRead.eta = eta
+
+    if state.autoPos then
+        local dir = Vector3.new(targetX - rp.X, 0, targetZ - rp.Z)
+        if dir.Magnitude > 0.6 then
+            pushKeeper(root, dir.Unit, math.clamp(dir.Magnitude * 6, 12, 46))
+        else
+            stopKeeper()
+        end
+        local face = Vector3.new(bp.X, rp.Y, bp.Z)
+        if (face - rp).Magnitude > 0.3 then
+            root.CFrame = CFrame.lookAt(rp, face)
+        end
+    else
+        stopKeeper()
+    end
+
+    if os.clock() - lockAt > LOCK_HZ and flat(bp, rp) < 55 then
+        lockAt = os.clock()
+        if not lockBtn or not lockBtn.Parent then lockBtn = findLock() end
+        tapButton(lockBtn)
+    end
+
+    if not state.autoDive then return end
+    if os.clock() - diveAt < DIVE_CD then return end
+    if not crossZ or not eta then return end
+    if crossZ < MOUTH_LO - 5 or crossZ > MOUTH_HI + 5 then return end
+    if math.abs(crossZ - rp.Z) > DIVE_REACH then return end
+    if flat(bp, rp) > 32 then return end
+    if os.clock() - (settleUntil or 0) < (state.diveDelay or 0) / 1000 then return end
+    say(string.format("dive  ·  z%.0f eta%.2f", crossZ, eta))
+    dive()
+end
+
 RunService:UnbindFromRenderStep("CizzleRS_bot")
 RunService:BindToRenderStep("CizzleRS_bot", Enum.RenderPriority.Camera.Value + 1, function()
-    if not state.aimbot and not state.autoShoot then return end
-    botStep()
+    if state.autoGK then keeperStep() end
+    if state.aimbot or state.autoShoot then botStep() end
 end)
 
 gui.Destroying:Connect(function()
     pcall(function() RunService:UnbindFromRenderStep("CizzleRS_bot") end)
+    stopKeeper()
 end)
 
 --// tabs
@@ -1469,7 +1610,9 @@ end)
 
 build("Keeper", function()
     local k1 = grp("Keeper", "Keeper")
-    tog(k1, "Auto GK", "autoGK", 2)
+    tog(k1, "Auto GK", "autoGK", 2, function(on)
+        if not on then stopKeeper() end
+    end)
     tog(k1, "Auto Dive", "autoDive", 3)
     tog(k1, "Auto Smother", "autoSmother", 4)
     tog(k1, "Auto Positioning", "autoPos", 5)
@@ -1479,6 +1622,10 @@ build("Keeper", function()
     local k3 = grp("Keeper", "Limits")
     pair(k3, "Stay In Box", nil, "Rush Out", nil, 2)
     sld(k3, "Max Rush", "maxRush", 0, 60, 3)
+    btn(k3, "Flip Goal Side", 4, function()
+        defendX = (defendX and defendX > 0) and GOAL_E_X or GOAL_W_X
+        say("defend  ·  x=" .. tostring(defendX))
+    end, nil)
 end)
 
 build("Defend", function()
