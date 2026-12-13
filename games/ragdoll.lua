@@ -1,4 +1,4 @@
---// CizzleHUB · Ragdoll Soccer — v0.7 (GUI ONLY)
+--// CizzleHUB · Ragdoll Soccer — v0.8 (GUI ONLY)
 local hub = ...
 local plr = game:GetService("Players").LocalPlayer
 local pg = plr:WaitForChild("PlayerGui")
@@ -6,7 +6,7 @@ local UIS = game:GetService("UserInputService")
 local TS = game:GetService("TweenService")
 
 local LOGO    = "rbxassetid://126551699543223"
-local VERSION = "0.7"
+local VERSION = "0.8"
 local DISCORD = (hub and hub.discord) or "https://discord.gg/Qwq7BKEmyZ"
 
 local EXTRA = {
@@ -107,7 +107,7 @@ shadow.Position = UDim2.new(0, 4, 0, 5)
 shadow.BackgroundColor3 = Color3.new(0, 0, 0)
 shadow.BackgroundTransparency = 0.45
 shadow.BorderSizePixel = 0
-shadow.ZIndex = 1
+shadow.ZIndex = 0
 shadow.Parent = gui
 Instance.new("UICorner", shadow).CornerRadius = UDim.new(0, 12)
 
@@ -115,6 +115,7 @@ local glow = Instance.new("Frame")
 glow.Size = UDim2.new(1, 6, 1, 6)
 glow.Position = UDim2.new(0, -3, 0, -3)
 glow.BackgroundTransparency = 1
+glow.ZIndex = 0
 Instance.new("UICorner", glow).CornerRadius = UDim.new(0, 13)
 
 local gs = Instance.new("UIStroke")
@@ -130,14 +131,11 @@ card.Position = UDim2.new(0, 10, 0.5, -150)
 card.BackgroundColor3 = TH.card
 card.BorderSizePixel = 0
 card.ClipsDescendants = true
-card.ZIndex = 2
+card.ZIndex = 1
 card.Parent = gui
 
 glow.Parent = card
-glow.ZIndex = 1
-
 shadow.Parent = card
-shadow.ZIndex = 0
 
 Instance.new("UICorner", card).CornerRadius = UDim.new(0, 10)
 
@@ -180,11 +178,12 @@ end)
 
 getgenv().CizzleRS = state
 
+--// ZIndex scheme: 0 shadow/glow · 1 card+body · 2 status · 3 header
 local head = Instance.new("Frame")
 head.Size = UDim2.new(1, 0, 0, 28)
 head.BackgroundTransparency = 1
 head.Active = true
-head.ZIndex = 5
+head.ZIndex = 3
 head.Parent = card
 
 local mark = Instance.new("ImageLabel")
@@ -194,7 +193,7 @@ mark.Size = UDim2.fromOffset(20, 20)
 mark.Position = UDim2.new(0, 8, 0, 4)
 mark.BackgroundColor3 = TH.plate
 mark.BorderSizePixel = 0
-mark.ZIndex = 5
+mark.ZIndex = 3
 mark.Parent = head
 add("plate", mark)
 Instance.new("UICorner", mark).CornerRadius = UDim.new(0, 5)
@@ -214,7 +213,7 @@ ttl.TextSize = 11
 ttl.TextXAlignment = Enum.TextXAlignment.Left
 ttl.TextColor3 = TH.text
 ttl.Text = "CizzleHUB"
-ttl.ZIndex = 5
+ttl.ZIndex = 3
 ttl.Parent = head
 add("text", ttl)
 
@@ -227,7 +226,7 @@ ttlSub.TextSize = 7
 ttlSub.TextXAlignment = Enum.TextXAlignment.Left
 ttlSub.TextColor3 = TH.muted
 ttlSub.Text = "RAGDOLL SOCCER"
-ttlSub.ZIndex = 5
+ttlSub.ZIndex = 3
 ttlSub.Parent = head
 add("muted", ttlSub)
 
@@ -239,7 +238,7 @@ chip.Font = Enum.Font.GothamBold
 chip.TextSize = 7
 chip.TextColor3 = TH.accent
 chip.Text = "0 ON"
-chip.ZIndex = 5
+chip.ZIndex = 3
 chip.Parent = head
 add("plate2", chip)
 Instance.new("UICorner", chip).CornerRadius = UDim.new(0, 4)
@@ -253,7 +252,7 @@ closeBtn.Font = Enum.Font.GothamBold
 closeBtn.TextSize = 10
 closeBtn.AutoButtonColor = false
 closeBtn.Text = "×"
-closeBtn.ZIndex = 5
+closeBtn.ZIndex = 3
 closeBtn.Parent = head
 add("plate", closeBtn)
 add("muted", closeBtn)
@@ -265,7 +264,7 @@ headRule.Position = UDim2.new(0, 8, 0, 28)
 headRule.BorderSizePixel = 0
 headRule.BackgroundTransparency = 0.6
 headRule.BackgroundColor3 = TH.border
-headRule.ZIndex = 4
+headRule.ZIndex = 1
 headRule.Parent = card
 add("plate", headRule)
 
@@ -273,6 +272,7 @@ local strip = Instance.new("Frame")
 strip.Size = UDim2.new(1, -16, 0, 18)
 strip.Position = UDim2.new(0, 8, 0, 31)
 strip.BackgroundTransparency = 1
+strip.ZIndex = 1
 strip.Parent = card
 local slay = Instance.new("UIListLayout")
 slay.FillDirection = Enum.FillDirection.Horizontal
@@ -287,6 +287,7 @@ stripRule.Position = UDim2.new(0, 0, 0, 52)
 stripRule.BorderSizePixel = 0
 stripRule.BackgroundTransparency = 0.6
 stripRule.BackgroundColor3 = TH.border
+stripRule.ZIndex = 1
 stripRule.Parent = card
 add("plate", stripRule)
 
@@ -302,6 +303,7 @@ content.CanvasSize = UDim2.new(0, 0, 0, 0)
 content.AutomaticCanvasSize = Enum.AutomaticSize.Y
 content.ScrollingDirection = Enum.ScrollingDirection.Y
 content.ElasticBehavior = Enum.ElasticBehavior.WhenScrollable
+content.ZIndex = 1
 content.Parent = card
 
 local clay = Instance.new("UIListLayout")
@@ -324,6 +326,7 @@ status.TextSize = 8
 status.TextXAlignment = Enum.TextXAlignment.Left
 status.TextColor3 = TH.accent
 status.Text = ""
+status.ZIndex = 2
 status.Parent = card
 add("text", status)
 
@@ -336,6 +339,7 @@ foot.TextSize = 6
 foot.TextXAlignment = Enum.TextXAlignment.Right
 foot.TextColor3 = Color3.fromRGB(88, 83, 72)
 foot.Text = "v" .. VERSION
+foot.ZIndex = 2
 foot.Parent = card
 
 local function say(msg)
@@ -379,6 +383,7 @@ local function grp(pageName, title)
     box.BackgroundTransparency = 0.3
     box.BorderSizePixel = 0
     box.LayoutOrder = groupOrder
+    box.ZIndex = 1
     box.Parent = content
     Instance.new("UICorner", box).CornerRadius = UDim.new(0, 5)
     local bs = Instance.new("UIStroke")
@@ -408,6 +413,7 @@ local function grp(pageName, title)
     h.TextColor3 = TH.accent
     h.Text = title:upper()
     h.LayoutOrder = 0
+    h.ZIndex = 1
     h.Parent = box
     add("text", h)
 
@@ -417,6 +423,7 @@ local function grp(pageName, title)
     rule.BackgroundTransparency = 0.5
     rule.BackgroundColor3 = TH.border
     rule.LayoutOrder = 1
+    rule.ZIndex = 1
     rule.Parent = box
     add("plate", rule)
 
@@ -436,6 +443,7 @@ local function lead(row, key, active)
         im.Image = EXTRA[key]
         im.ScaleType = Enum.ScaleType.Fit
         im.ImageColor3 = col
+        im.ZIndex = 2
         im.Parent = row
         return 20, im
     end
@@ -444,6 +452,7 @@ local function lead(row, key, active)
     bar.Position = UDim2.new(0, 5, 0, 4)
     bar.BackgroundColor3 = col
     bar.BorderSizePixel = 0
+    bar.ZIndex = 2
     bar.Parent = row
     Instance.new("UICorner", bar).CornerRadius = UDim.new(1, 0)
     return 13, bar
@@ -456,6 +465,7 @@ local function btn(parent, text, order, fn, key)
     b.AutoButtonColor = false
     b.Text = ""
     b.LayoutOrder = order
+    b.ZIndex = 1
     b.Parent = parent
     add("plate", b)
     Instance.new("UICorner", b).CornerRadius = UDim.new(0, 4)
@@ -475,6 +485,7 @@ local function btn(parent, text, order, fn, key)
     l.TextXAlignment = Enum.TextXAlignment.Left
     l.TextColor3 = TH.text
     l.Text = text
+    l.ZIndex = 2
     l.Parent = b
     add("text", l)
 
@@ -490,6 +501,7 @@ local function pair(parent, aText, aFn, bText, bFn, order)
     wrap.Size = UDim2.new(1, 0, 0, 20)
     wrap.BackgroundTransparency = 1
     wrap.LayoutOrder = order
+    wrap.ZIndex = 1
     wrap.Parent = parent
 
     local function half(text, x, fn)
@@ -502,6 +514,7 @@ local function pair(parent, aText, aFn, bText, bFn, order)
         b.TextSize = 7
         b.TextColor3 = TH.text
         b.Text = text
+        b.ZIndex = 1
         b.Parent = wrap
         add("plate", b)
         add("text", b)
@@ -528,6 +541,7 @@ local function tog(parent, label, key, order)
     r.BackgroundColor3 = TH.plate
     r.BorderSizePixel = 0
     r.LayoutOrder = order
+    r.ZIndex = 1
     r.Parent = parent
     add("plate", r)
     Instance.new("UICorner", r).CornerRadius = UDim.new(0, 4)
@@ -543,6 +557,7 @@ local function tog(parent, label, key, order)
     l.TextXAlignment = Enum.TextXAlignment.Left
     l.TextColor3 = TH.text
     l.Text = label
+    l.ZIndex = 2
     l.Parent = r
     add("text", l)
 
@@ -550,6 +565,7 @@ local function tog(parent, label, key, order)
     pill.Size = UDim2.fromOffset(26, 14)
     pill.Position = UDim2.new(1, -31, 0.5, -7)
     pill.BackgroundColor3 = TH.plate2
+    pill.ZIndex = 2
     pill.Parent = r
     add("plate2", pill)
     Instance.new("UICorner", pill).CornerRadius = UDim.new(1, 0)
@@ -563,6 +579,7 @@ local function tog(parent, label, key, order)
     knob.Size = UDim2.fromOffset(10, 10)
     knob.Position = UDim2.new(0, 2, 0.5, -5)
     knob.BackgroundColor3 = TH.muted
+    knob.ZIndex = 3
     knob.Parent = pill
     Instance.new("UICorner", knob).CornerRadius = UDim.new(1, 0)
 
@@ -605,6 +622,7 @@ local function sld(parent, label, key, from, to, order)
     r.BackgroundColor3 = TH.plate
     r.BorderSizePixel = 0
     r.LayoutOrder = order
+    r.ZIndex = 1
     r.Parent = parent
     add("plate", r)
     Instance.new("UICorner", r).CornerRadius = UDim.new(0, 4)
@@ -618,6 +636,7 @@ local function sld(parent, label, key, from, to, order)
     l.TextXAlignment = Enum.TextXAlignment.Left
     l.TextColor3 = TH.text
     l.Text = label
+    l.ZIndex = 2
     l.Parent = r
     add("text", l)
 
@@ -629,6 +648,7 @@ local function sld(parent, label, key, from, to, order)
     out.TextSize = 8
     out.TextColor3 = TH.accent
     out.Text = tostring(from)
+    out.ZIndex = 2
     out.Parent = r
     add("plate2", out)
     add("text", out)
@@ -639,6 +659,7 @@ local function sld(parent, label, key, from, to, order)
     track.Position = UDim2.new(0, 74, 0.5, -3)
     track.BackgroundColor3 = TH.plate2
     track.BorderSizePixel = 0
+    track.ZIndex = 2
     track.Parent = r
     add("plate2", track)
     Instance.new("UICorner", track).CornerRadius = UDim.new(1, 0)
@@ -647,6 +668,7 @@ local function sld(parent, label, key, from, to, order)
     fill.Size = UDim2.fromScale(0, 1)
     fill.BackgroundColor3 = TH.accent
     fill.BorderSizePixel = 0
+    fill.ZIndex = 2
     fill.Parent = track
     Instance.new("UICorner", fill).CornerRadius = UDim.new(1, 0)
 
@@ -655,6 +677,7 @@ local function sld(parent, label, key, from, to, order)
     knob.AnchorPoint = Vector2.new(0.5, 0.5)
     knob.Position = UDim2.new(0, 0, 0.5, 0)
     knob.BackgroundColor3 = TH.hi
+    knob.ZIndex = 3
     knob.Parent = track
     Instance.new("UICorner", knob).CornerRadius = UDim.new(1, 0)
 
@@ -682,6 +705,7 @@ local function sld(parent, label, key, from, to, order)
         b.TextSize = 10
         b.TextColor3 = TH.text
         b.Text = sym
+        b.ZIndex = 2
         b.Parent = r
         add("plate2", b)
         add("text", b)
@@ -720,6 +744,7 @@ local function txt(parent, placeholder, key, order)
     b.Text = ""
     b.ClearTextOnFocus = false
     b.LayoutOrder = order
+    b.ZIndex = 1
     b.Parent = parent
     add("plate", b)
     Instance.new("UICorner", b).CornerRadius = UDim.new(0, 4)
@@ -747,6 +772,7 @@ local function tab(name, order)
     b.TextColor3 = TH.muted
     b.Text = name
     b.LayoutOrder = order
+    b.ZIndex = 2
     b.Parent = strip
     add("muted", b)
     Instance.new("UICorner", b).CornerRadius = UDim.new(1, 0)
@@ -863,6 +889,7 @@ build("Main", function()
     grid.Size = UDim2.new(1, 0, 0, 38)
     grid.BackgroundTransparency = 1
     grid.LayoutOrder = 2
+    grid.ZIndex = 1
     grid.Parent = m3
     local glay = Instance.new("UIGridLayout")
     glay.CellSize = UDim2.new(0.333, -3, 0, 17)
@@ -878,6 +905,7 @@ build("Main", function()
         c.TextColor3 = TH.muted
         c.Text = t.name
         c.LayoutOrder = i
+        c.ZIndex = 1
         c.Parent = grid
         add("plate2", c)
         add("muted", c)
@@ -894,6 +922,7 @@ build("Settings", function()
     pick.BackgroundColor3 = TH.plate
     pick.BorderSizePixel = 0
     pick.LayoutOrder = 3
+    pick.ZIndex = 1
     pick.Parent = s1
     add("plate", pick)
     Instance.new("UICorner", pick).CornerRadius = UDim.new(0, 4)
@@ -911,6 +940,7 @@ build("Settings", function()
     pl.TextXAlignment = Enum.TextXAlignment.Left
     pl.TextColor3 = TH.muted
     pl.Text = "no config selected"
+    pl.ZIndex = 2
     pl.Parent = pick
     add("muted", pl)
     local plus = Instance.new("TextButton")
@@ -922,6 +952,7 @@ build("Settings", function()
     plus.TextSize = 10
     plus.TextColor3 = TH.accent
     plus.Text = "+"
+    plus.ZIndex = 2
     plus.Parent = pick
     add("plate2", plus)
     add("text", plus)
@@ -941,6 +972,7 @@ build("Settings", function()
     cr.TextColor3 = TH.muted
     cr.Text = "OWNERS / DEVELOPERS\nCizzle\n\nHELPERS\nVenice"
     cr.LayoutOrder = 2
+    cr.ZIndex = 1
     cr.Parent = s2
     add("muted", cr)
 end)
