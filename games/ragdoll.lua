@@ -1,4 +1,4 @@
---// CizzleHUB · Ragdoll Soccer — v0.1 (GUI ONLY)
+--// CizzleHUB · Ragdoll Soccer — v0.2 (GUI ONLY)
 local hub = ...
 local plr = game:GetService("Players").LocalPlayer
 local pg = plr:WaitForChild("PlayerGui")
@@ -6,12 +6,8 @@ local UIS = game:GetService("UserInputService")
 local TS = game:GetService("TweenService")
 
 local LOGO    = "rbxassetid://126551699543223"
-local VERSION = "0.1"
+local VERSION = "0.2"
 local DISCORD = (hub and hub.discord) or "https://discord.gg/Qwq7BKEmyZ"
-local TFILE   = "cizzle_rs_theme.txt"
-
-local EXTRA = {}
-local COLS, CW, CH, INSET, SRC = 4, 204, 205, 0.07, 1024
 
 local THEMES = {
     { name = "Gold",      card = Color3.fromRGB(9, 8, 7),     plate = Color3.fromRGB(17, 16, 13), plate2 = Color3.fromRGB(23, 21, 17), border = Color3.fromRGB(66, 54, 30),  gdark = Color3.fromRGB(196, 146, 44), accent = Color3.fromRGB(248, 222, 146), hi = Color3.fromRGB(255, 249, 224), text = Color3.fromRGB(242, 238, 228), muted = Color3.fromRGB(152, 145, 128), ink = Color3.fromRGB(18, 14, 5) },
@@ -32,7 +28,7 @@ local function tween(inst, props, dur, style, dir)
     return t
 end
 
-local reg = { card = {}, plate = {}, plate2 = {}, border = {}, accentStroke = {}, accentText = {}, text = {}, muted = {}, ink = {}, grads = {} }
+local reg = { plate = {}, plate2 = {}, border = {}, accentText = {}, text = {}, muted = {}, grads = {} }
 local repainters = {}
 
 local function add(role, inst) table.insert(reg[role], inst) return inst end
@@ -68,12 +64,12 @@ end
 local function toast(msg)
     if hub and hub.toast then return hub.toast(msg) end
     local t = Instance.new("TextLabel")
-    t.Size = UDim2.fromOffset(280, 34)
-    t.Position = UDim2.new(0.5, -140, 0.85, 0)
+    t.Size = UDim2.fromOffset(240, 30)
+    t.Position = UDim2.new(0.5, -120, 0.86, 0)
     t.BackgroundColor3 = TH.card
     t.TextColor3 = TH.accent
     t.Font = Enum.Font.GothamMedium
-    t.TextSize = 11
+    t.TextSize = 10
     t.TextWrapped = true
     t.Text = msg
     t.Parent = pg
@@ -84,38 +80,17 @@ end
 local TeleportService = game:GetService("TeleportService")
 local LOADER_URL = "https://raw.githubusercontent.com/dbissineri420-byte/cizzlehub/main/loader.lua"
 
-local function queueLoader()
-    local line = 'loadstring(game:HttpGet("' .. LOADER_URL .. '"))()'
-    local done = false
-    pcall(function()
-        if type(queue_on_teleport) == "function" then
-            queue_on_teleport(line)
-            done = true
-        end
-    end)
-    if done then return true end
-    pcall(function()
-        if syn and syn.queue_on_teleport then
-            syn.queue_on_teleport(line)
-            done = true
-        end
-    end)
-    return done
-end
-
 local function rejoin()
-    local queued = queueLoader()
-    toast(queued and "Rejoining…" or "Rejoining — hub will not auto-reopen")
-    local ok = pcall(function()
+    local line = 'loadstring(game:HttpGet("' .. LOADER_URL .. '"))()'
+    pcall(function() queue_on_teleport(line) end)
+    toast("Rejoining…")
+    pcall(function()
         if game.JobId ~= "" then
             TeleportService:TeleportToPlaceInstance(game.PlaceId, game.JobId, plr)
         else
             TeleportService:Teleport(game.PlaceId, plr)
         end
     end)
-    if not ok then
-        pcall(function() TeleportService:Teleport(game.PlaceId, plr) end)
-    end
 end
 
 local UI_PARENT = pg
@@ -140,41 +115,40 @@ task.spawn(function()
 end)
 
 local glow = Instance.new("Frame")
-glow.Size = UDim2.new(1, 10, 1, 10)
-glow.Position = UDim2.new(0, -5, 0, -5)
+glow.Size = UDim2.new(1, 8, 1, 8)
+glow.Position = UDim2.new(0, -4, 0, -4)
 glow.BackgroundTransparency = 1
-Instance.new("UICorner", glow).CornerRadius = UDim.new(0, 18)
+Instance.new("UICorner", glow).CornerRadius = UDim.new(0, 14)
 
 local gs = Instance.new("UIStroke")
 gs.Color = TH.accent
-gs.Thickness = 5
+gs.Thickness = 4
 gs.Transparency = 0.86
 gs.Parent = glow
-add("accentStroke", gs)
+add("border", gs)
 
 local card = Instance.new("Frame")
-card.Size = UDim2.fromOffset(340, 470)
-card.Position = UDim2.new(0, 12, 0.5, -235)
+card.Size = UDim2.fromOffset(286, 400)
+card.Position = UDim2.new(0, 10, 0.5, -200)
 card.BackgroundColor3 = TH.card
 card.BorderSizePixel = 0
-card.ClipsDescendants = false
+card.ClipsDescendants = true
 card.Parent = gui
-add("card", card)
 
 glow.Parent = card
 glow.ZIndex = -1
 
-Instance.new("UICorner", card).CornerRadius = UDim.new(0, 13)
+Instance.new("UICorner", card).CornerRadius = UDim.new(0, 11)
 
 local stroke = Instance.new("UIStroke")
-stroke.Thickness = 1.2
-stroke.Transparency = 0.1
+stroke.Thickness = 1
+stroke.Transparency = 0.12
 stroke.Parent = card
 grad(stroke, 45)
 
 task.spawn(function()
     while card.Parent do
-        tween(gs, { Transparency = 0.62 }, 2.2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+        tween(gs, { Transparency = 0.64 }, 2.2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
         task.wait(2.3)
         tween(gs, { Transparency = 0.9 }, 2.2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
         task.wait(2.3)
@@ -185,30 +159,31 @@ local state = {}
 getgenv().CizzleRS = state
 
 local status = Instance.new("TextLabel")
-status.Size = UDim2.new(1, -90, 0, 12)
-status.Position = UDim2.new(0, 11, 1, -18)
+status.Size = UDim2.new(1, -76, 0, 10)
+status.Position = UDim2.new(0, 9, 1, -14)
 status.BackgroundTransparency = 1
 status.Font = Enum.Font.Gotham
-status.TextSize = 8
+status.TextSize = 7
 status.TextXAlignment = Enum.TextXAlignment.Left
 status.TextColor3 = TH.gdark
-status.Text = "gui only — logic pending"
+status.Text = "gui only"
 status.Parent = card
 add("accentText", status)
 
 local foot = Instance.new("TextLabel")
-foot.Size = UDim2.fromOffset(76, 12)
-foot.Position = UDim2.new(1, -87, 1, -18)
+foot.Size = UDim2.fromOffset(64, 10)
+foot.Position = UDim2.new(1, -73, 1, -14)
 foot.BackgroundTransparency = 1
 foot.Font = Enum.Font.Gotham
-foot.TextSize = 7
+foot.TextSize = 6
 foot.TextXAlignment = Enum.TextXAlignment.Right
 foot.TextColor3 = Color3.fromRGB(98, 92, 80)
-foot.Text = "v" .. VERSION .. " · " .. tostring(game.PlaceId)
+foot.Text = "v" .. VERSION
 foot.Parent = card
 
+--// header
 local head = Instance.new("Frame")
-head.Size = UDim2.new(1, 0, 0, 44)
+head.Size = UDim2.new(1, 0, 0, 38)
 head.BackgroundTransparency = 1
 head.Active = true
 head.ZIndex = 4
@@ -217,27 +192,27 @@ head.Parent = card
 local mark = Instance.new("ImageLabel")
 mark.Image = LOGO
 mark.ScaleType = Enum.ScaleType.Fit
-mark.Size = UDim2.fromOffset(28, 28)
-mark.Position = UDim2.new(0, 11, 0, 8)
+mark.Size = UDim2.fromOffset(22, 22)
+mark.Position = UDim2.new(0, 9, 0, 7)
 mark.BackgroundColor3 = TH.plate
 mark.BorderSizePixel = 0
 mark.ZIndex = 4
 mark.Parent = head
 add("plate", mark)
-Instance.new("UICorner", mark).CornerRadius = UDim.new(0, 8)
+Instance.new("UICorner", mark).CornerRadius = UDim.new(0, 6)
 local mstroke = Instance.new("UIStroke")
 mstroke.Thickness = 1
 mstroke.Transparency = 0.35
 mstroke.Color = TH.gdark
 mstroke.Parent = mark
-add("accentStroke", mstroke)
+add("border", mstroke)
 
 local title = Instance.new("TextLabel")
-title.Size = UDim2.fromOffset(44, 20)
-title.Position = UDim2.new(0, 45, 0, 5)
+title.Size = UDim2.fromOffset(40, 16)
+title.Position = UDim2.new(0, 37, 0, 4)
 title.BackgroundTransparency = 1
 title.Font = Enum.Font.Garamond
-title.TextSize = 16
+title.TextSize = 14
 title.TextXAlignment = Enum.TextXAlignment.Left
 title.TextColor3 = TH.accent
 title.Text = "Cizzle"
@@ -247,11 +222,11 @@ add("accentText", title)
 sheen(grad(title))
 
 local titleHUB = Instance.new("TextLabel")
-titleHUB.Size = UDim2.fromOffset(38, 20)
-titleHUB.Position = UDim2.new(0, 83, 0, 5)
+titleHUB.Size = UDim2.fromOffset(34, 16)
+titleHUB.Position = UDim2.new(0, 71, 0, 4)
 titleHUB.BackgroundTransparency = 1
 titleHUB.Font = Enum.Font.Garamond
-titleHUB.TextSize = 16
+titleHUB.TextSize = 14
 titleHUB.TextXAlignment = Enum.TextXAlignment.Left
 titleHUB.TextColor3 = TH.hi
 titleHUB.Text = "HUB"
@@ -260,11 +235,11 @@ titleHUB.Parent = head
 sheen(grad(titleHUB))
 
 local sub = Instance.new("TextLabel")
-sub.Size = UDim2.new(1, -130, 0, 10)
-sub.Position = UDim2.new(0, 45, 0, 24)
+sub.Size = UDim2.new(1, -120, 0, 9)
+sub.Position = UDim2.new(0, 37, 0, 20)
 sub.BackgroundTransparency = 1
 sub.Font = Enum.Font.Gotham
-sub.TextSize = 7
+sub.TextSize = 6
 sub.TextXAlignment = Enum.TextXAlignment.Left
 sub.TextColor3 = TH.muted
 sub.Text = "RAGDOLL SOCCER"
@@ -273,19 +248,19 @@ sub.Parent = head
 add("muted", sub)
 
 local closeBtn = Instance.new("TextButton")
-closeBtn.Size = UDim2.fromOffset(20, 20)
-closeBtn.Position = UDim2.new(1, -27, 0, 11)
+closeBtn.Size = UDim2.fromOffset(17, 17)
+closeBtn.Position = UDim2.new(1, -23, 0, 9)
 closeBtn.BackgroundColor3 = TH.plate2
 closeBtn.TextColor3 = TH.accent
 closeBtn.Font = Enum.Font.GothamBold
-closeBtn.TextSize = 12
+closeBtn.TextSize = 11
 closeBtn.AutoButtonColor = false
 closeBtn.Text = "×"
 closeBtn.ZIndex = 4
 closeBtn.Parent = head
 add("plate2", closeBtn)
 add("accentText", closeBtn)
-Instance.new("UICorner", closeBtn).CornerRadius = UDim.new(0, 6)
+Instance.new("UICorner", closeBtn).CornerRadius = UDim.new(0, 5)
 local cst = Instance.new("UIStroke")
 cst.Transparency = 0.3
 cst.Color = TH.border
@@ -293,64 +268,49 @@ cst.Parent = closeBtn
 add("border", cst)
 
 local hrule = Instance.new("Frame")
-hrule.Size = UDim2.new(1, -22, 0, 1)
-hrule.Position = UDim2.new(0, 11, 0, 43)
+hrule.Size = UDim2.new(1, -18, 0, 1)
+hrule.Position = UDim2.new(0, 9, 0, 37)
 hrule.BorderSizePixel = 0
-hrule.BackgroundTransparency = 0.3
+hrule.BackgroundTransparency = 0.35
 hrule.BackgroundColor3 = TH.border
 hrule.ZIndex = 3
 hrule.Parent = card
 add("plate", hrule)
 
+--// rail
 local side = Instance.new("Frame")
-side.Size = UDim2.fromOffset(56, 372)
-side.Position = UDim2.new(0, 11, 0, 52)
+side.Size = UDim2.fromOffset(46, 312)
+side.Position = UDim2.new(0, 9, 0, 44)
 side.BackgroundTransparency = 1
 side.Parent = card
-Instance.new("UIListLayout", side).Padding = UDim.new(0, 4)
+local slay = Instance.new("UIListLayout")
+slay.Padding = UDim.new(0, 3)
+slay.SortOrder = Enum.SortOrder.LayoutOrder
+slay.Parent = side
 
 local vrule = Instance.new("Frame")
-vrule.Size = UDim2.new(0, 1, 0, 372)
-vrule.Position = UDim2.new(0, 73, 0, 52)
+vrule.Size = UDim2.new(0, 1, 0, 312)
+vrule.Position = UDim2.new(0, 61, 0, 44)
 vrule.BorderSizePixel = 0
-vrule.BackgroundTransparency = 0.55
+vrule.BackgroundTransparency = 0.5
 vrule.BackgroundColor3 = TH.border
 vrule.Parent = card
 add("plate", vrule)
 
+--// content
 local content = Instance.new("ScrollingFrame")
-content.Size = UDim2.fromOffset(250, 372)
-content.Position = UDim2.new(0, 80, 0, 52)
+content.Size = UDim2.fromOffset(210, 312)
+content.Position = UDim2.new(0, 68, 0, 44)
 content.BackgroundTransparency = 1
 content.BorderSizePixel = 0
 content.ScrollBarThickness = 2
-content.ScrollBarImageTransparency = 0.25
+content.ScrollBarImageTransparency = 0.3
 content.CanvasSize = UDim2.new(0, 0, 0, 0)
 content.AutomaticCanvasSize = Enum.AutomaticSize.Y
 content.ScrollingDirection = Enum.ScrollingDirection.Y
 content.ElasticBehavior = Enum.ElasticBehavior.WhenScrollable
 content.Parent = card
-add("accentBg", content)
 
-local bubble = Instance.new("ImageButton")
-bubble.Image = LOGO
-bubble.ScaleType = Enum.ScaleType.Fit
-bubble.Size = UDim2.fromOffset(36, 36)
-bubble.Position = UDim2.new(0, 12, 0.5, -18)
-bubble.BackgroundColor3 = TH.plate
-bubble.BorderSizePixel = 0
-bubble.AutoButtonColor = false
-bubble.Visible = false
-bubble.Parent = gui
-add("plate", bubble)
-Instance.new("UICorner", bubble).CornerRadius = UDim.new(0, 10)
-local bst = Instance.new("UIStroke")
-bst.Transparency = 0.35
-bst.Color = TH.gdark
-bst.Parent = bubble
-add("accentStroke", bst)
-
---// pages
 local pages = {}
 local tabs = {}
 
@@ -361,24 +321,28 @@ local function page(name)
     p.BackgroundTransparency = 1
     p.Visible = false
     p.Parent = content
+    local l = Instance.new("UIListLayout")
+    l.Padding = UDim.new(0, 5)
+    l.SortOrder = Enum.SortOrder.LayoutOrder
+    l.Parent = p
     pages[name] = p
     return p
 end
 
 local function tab(name, order)
     local b = Instance.new("TextButton")
-    b.Size = UDim2.new(1, 0, 0, 26)
+    b.Size = UDim2.new(1, 0, 0, 22)
     b.BackgroundColor3 = TH.plate
     b.AutoButtonColor = false
     b.Font = Enum.Font.GothamBold
-    b.TextSize = 8
+    b.TextSize = 7
     b.TextColor3 = TH.muted
     b.Text = name:upper()
     b.LayoutOrder = order
     b.Parent = side
     add("plate", b)
     add("muted", b)
-    Instance.new("UICorner", b).CornerRadius = UDim.new(0, 6)
+    Instance.new("UICorner", b).CornerRadius = UDim.new(0, 5)
     local s = Instance.new("UIStroke")
     s.Transparency = 0.5
     s.Color = TH.border
@@ -388,68 +352,32 @@ local function tab(name, order)
     return b
 end
 
-local function paintTabs(active)
-    for name, t in pairs(tabs) do
-        local on = name == active
-        tween(t.btn, { BackgroundColor3 = on and TH.plate2 or TH.plate }, 0.16)
-        tween(t.stroke, { Transparency = on and 0 or 0.5 }, 0.16)
-        t.btn.TextColor3 = on and TH.accent or TH.muted
-    end
-end
-
 local function showPage(name)
     for n, p in pairs(pages) do p.Visible = (n == name) end
+    for n, t in pairs(tabs) do
+        local on = n == name
+        t.btn.BackgroundColor3 = on and TH.plate2 or TH.plate
+        t.btn.TextColor3 = on and TH.accent or TH.muted
+        t.stroke.Transparency = on and 0 or 0.5
+    end
     content.CanvasPosition = Vector2.zero
-    paintTabs(name)
 end
 
---// two columns per page, like the reference
-local function cols(parent)
-    local wrap = Instance.new("Frame")
-    wrap.Size = UDim2.new(1, 0, 0, 0)
-    wrap.AutomaticSize = Enum.AutomaticSize.Y
-    wrap.BackgroundTransparency = 1
-    wrap.Parent = parent
-
-    local l = Instance.new("Frame")
-    l.Size = UDim2.fromOffset(146, 0)
-    l.AutomaticSize = Enum.AutomaticSize.Y
-    l.BackgroundTransparency = 1
-    l.Parent = wrap
-    local ll = Instance.new("UIListLayout")
-    ll.Padding = UDim.new(0, 4)
-    ll.SortOrder = Enum.SortOrder.LayoutOrder
-    ll.Parent = l
-
-    local r = Instance.new("Frame")
-    r.Size = UDim2.fromOffset(98, 0)
-    r.Position = UDim2.new(0, 152, 0, 0)
-    r.AutomaticSize = Enum.AutomaticSize.Y
-    r.BackgroundTransparency = 1
-    r.Parent = wrap
-    local rl = Instance.new("UIListLayout")
-    rl.Padding = UDim.new(0, 4)
-    rl.SortOrder = Enum.SortOrder.LayoutOrder
-    rl.Parent = r
-
-    return l, r
-end
-
---// group box with header rule
+--// group box
 local function group(parent, title, order)
     local box = Instance.new("Frame")
     box.Size = UDim2.new(1, 0, 0, 0)
     box.AutomaticSize = Enum.AutomaticSize.Y
     box.BackgroundColor3 = TH.plate
-    box.BackgroundTransparency = 0.35
+    box.BackgroundTransparency = 0.3
     box.BorderSizePixel = 0
     box.LayoutOrder = order
     box.Parent = parent
     add("plate", box)
-    Instance.new("UICorner", box).CornerRadius = UDim.new(0, 7)
+    Instance.new("UICorner", box).CornerRadius = UDim.new(0, 6)
     local bs = Instance.new("UIStroke")
     bs.Color = TH.border
-    bs.Transparency = 0.45
+    bs.Transparency = 0.4
     bs.Parent = box
     add("border", bs)
 
@@ -466,10 +394,10 @@ local function group(parent, title, order)
     lay.Parent = box
 
     local h = Instance.new("TextLabel")
-    h.Size = UDim2.new(1, 0, 0, 10)
+    h.Size = UDim2.new(1, 0, 0, 9)
     h.BackgroundTransparency = 1
     h.Font = Enum.Font.GothamBold
-    h.TextSize = 7
+    h.TextSize = 6
     h.TextXAlignment = Enum.TextXAlignment.Left
     h.TextColor3 = TH.accent
     h.Text = title:upper()
@@ -480,7 +408,7 @@ local function group(parent, title, order)
     local rule = Instance.new("Frame")
     rule.Size = UDim2.new(1, 0, 0, 1)
     rule.BorderSizePixel = 0
-    rule.BackgroundTransparency = 0.55
+    rule.BackgroundTransparency = 0.5
     rule.BackgroundColor3 = TH.border
     rule.LayoutOrder = 1
     rule.Parent = box
@@ -491,7 +419,7 @@ end
 
 local function gbtn(box, label, subtext, key, order)
     local r = Instance.new("Frame")
-    r.Size = UDim2.new(1, 0, 0, 18)
+    r.Size = UDim2.new(1, 0, 0, 17)
     r.BackgroundColor3 = TH.plate2
     r.BorderSizePixel = 0
     r.LayoutOrder = order
@@ -500,7 +428,7 @@ local function gbtn(box, label, subtext, key, order)
     Instance.new("UICorner", r).CornerRadius = UDim.new(0, 4)
 
     local l = Instance.new("TextLabel")
-    l.Size = UDim2.new(1, -18, 1, 0)
+    l.Size = UDim2.new(1, -16, 1, 0)
     l.Position = UDim2.new(0, 4, 0, 0)
     l.BackgroundTransparency = 1
     l.Font = Enum.Font.GothamMedium
@@ -513,7 +441,7 @@ local function gbtn(box, label, subtext, key, order)
 
     if subtext then
         local s = Instance.new("TextLabel")
-        s.Size = UDim2.new(1, -18, 1, 0)
+        s.Size = UDim2.new(1, -20, 1, 0)
         s.Position = UDim2.new(0, 4, 0, 0)
         s.BackgroundTransparency = 1
         s.Font = Enum.Font.Gotham
@@ -526,8 +454,8 @@ local function gbtn(box, label, subtext, key, order)
     end
 
     local sq = Instance.new("Frame")
-    sq.Size = UDim2.fromOffset(10, 10)
-    sq.Position = UDim2.new(1, -14, 0.5, -5)
+    sq.Size = UDim2.fromOffset(9, 9)
+    sq.Position = UDim2.new(1, -13, 0.5, -4.5)
     sq.BackgroundColor3 = TH.plate
     sq.Parent = r
     Instance.new("UICorner", sq).CornerRadius = UDim.new(0, 2)
@@ -560,7 +488,7 @@ end
 
 local function gstep(box, label, key, from, to, step, order)
     local r = Instance.new("Frame")
-    r.Size = UDim2.new(1, 0, 0, 18)
+    r.Size = UDim2.new(1, 0, 0, 17)
     r.BackgroundColor3 = TH.plate2
     r.BorderSizePixel = 0
     r.LayoutOrder = order
@@ -569,7 +497,7 @@ local function gstep(box, label, key, from, to, step, order)
     Instance.new("UICorner", r).CornerRadius = UDim.new(0, 4)
 
     local l = Instance.new("TextLabel")
-    l.Size = UDim2.new(1, -46, 1, 0)
+    l.Size = UDim2.new(1, -44, 1, 0)
     l.Position = UDim2.new(0, 4, 0, 0)
     l.BackgroundTransparency = 1
     l.Font = Enum.Font.GothamMedium
@@ -581,8 +509,8 @@ local function gstep(box, label, key, from, to, step, order)
     add("text", l)
 
     local v = Instance.new("TextLabel")
-    v.Size = UDim2.fromOffset(24, 12)
-    v.Position = UDim2.new(1, -40, 0.5, -6)
+    v.Size = UDim2.fromOffset(20, 11)
+    v.Position = UDim2.new(1, -38, 0.5, -5.5)
     v.BackgroundTransparency = 1
     v.Font = Enum.Font.GothamBold
     v.TextSize = 8
@@ -594,10 +522,10 @@ local function gstep(box, label, key, from, to, step, order)
     local val = from
     state[key] = from
 
-    local function mkBtn(sym, x, dir)
+    local function mk(sym, x, dir)
         local b = Instance.new("TextButton")
-        b.Size = UDim2.fromOffset(13, 13)
-        b.Position = UDim2.new(1, x, 0.5, -6.5)
+        b.Size = UDim2.fromOffset(12, 12)
+        b.Position = UDim2.new(1, x, 0.5, -6)
         b.BackgroundColor3 = TH.plate
         b.AutoButtonColor = false
         b.Font = Enum.Font.GothamBold
@@ -616,14 +544,14 @@ local function gstep(box, label, key, from, to, step, order)
         end)
     end
 
-    mkBtn("-", -55, -1)
-    mkBtn("+", -16, 1)
+    mk("-", -52, -1)
+    mk("+", -15, 1)
     return r
 end
 
 local function gact(box, label, fn, order)
     local b = Instance.new("TextButton")
-    b.Size = UDim2.new(1, 0, 0, 18)
+    b.Size = UDim2.new(1, 0, 0, 17)
     b.BackgroundColor3 = TH.plate2
     b.AutoButtonColor = false
     b.Font = Enum.Font.GothamMedium
@@ -642,117 +570,85 @@ local function gact(box, label, fn, order)
     return b
 end
 
---// ATTACK
-local pAtk = page("Attack")
-do
-    local L, R = cols(pAtk)
-    local g1 = group(L, "Attack", 1)
+--// build
+local ok, err = pcall(function()
+    local pAtk = page("Attack")
+    local g1 = group(pAtk, "Attack", 1)
     gbtn(g1, "Shot Aimbot", "post check", "shotAimbot", 2)
     gbtn(g1, "Auto Shoot", nil, "autoShoot", 3)
     gbtn(g1, "Pass Assist", nil, "passAssist", 4)
     gbtn(g1, "Ball Reach", nil, "ballReach", 5)
-
-    local g2 = group(L, "Timing", 2)
+    local g2 = group(pAtk, "Timing", 2)
     gstep(g2, "Shot Delay", "shotDelay", 0, 300, 10, 2)
     gstep(g2, "Charge Hold", "chargeHold", 0, 100, 5, 3)
-
-    local g3 = group(R, "Targeting", 1)
+    local g3 = group(pAtk, "Targeting", 3)
     gbtn(g3, "Through Ball", nil, "throughBall", 2)
     gbtn(g3, "First Time", nil, "firstTime", 3)
     gstep(g3, "Reach Range", "reachRange", 5, 60, 5, 4)
-end
 
---// KEEPER
-local pKep = page("Keeper")
-do
-    local L, R = cols(pKep)
-    local g1 = group(L, "Keeper", 1)
-    gbtn(g1, "Auto GK", nil, "autoGK", 2)
-    gbtn(g1, "Auto Dive", nil, "autoDive", 3)
-    gbtn(g1, "Auto Smother", nil, "autoSmother", 4)
-    gbtn(g1, "Auto Positioning", nil, "autoPos", 5)
+    local pKep = page("Keeper")
+    local k1 = group(pKep, "Keeper", 1)
+    gbtn(k1, "Auto GK", nil, "autoGK", 2)
+    gbtn(k1, "Auto Dive", nil, "autoDive", 3)
+    gbtn(k1, "Auto Smother", nil, "autoSmother", 4)
+    gbtn(k1, "Auto Positioning", nil, "autoPos", 5)
+    local k2 = group(pKep, "Reaction", 2)
+    gstep(k2, "Dive Delay", "diveDelay", 0, 200, 10, 2)
+    gstep(k2, "Line Depth", "lineDepth", 0, 40, 2, 3)
+    local k3 = group(pKep, "Limits", 3)
+    gbtn(k3, "Stay In Box", nil, "stayInBox", 2)
+    gbtn(k3, "Rush Out", nil, "rushOut", 3)
+    gstep(k3, "Max Rush", "maxRush", 0, 60, 5, 4)
 
-    local g2 = group(L, "Reaction", 2)
-    gstep(g2, "Dive Delay", "diveDelay", 0, 200, 10, 2)
-    gstep(g2, "Line Depth", "lineDepth", 0, 40, 2, 3)
+    local pDef = page("Defend")
+    local d1 = group(pDef, "Defending", 1)
+    gbtn(d1, "Auto Tackle", nil, "autoTackle", 2)
+    gbtn(d1, "Auto Slide", "box safety", "autoSlide", 3)
+    gbtn(d1, "Ball Chase", nil, "ballChase", 4)
+    local d2 = group(pDef, "Tackle", 2)
+    gstep(d2, "Tackle Delay", "tackleDelay", 0, 200, 10, 2)
+    gstep(d2, "Chase Range", "chaseRange", 5, 80, 5, 3)
+    local d3 = group(pDef, "Safety", 3)
+    gbtn(d3, "Box Only", nil, "boxOnly", 2)
+    gbtn(d3, "Avoid Own Goal", nil, "avoidOwn", 3)
+    gbtn(d3, "Back Off On Slide", nil, "backOff", 4)
 
-    local g3 = group(R, "Limits", 1)
-    gbtn(g3, "Stay In Box", nil, "stayInBox", 2)
-    gbtn(g3, "Rush Out", nil, "rushOut", 3)
-    gstep(g3, "Max Rush", "maxRush", 0, 60, 5, 4)
-end
+    local pUti = page("Utility")
+    local u1 = group(pUti, "Utility", 1)
+    gbtn(u1, "Ball Path Prediction", nil, "ballPath", 2)
+    gbtn(u1, "Full Keybind Support", nil, "keybinds", 3)
+    gbtn(u1, "Anti AFK", nil, "antiAfk", 4)
+    local u2 = group(pUti, "Visuals", 2)
+    gbtn(u2, "Aim Indicator", nil, "aimIndicator", 2)
+    gbtn(u2, "Ball Trail", nil, "ballTrail", 3)
+    gbtn(u2, "Reach Ring", nil, "reachRing", 4)
+    local u3 = group(pUti, "Prediction", 3)
+    gstep(u3, "Lead Time", "leadTime", 0, 100, 5, 2)
+    gbtn(u3, "Only When Running", nil, "onlyRun", 3)
 
---// DEFEND
-local pDef = page("Defend")
-do
-    local L, R = cols(pDef)
-    local g1 = group(L, "Defending", 1)
-    gbtn(g1, "Auto Tackle", nil, "autoTackle", 2)
-    gbtn(g1, "Auto Slide", "box safety", "autoSlide", 3)
-    gbtn(g1, "Ball Chase", nil, "ballChase", 4)
-
-    local g2 = group(L, "Tackle", 2)
-    gstep(g2, "Tackle Delay", "tackleDelay", 0, 200, 10, 2)
-    gstep(g2, "Chase Range", "chaseRange", 5, 80, 5, 3)
-
-    local g3 = group(R, "Safety", 1)
-    gbtn(g3, "Box Only", nil, "boxOnly", 2)
-    gbtn(g3, "Avoid Own Goal", nil, "avoidOwn", 3)
-    gbtn(g3, "Back Off On Slide", nil, "backOff", 4)
-end
-
---// UTILITY
-local pUti = page("Utility")
-do
-    local L, R = cols(pUti)
-    local g1 = group(L, "Utility", 1)
-    gbtn(g1, "Ball Path Prediction", nil, "ballPath", 2)
-    gbtn(g1, "Full Keybind Support", nil, "keybinds", 3)
-    gbtn(g1, "Anti AFK", nil, "antiAfk", 4)
-
-    local g2 = group(L, "Visuals", 2)
-    gbtn(g2, "Aim Indicator", nil, "aimIndicator", 2)
-    gbtn(g2, "Ball Trail", nil, "ballTrail", 3)
-    gbtn(g2, "Reach Ring", nil, "reachRing", 4)
-
-    local g3 = group(R, "Prediction", 1)
-    gstep(g3, "Lead Time", "leadTime", 0, 100, 5, 2)
-    gbtn(g3, "Only When Running", nil, "onlyRun", 3)
-end
-
---// MAIN
-local pMain = page("Main")
-do
-    local L, R = cols(pMain)
-    local g1 = group(L, "Main", 1)
-    gact(g1, "Join Discord", function()
+    local pMain = page("Main")
+    local m1 = group(pMain, "Main", 1)
+    gact(m1, "Copy Discord", function()
         pcall(setclipboard, DISCORD)
         toast("Invite copied.")
     end, 2)
-    gact(g1, "Copy Discord", function()
-        pcall(setclipboard, DISCORD)
-        toast("Invite copied.")
-    end, 3)
-    gact(g1, "Rejoin Server", rejoin, 4)
-    gact(g1, "Unload", function()
+    gact(m1, "Rejoin Server", rejoin, 3)
+    gact(m1, "Unload", function()
         if hub and hub.unload then pcall(hub.unload) end
         gui:Destroy()
-    end, 5)
-
-    local g2 = group(L, "Watermark", 2)
-    gbtn(g2, "Enabled", nil, "watermark", 2)
-    gstep(g2, "Position X", "wmX", 0, 100, 1, 3)
-    gstep(g2, "Position Y", "wmY", 0, 100, 1, 4)
-
-    local g3 = group(R, "Config", 1)
-    gact(g3, "Load", nil, 2)
-    gact(g3, "Save", nil, 3)
-    gact(g3, "Create", nil, 4)
-    gact(g3, "Delete", nil, 5)
-
-    local g4 = group(R, "Credits", 2)
+    end, 4)
+    local m2 = group(pMain, "Watermark", 2)
+    gbtn(m2, "Enabled", nil, "watermark", 2)
+    gstep(m2, "Position X", "wmX", 0, 100, 1, 3)
+    gstep(m2, "Position Y", "wmY", 0, 100, 1, 4)
+    local m3 = group(pMain, "Config", 3)
+    gact(m3, "Load", nil, 2)
+    gact(m3, "Save", nil, 3)
+    gact(m3, "Create", nil, 4)
+    gact(m3, "Delete", nil, 5)
+    local m4 = group(pMain, "Credits", 4)
     local c = Instance.new("TextLabel")
-    c.Size = UDim2.new(1, 0, 0, 30)
+    c.Size = UDim2.new(1, 0, 0, 20)
     c.BackgroundTransparency = 1
     c.Font = Enum.Font.Gotham
     c.TextSize = 7
@@ -762,37 +658,39 @@ do
     c.TextColor3 = TH.muted
     c.Text = "Cizzle — owner\nVenice — build"
     c.LayoutOrder = 2
-    c.Parent = g4
+    c.Parent = m4
     add("muted", c)
-end
 
-tab("Attack", 1)
-tab("Keeper", 2)
-tab("Defend", 3)
-tab("Utility", 4)
-tab("Main", 5)
+    tab("Attack", 1)
+    tab("Keeper", 2)
+    tab("Defend", 3)
+    tab("Utility", 4)
+    tab("Main", 5)
+end)
+
+if not ok then
+    warn("[CizzleRS] build failed: " .. tostring(err))
+    status.Text = "build err"
+end
 
 for name, t in pairs(tabs) do
     t.btn.MouseButton1Click:Connect(function() showPage(name) end)
 end
 
+showPage("Attack")
+
 closeBtn.MouseButton1Click:Connect(function()
     card.Visible = false
-    bubble.Visible = true
-end)
-bubble.MouseButton1Click:Connect(function()
-    card.Visible = true
-    bubble.Visible = false
 end)
 
-local pressing, pressFrom, moved, wasDrag, grabOff, activeTouch = false, nil, 0, false, Vector2.zero, nil
+--// drag
+local pressing, pressFrom, wasDrag, grabOff, activeTouch = false, nil, false, Vector2.zero, nil
 
 head.InputBegan:Connect(function(input)
     if input.UserInputType == Enum.UserInputType.MouseButton1
         or input.UserInputType == Enum.UserInputType.Touch then
         pressing = true
         pressFrom = input.Position
-        moved = 0
         wasDrag = false
         activeTouch = input.UserInputType == Enum.UserInputType.Touch and input or nil
         grabOff = Vector2.new(input.Position.X - card.AbsolutePosition.X, input.Position.Y - card.AbsolutePosition.Y)
@@ -804,11 +702,8 @@ UIS.InputChanged:Connect(function(input)
     local isMouse = input.UserInputType == Enum.UserInputType.MouseMovement
     local isTouch = input.UserInputType == Enum.UserInputType.Touch and activeTouch ~= nil and input == activeTouch
     if not isMouse and not isTouch then return end
-
-    moved = (input.Position - pressFrom).Magnitude
-    if not wasDrag and moved > 22 then
+    if not wasDrag and (input.Position - pressFrom).Magnitude > 14 then
         wasDrag = true
-        grabOff = Vector2.new(input.Position.X - card.AbsolutePosition.X, input.Position.Y - card.AbsolutePosition.Y)
     end
     if wasDrag then
         local cam = workspace.CurrentCamera
@@ -830,15 +725,6 @@ UIS.InputEnded:Connect(function(input)
     pressing = false
     activeTouch = nil
 end)
-
-showPage("Attack")
-
---// TODO — logic goes here tomorrow. every row already writes to `state`:
---//   state.shotAimbot, state.autoShoot, state.passAssist, state.ballReach
---//   state.autoGK, state.autoDive, state.autoSmother, state.autoPos
---//   state.autoTackle, state.autoSlide, state.ballChase
---//   state.ballPath, state.keybinds, state.antiAfk
---//   state.shotDelay, state.chargeHold, state.reachRange, state.diveDelay ...
 
 toast("Ragdoll Soccer · v" .. VERSION)
 print("[CizzleHUB/rs] gui only, place " .. tostring(game.PlaceId))
