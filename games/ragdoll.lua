@@ -1,13 +1,16 @@
---// CizzleHUB · Ragdoll Soccer — v0.8 (GUI ONLY)
+--// CizzleHUB · Ragdoll Soccer — v0.9
 local hub = ...
 local plr = game:GetService("Players").LocalPlayer
 local pg = plr:WaitForChild("PlayerGui")
 local UIS = game:GetService("UserInputService")
 local TS = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
 
 local LOGO    = "rbxassetid://126551699543223"
-local VERSION = "0.8"
+local VERSION = "0.9"
 local DISCORD = (hub and hub.discord) or "https://discord.gg/Qwq7BKEmyZ"
+local CFG_DIR = "CizzleRS"
+local THEME_FILE = "cizzle_rs_theme.txt"
 
 local EXTRA = {
     shotAimbot = "rbxassetid://123011433279664",
@@ -35,7 +38,7 @@ local function tween(inst, props, dur, style, dir)
     return t
 end
 
-local reg = { plate = {}, plate2 = {}, border = {}, text = {}, muted = {} }
+local reg = { plate = {}, plate2 = {}, border = {}, text = {}, muted = {}, accent = {} }
 
 local function add(role, inst)
     local bucket = reg[role]
@@ -46,6 +49,7 @@ end
 
 local state = {}
 local toggleKeys = {}
+local setters = {}
 local statusToken = 0
 
 local function toast(msg)
@@ -123,7 +127,7 @@ gs.Color = TH.accent
 gs.Thickness = 2
 gs.Transparency = 0.72
 gs.Parent = glow
-add("border", gs)
+add("accent", gs)
 
 local card = Instance.new("Frame")
 card.Size = UDim2.fromOffset(330, 300)
@@ -148,7 +152,7 @@ cardGrad.Color = ColorSequence.new({
 })
 cardGrad.Parent = card
 
-task.defer(function()
+local function placeCard()
     local cam = workspace.CurrentCamera
     if not cam then return end
     local vp = cam.ViewportSize
@@ -158,14 +162,15 @@ task.defer(function()
         math.clamp(10, 0, math.max(vp.X - sz.X, 0)),
         math.clamp((vp.Y - sz.Y) / 2, 0, math.max(vp.Y - sz.Y, 0))
     )
-end)
+end
+task.defer(placeCard)
 
 local hairline = Instance.new("UIStroke")
 hairline.Thickness = 1
 hairline.Transparency = 0.55
 hairline.Color = TH.accent
 hairline.Parent = card
-add("border", hairline)
+add("accent", hairline)
 
 task.spawn(function()
     while card.Parent do
@@ -178,7 +183,117 @@ end)
 
 getgenv().CizzleRS = state
 
---// ZIndex scheme: 0 shadow/glow · 1 card+body · 2 status · 3 header
+--// watermark
+local wm = Instance.new("Frame")
+wm.Size = UDim2.fromOffset(118, 22)
+wm.Position = UDim2.new(0, 10, 0, 10)
+wm.BackgroundColor3 = TH.card
+wm.BackgroundTransparency = 0.1
+wm.BorderSizePixel = 0
+wm.Visible = false
+wm.ZIndex = 2000000
+wm.Parent = gui
+Instance.new("UICorner", wm).CornerRadius = UDim.new(0, 6)
+local wms = Instance.new("UIStroke")
+wms.Color = TH.accent
+wms.Transparency = 0.5
+wms.Thickness = 1
+wms.Parent = wm
+add("accent", wms)
+
+local wmMark = Instance.new("ImageLabel")
+wmMark.Image = LOGO
+wmMark.ScaleType = Enum.ScaleType.Fit
+wmMark.Size = UDim2.fromOffset(14, 14)
+wmMark.Position = UDim2.new(0, 4, 0.5, -7)
+wmMark.BackgroundTransparency = 1
+wmMark.Parent = wm
+
+local wmText = Instance.new("TextLabel")
+wmText.Size = UDim2.new(1, -24, 1, 0)
+wmText.Position = UDim2.new(0, 20, 0, 0)
+wmText.BackgroundTransparency = 1
+wmText.Font = Enum.Font.GothamBold
+wmText.TextSize = 7
+wmText.TextXAlignment = Enum.TextXAlignment.Left
+wmText.TextColor3 = TH.accent
+wmText.Text = "CIZZLEHUB"
+wmText.Parent = wm
+add("accent", wmText)
+
+local wmStat = Instance.new("TextLabel")
+wmStat.Size = UDim2.fromOffset(56, 22)
+wmStat.Position = UDim2.new(1, -58, 0, 0)
+wmStat.BackgroundTransparency = 1
+wmStat.Font = Enum.Font.Gotham
+wmStat.TextSize = 7
+wmStat.TextXAlignment = Enum.TextXAlignment.Right
+wmStat.TextColor3 = TH.muted
+wmStat.Text = "—"
+wmStat.Parent = wm
+add("muted", wmStat)
+
+local wmDrag, wmOff = false, Vector2.zero
+
+wm.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1
+        or input.UserInputType == Enum.UserInputType.Touch then
+        wmDrag = true
+        wmOff = Vector2.new(input.Position.X - wm.AbsolutePosition.X, input.Position.Y - wm.AbsolutePosition.Y)
+    end
+end)
+
+UIS.InputChanged:Connect(function(input)
+    if not wmDrag then return end
+    if input.UserInputType ~= Enum.UserInputType.MouseMovement
+        and input.UserInputType ~= Enum.UserInputType.Touch then return end
+    local cam = workspace.CurrentCamera
+    if not cam then return end
+    local vp = cam.ViewportSize
+    wm.Position = UDim2.fromOffset(
+        math.clamp(input.Position.X - wmOff.X, 0, math.max(vp.X - wm.AbsoluteSize.X, 0)),
+        math.clamp(input.Position.Y - wmOff.Y, 0, math.max(vp.Y - wm.AbsoluteSize.Y, 0))
+    )
+    if state.wmCustom then
+        local sz = wm.AbsoluteSize
+        state.wmX = math.clamp(math.floor((input.Position.X - wmOff.X) / math.max(vp.X - sz.X, 1) * 100), 0, 100)
+        state.wmY = math.clamp(math.floor((input.Position.Y - wmOff.Y) / math.max(vp.Y - sz.Y, 1) * 100), 0, 100)
+        if setters.wmX then setters.wmX(state.wmX, true) end
+        if setters.wmY then setters.wmY(state.wmY, true) end
+    end
+end)
+
+UIS.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1
+        or input.UserInputType == Enum.UserInputType.Touch then
+        wmDrag = false
+    end
+end)
+
+task.spawn(function()
+    while gui.Parent do
+        if wm.Visible then
+            local ok, p = pcall(function()
+                return game:GetService("Stats").Network.ServerStatsItem["Data Ping"]:GetValue()
+            end)
+            wmStat.Text = (ok and p) and (math.floor(p) .. "ms") or "—"
+            if state.wmCustom then
+                local cam = workspace.CurrentCamera
+                if cam then
+                    local vp = cam.ViewportSize
+                    local sz = wm.AbsoluteSize
+                    wm.Position = UDim2.fromOffset(
+                        math.clamp((state.wmX or 0) / 100 * math.max(vp.X - sz.X, 0), 0, math.max(vp.X - sz.X, 0)),
+                        math.clamp((state.wmY or 0) / 100 * math.max(vp.Y - sz.Y, 0), 0, math.max(vp.Y - sz.Y, 0))
+                    )
+                end
+            end
+        end
+        task.wait(0.5)
+    end
+end)
+
+--// header
 local head = Instance.new("Frame")
 head.Size = UDim2.new(1, 0, 0, 28)
 head.BackgroundTransparency = 1
@@ -202,7 +317,7 @@ mst.Color = TH.accent
 mst.Thickness = 1
 mst.Transparency = 0.45
 mst.Parent = mark
-add("border", mst)
+add("accent", mst)
 
 local ttl = Instance.new("TextLabel")
 ttl.Size = UDim2.fromOffset(140, 14)
@@ -241,6 +356,7 @@ chip.Text = "0 ON"
 chip.ZIndex = 3
 chip.Parent = head
 add("plate2", chip)
+add("accent", chip)
 Instance.new("UICorner", chip).CornerRadius = UDim.new(0, 4)
 
 local closeBtn = Instance.new("TextButton")
@@ -328,7 +444,7 @@ status.TextColor3 = TH.accent
 status.Text = ""
 status.ZIndex = 2
 status.Parent = card
-add("text", status)
+add("accent", status)
 
 local foot = Instance.new("TextLabel")
 foot.Size = UDim2.fromOffset(60, 10)
@@ -367,6 +483,116 @@ local function refreshCount()
     chip.Text = n .. " ON"
     chip.TextColor3 = n > 0 and TH.ink or TH.accent
     chip.BackgroundColor3 = n > 0 and TH.accent or TH.plate2
+end
+
+--// theme
+local themeIdx = 1
+
+local function applyTheme(i, silent)
+    themeIdx = i
+    TH = THEMES[i]
+
+    card.BackgroundColor3 = TH.card
+    cardGrad.Color = ColorSequence.new({
+        ColorSequenceKeypoint.new(0, Color3.fromRGB(
+            math.min(TH.card.R * 255 + 16, 255),
+            math.min(TH.card.G * 255 + 14, 255),
+            math.min(TH.card.B * 255 + 12, 255))),
+        ColorSequenceKeypoint.new(0.35, TH.card),
+        ColorSequenceKeypoint.new(1, TH.card),
+    })
+    for _, o in ipairs(reg.plate) do o.BackgroundColor3 = TH.plate end
+    for _, o in ipairs(reg.plate2) do o.BackgroundColor3 = TH.plate2 end
+    for _, o in ipairs(reg.border) do o.Color = TH.border end
+    for _, o in ipairs(reg.text) do o.TextColor3 = TH.text end
+    for _, o in ipairs(reg.muted) do o.TextColor3 = TH.muted end
+    for _, o in ipairs(reg.accent) do
+        if o:IsA("UIStroke") then
+            o.Color = TH.accent
+        else
+            o.TextColor3 = TH.accent
+        end
+    end
+    content.ScrollBarImageColor3 = TH.accent
+    refreshCount()
+    if not silent then
+        pcall(function() writefile(THEME_FILE, tostring(i)) end)
+        say("theme  ·  " .. TH.name)
+    end
+end
+
+--// configs
+local function ensureDir()
+    pcall(function()
+        if not isfolder(CFG_DIR) then makefolder(CFG_DIR) end
+    end)
+end
+
+local function clean(name)
+    return (tostring(name):gsub("[^%w_%- ]", ""))
+end
+
+local function cfgList()
+    local out = {}
+    pcall(function()
+        for _, f in ipairs(listfiles(CFG_DIR)) do
+            local n = f:match("([^/\\]+)%.cfg$")
+            if n then table.insert(out, n) end
+        end
+    end)
+    table.sort(out)
+    return out
+end
+
+local function saveCfg(name)
+    ensureDir()
+    local n = clean(name)
+    if n == "" then return false, "no name" end
+    local lines = {}
+    for k, v in pairs(state) do
+        if type(k) == "string" then
+            table.insert(lines, k .. "=" .. tostring(v))
+        end
+    end
+    table.insert(lines, "theme=" .. tostring(themeIdx))
+    local ok = pcall(function() writefile(CFG_DIR .. "/" .. n .. ".cfg", table.concat(lines, "\n")) end)
+    return ok, n
+end
+
+local function loadCfg(name)
+    local n = clean(name)
+    local path = CFG_DIR .. "/" .. n .. ".cfg"
+    if not isfile(path) then return false end
+    local data
+    pcall(function() data = readfile(path) end)
+    if not data then return false end
+    for line in data:gmatch("[^\n]+") do
+        local k, v = line:match("^(.-)=(.*)$")
+        if k then
+            if k == "theme" then
+                local i = tonumber(v)
+                if i and THEMES[i] then applyTheme(i, true) end
+            elseif setters[k] then
+                if v == "true" then
+                    setters[k](true, true)
+                elseif v == "false" then
+                    setters[k](false, true)
+                elseif tonumber(v) then
+                    setters[k](tonumber(v), true)
+                else
+                    setters[k](v, true)
+                end
+            end
+        end
+    end
+    refreshCount()
+    return true
+end
+
+local function deleteCfg(name)
+    local n = clean(name)
+    local ok = pcall(function() delfile(CFG_DIR .. "/" .. n .. ".cfg") end)
+    return ok
 end
 
 --// components
@@ -415,7 +641,7 @@ local function grp(pageName, title)
     h.LayoutOrder = 0
     h.ZIndex = 1
     h.Parent = box
-    add("text", h)
+    add("accent", h)
 
     local rule = Instance.new("Frame")
     rule.Size = UDim2.new(1, 0, 0, 1)
@@ -535,7 +761,7 @@ local function pair(parent, aText, aFn, bText, bFn, order)
     return wrap
 end
 
-local function tog(parent, label, key, order)
+local function tog(parent, label, key, order, onChange)
     local r = Instance.new("Frame")
     r.Size = UDim2.new(1, 0, 0, 20)
     r.BackgroundColor3 = TH.plate
@@ -601,14 +827,21 @@ local function tog(parent, label, key, order)
         end
     end
 
+    local function set(v, silent)
+        on = v == true
+        state[key] = on
+        paint()
+        refreshCount()
+        if onChange then onChange(on) end
+        if not silent then say(key .. "  ·  " .. (on and "on" or "off")) end
+    end
+
+    setters[key] = set
+
     r.InputBegan:Connect(function(input)
         if input.UserInputType == Enum.UserInputType.MouseButton1
             or input.UserInputType == Enum.UserInputType.Touch then
-            on = not on
-            state[key] = on
-            paint()
-            refreshCount()
-            say(key .. "  ·  " .. (on and "on" or "off"))
+            set(not on)
         end
     end)
     return r
@@ -651,7 +884,7 @@ local function sld(parent, label, key, from, to, order)
     out.ZIndex = 2
     out.Parent = r
     add("plate2", out)
-    add("text", out)
+    add("accent", out)
     Instance.new("UICorner", out).CornerRadius = UDim.new(0, 3)
 
     local track = Instance.new("Frame")
@@ -684,16 +917,17 @@ local function sld(parent, label, key, from, to, order)
     local val = from
     state[key] = from
 
-    local function apply(v)
+    local function apply(v, silent)
         val = math.clamp(v, from, to)
         state[key] = val
         local f = (val - from) / math.max(to - from, 1)
         fill.Size = UDim2.fromScale(f, 1)
         knob.Position = UDim2.new(f, 0, 0.5, 0)
         out.Text = tostring(math.floor(val))
-        say(label .. "  ·  " .. tostring(math.floor(val)))
+        if not silent then say(label .. "  ·  " .. tostring(math.floor(val))) end
     end
-    apply(from)
+    apply(from, true)
+    setters[key] = function(v, silent) apply(tonumber(v) or from, silent) end
 
     local function mk(sym, x, dir)
         local b = Instance.new("TextButton")
@@ -755,7 +989,78 @@ local function txt(parent, placeholder, key, order)
     add("border", s)
     state[key] = ""
     b:GetPropertyChangedSignal("Text"):Connect(function() state[key] = b.Text end)
+    setters[key] = function(v, silent)
+        b.Text = tostring(v)
+        state[key] = b.Text
+        if not silent then say(key .. "  ·  " .. tostring(v)) end
+    end
     return b
+end
+
+--// keybind
+local keybind = Enum.KeyCode.RightShift
+local capturing = false
+
+local function keyRow(parent, order)
+    local r = Instance.new("Frame")
+    r.Size = UDim2.new(1, 0, 0, 20)
+    r.BackgroundColor3 = TH.plate
+    r.BorderSizePixel = 0
+    r.LayoutOrder = order
+    r.ZIndex = 1
+    r.Parent = parent
+    add("plate", r)
+    Instance.new("UICorner", r).CornerRadius = UDim.new(0, 4)
+
+    local l = Instance.new("TextLabel")
+    l.Size = UDim2.new(1, -60, 1, 0)
+    l.Position = UDim2.new(0, 8, 0, 0)
+    l.BackgroundTransparency = 1
+    l.Font = Enum.Font.Gotham
+    l.TextSize = 8
+    l.TextXAlignment = Enum.TextXAlignment.Left
+    l.TextColor3 = TH.text
+    l.Text = "Open / Close"
+    l.ZIndex = 2
+    l.Parent = r
+    add("text", l)
+
+    local kb = Instance.new("TextLabel")
+    kb.Size = UDim2.fromOffset(48, 14)
+    kb.Position = UDim2.new(1, -54, 0.5, -7)
+    kb.BackgroundColor3 = TH.plate2
+    kb.Font = Enum.Font.GothamBold
+    kb.TextSize = 7
+    kb.TextColor3 = TH.accent
+    kb.Text = keybind.Name
+    kb.ZIndex = 2
+    kb.Parent = r
+    add("plate2", kb)
+    add("accent", kb)
+    Instance.new("UICorner", kb).CornerRadius = UDim.new(0, 3)
+
+    local b = Instance.new("TextButton")
+    b.Size = UDim2.new(1, 0, 1, 0)
+    b.BackgroundTransparency = 1
+    b.Text = ""
+    b.ZIndex = 3
+    b.Parent = r
+    b.MouseButton1Click:Connect(function()
+        capturing = true
+        kb.Text = "press…"
+        say("press a key")
+    end)
+
+    setters.keybind = function(v, silent)
+        local kc = Enum.KeyCode[tostring(v)]
+        if kc then
+            keybind = kc
+            kb.Text = kc.Name
+            if not silent then say("keybind  ·  " .. kc.Name) end
+        end
+    end
+
+    return r
 end
 
 --// tabs
@@ -851,7 +1156,7 @@ end)
 build("Utility", function()
     local u1 = grp("Utility", "Utility")
     tog(u1, "Ball Path Prediction", "ballPath", 2)
-    tog(u1, "Full Keybind Support", "keybinds", 3)
+    tog(u1, "Keybind Indicator", "keybinds", 3)
     tog(u1, "Anti AFK", "antiAfk", 4)
     local u2 = grp("Utility", "Visuals")
     pair(u2, "Ball Trail", nil, "Reach Ring", nil, 2)
@@ -873,13 +1178,16 @@ build("Main", function()
         pcall(setclipboard, 'loadstring(game:HttpGet("' .. LOADER_URL .. '"))()')
         toast("Loader copied.")
     end, "Rejoin Server", rejoin, 3)
-    pair(m1, "Disable Move", nil, "Unload", function()
+    pair(m1, "Disable Move", function() end, "Unload", function()
         if hub and hub.unload then pcall(hub.unload) end
         gui:Destroy()
     end, 4)
+    setters.disableMove = nil
+
+    keyRow(m1, 5)
 
     local m2 = grp("Main", "Watermark")
-    tog(m2, "Enabled", "watermark", 2)
+    tog(m2, "Enabled", "watermark", 2, function(v) wm.Visible = v end)
     tog(m2, "Custom Position", "wmCustom", 3)
     sld(m2, "Position X", "wmX", 0, 100, 4)
     sld(m2, "Position Y", "wmY", 0, 100, 5)
@@ -910,13 +1218,15 @@ build("Main", function()
         add("plate2", c)
         add("muted", c)
         Instance.new("UICorner", c).CornerRadius = UDim.new(0, 3)
-        c.MouseButton1Click:Connect(function() say("theme  ·  " .. t.name) end)
+        c.MouseButton1Click:Connect(function() applyTheme(i) end)
     end
 end)
 
 build("Settings", function()
     local s1 = grp("Settings", "Config")
-    txt(s1, "Config Name", "cfgName", 2)
+    local nameBox = txt(s1, "Config Name", "cfgName", 2)
+
+    local pickIdx = 0
     local pick = Instance.new("Frame")
     pick.Size = UDim2.new(1, 0, 0, 20)
     pick.BackgroundColor3 = TH.plate
@@ -931,6 +1241,7 @@ build("Settings", function()
     ps.Transparency = 0.4
     ps.Parent = pick
     add("border", ps)
+
     local pl = Instance.new("TextLabel")
     pl.Size = UDim2.new(1, -26, 1, 0)
     pl.Position = UDim2.new(0, 7, 0, 0)
@@ -943,6 +1254,39 @@ build("Settings", function()
     pl.ZIndex = 2
     pl.Parent = pick
     add("muted", pl)
+
+    local function currentName()
+        local list = cfgList()
+        if #list == 0 then return nil end
+        pickIdx = ((pickIdx - 1) % #list) + 1
+        return list[pickIdx]
+    end
+
+    local function refreshPick()
+        local list = cfgList()
+        if #list == 0 then
+            pickIdx = 0
+            pl.Text = "no config selected"
+            return
+        end
+        pickIdx = math.clamp(pickIdx, 1, #list)
+        pl.Text = list[pickIdx]
+    end
+
+    local cyc = Instance.new("TextButton")
+    cyc.Size = UDim2.new(1, 0, 1, 0)
+    cyc.BackgroundTransparency = 1
+    cyc.Text = ""
+    cyc.ZIndex = 2
+    cyc.Parent = pick
+    cyc.MouseButton1Click:Connect(function()
+        local list = cfgList()
+        if #list == 0 then return end
+        pickIdx = pickIdx % #list + 1
+        pl.Text = list[pickIdx]
+        nameBox.Text = list[pickIdx]
+    end)
+
     local plus = Instance.new("TextButton")
     plus.Size = UDim2.fromOffset(16, 16)
     plus.Position = UDim2.new(1, -20, 0.5, -8)
@@ -952,13 +1296,55 @@ build("Settings", function()
     plus.TextSize = 10
     plus.TextColor3 = TH.accent
     plus.Text = "+"
-    plus.ZIndex = 2
+    plus.ZIndex = 3
     plus.Parent = pick
     add("plate2", plus)
-    add("text", plus)
+    add("accent", plus)
     Instance.new("UICorner", plus).CornerRadius = UDim.new(0, 3)
-    pair(s1, "Load", nil, "Save", nil, 4)
-    pair(s1, "Create", nil, "Delete", nil, 5)
+    plus.MouseButton1Click:Connect(function()
+        local ok, n = saveCfg(nameBox.Text)
+        refreshPick()
+        if ok then
+            say("config  ·  created " .. tostring(n))
+        else
+            fail("config  ·  " .. tostring(n))
+        end
+    end)
+
+    pair(s1, "Load", function()
+        local n = currentName()
+        if not n then return fail("config  ·  none selected") end
+        if loadCfg(n) then
+            say("config  ·  loaded " .. n)
+        else
+            fail("config  ·  load failed")
+        end
+    end, "Save", function()
+        local n = nameBox.Text
+        if clean(n) == "" then return fail("config  ·  enter a name") end
+        local ok, nn = saveCfg(n)
+        refreshPick()
+        if ok then
+            say("config  ·  saved " .. tostring(nn))
+        else
+            fail("config  ·  save failed")
+        end
+    end, 4)
+
+    pair(s1, "Create", function()
+        if clean(nameBox.Text) == "" then return fail("config  ·  enter a name") end
+        local ok, nn = saveCfg(nameBox.Text)
+        refreshPick()
+        if ok then say("config  ·  created " .. tostring(nn)) else fail("config  ·  create failed") end
+    end, "Delete", function()
+        local n = currentName()
+        if not n then return fail("config  ·  none selected") end
+        deleteCfg(n)
+        refreshPick()
+        say("config  ·  deleted " .. n)
+    end, 5)
+
+    refreshPick()
 
     local s2 = grp("Settings", "Credits")
     local cr = Instance.new("TextLabel")
@@ -991,6 +1377,46 @@ end
 showPage("Attack")
 refreshCount()
 
+--// behaviour: anti afk
+plr.Idled:Connect(function()
+    if not state.antiAfk then return end
+    local vu = game:GetService("VirtualUser")
+    vu:CaptureController()
+    vu:ClickButton2(Vector2.new())
+end)
+
+--// behaviour: disable move while open
+local savedSpeed = nil
+
+RunService.Heartbeat:Connect(function()
+    local char = plr.Character
+    local hum = char and char:FindFirstChildWhichIsA("Humanoid")
+    if not hum then return end
+    if state.disableMove and card.Visible then
+        if savedSpeed == nil then savedSpeed = hum.WalkSpeed end
+        if hum.WalkSpeed ~= 0 then hum.WalkSpeed = 0 end
+    elseif savedSpeed ~= nil then
+        hum.WalkSpeed = savedSpeed
+        savedSpeed = nil
+    end
+end)
+
+--// keybind
+UIS.InputBegan:Connect(function(input, busy)
+    if capturing then
+        if input.UserInputType == Enum.UserInputType.Keyboard then
+            capturing = false
+            keybind = input.KeyCode
+            if setters.keybind then setters.keybind(input.KeyCode.Name) end
+        end
+        return
+    end
+    if busy then return end
+    if input.KeyCode == keybind then
+        card.Visible = not card.Visible
+    end
+end)
+
 local firstErr
 for name, err in pairs(built) do
     firstErr = firstErr or (name .. ": " .. err)
@@ -998,7 +1424,7 @@ end
 if firstErr then
     fail(firstErr:sub(1, 70))
 else
-    say("gui only  ·  " .. tostring(#toggleKeys) .. " rows")
+    say("ready  ·  " .. tostring(#toggleKeys) .. " rows")
 end
 
 closeBtn.MouseButton1Click:Connect(function()
@@ -1061,6 +1487,13 @@ UIS.InputEnded:Connect(function(input)
     if not isMouse and not isTouch then return end
     pressing = false
     activeTouch = nil
+end)
+
+pcall(function()
+    if isfile(THEME_FILE) then
+        local i = tonumber(readfile(THEME_FILE))
+        if i and THEMES[i] then applyTheme(i, true) end
+    end
 end)
 
 print("[CizzleHUB/rs] v" .. VERSION .. " loaded, place " .. tostring(game.PlaceId))
