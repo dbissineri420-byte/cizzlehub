@@ -1,4 +1,4 @@
---// CizzleHUB · Ragdoll Soccer — v0.9
+--// CizzleHUB · Ragdoll Soccer — v1.0
 local hub = ...
 local plr = game:GetService("Players").LocalPlayer
 local pg = plr:WaitForChild("PlayerGui")
@@ -7,7 +7,7 @@ local TS = game:GetService("TweenService")
 local RunService = game:GetService("RunService")
 
 local LOGO    = "rbxassetid://126551699543223"
-local VERSION = "0.9"
+local VERSION = "1.0"
 local DISCORD = (hub and hub.discord) or "https://discord.gg/Qwq7BKEmyZ"
 local CFG_DIR = "CizzleRS"
 local THEME_FILE = "cizzle_rs_theme.txt"
@@ -18,6 +18,7 @@ local EXTRA = {
     ballChase  = "rbxassetid://126797029466815",
     theme      = "rbxassetid://79531779398920",
 }
+EXTRA.aimbot = EXTRA.shotAimbot
 
 local THEMES = {
     { name = "Gold",      card = Color3.fromRGB(9, 8, 7),     plate = Color3.fromRGB(17, 16, 13), plate2 = Color3.fromRGB(23, 21, 17), border = Color3.fromRGB(66, 54, 30),  gdark = Color3.fromRGB(196, 146, 44), accent = Color3.fromRGB(248, 222, 146), hi = Color3.fromRGB(255, 249, 224), text = Color3.fromRGB(242, 238, 228), muted = Color3.fromRGB(152, 145, 128), ink = Color3.fromRGB(18, 14, 5) },
@@ -148,7 +149,7 @@ cardGrad.Rotation = 90
 cardGrad.Color = ColorSequence.new({
     ColorSequenceKeypoint.new(0, Color3.fromRGB(24, 22, 19)),
     ColorSequenceKeypoint.new(0.35, TH.card),
-    ColorSequenceKeypoint.new(1, TH.card),
+    ColorSequenceKeypoint(1, TH.card),
 })
 cardGrad.Parent = card
 
@@ -1063,6 +1064,340 @@ local function keyRow(parent, order)
     return r
 end
 
+--// aimbot / trigger bot engine
+local VIM = game:GetService("VirtualInputManager")
+
+local TRIM        = 0.0
+local MODE        = "DIST"
+local REL         = "MOUSE"
+local SHOOT_G     = 58
+local KICK_RANGE  = 9.0
+local COOLDOWN    = 1.4
+local SETTLE      = 0.16
+local DRIFT_ABORT = 20
+local SAT_GROW    = 0.008
+local SAT_TIME    = 0.12
+local CHARGE_MAX  = 2.2
+local MAX_FRAC    = 1.0
+
+local botState = "off"
+local attackX = nil
+local botInput, shootBtn, shootConns = nil, nil, {}
+local chargeStart, peak, tgtFrac, lastGrow, maxPeak = 0, 0, 0, 0, 0
+local settleUntil, cooldownUntil, retryAt = 0, 0, 0
+local ballCache, ballT = nil, 0
+local aimCache, aimT, aimOff = nil, 0, 0
+local checkAt, checkBall, checkFrom = 0, nil, nil
+
+local function flat(a, b)
+    return (Vector3.new(a.X, 0, a.Z) - Vector3.new(b.X, 0, b.Z)).Magnitude
+end
+
+local function getRig()
+    local ch = plr.Character
+    if not ch then return nil, nil end
+    local base = ch:FindFirstChild("Collider") or ch:FindFirstChild("Root") or ch:FindFirstChild("Pelvis")
+    if not base then return nil, nil end
+    return ch, base
+end
+
+local function getBall()
+    if ballCache and ballCache.Parent and os.clock() - ballT < 0.4 then return ballCache end
+    local rig = getRig()
+    local from = rig and rig:FindFirstChild("Root") and rig.Root.Position or Vector3.zero
+    local b = workspace:FindFirstChild("Ball")
+    if b and b:IsA("BasePart") then ballCache, ballT = b, os.clock(); return b end
+    local best, bestD = nil, 80
+    for _, d in ipairs(workspace:GetDescendants()) do
+        if d:IsA("BasePart") and d.Name:lower():find("ball") then
+            local dd = flat(d.Position, from)
+            if dd < bestD then best, bestD = d, dd end
+        end
+    end
+    ballCache, ballT = best, os.clock()
+    return best
+end
+
+local function goalPoint(bp)
+    local z = (bp.Z > 400) and 825.3 or 25.3
+    return Vector3.new(attackX or 191.5, 3, z)
+end
+
+local function others()
+    local t = {}
+    for _, m in ipairs(workspace:GetChildren()) do
+        if m:IsA("Model") and m ~= plr.Character and m:FindFirstChild("Root") then
+            table.insert(t, m)
+        end
+    end
+    return t
+end
+
+local function clearAim(ball, goal)
+    local bpos = ball.Position
+    local gd = Vector3.new(goal.X - bpos.X, 0, goal.Z - bpos.Z)
+    if gd.Magnitude < 1 then return goal, 0 end
+    local len = gd.Magnitude
+    gd = gd.Unit
+    local right = Vector3.new(-gd.Z, 0, gd.X)
+    local best, bestOff, bestScore = goal, 0, -1
+    for _, off in ipairs({ 0, 5, -5, 9, -9 }) do
+        local cand = goal + right * off
+        local score = 99
+        for _, m in ipairs(others()) do
+            local r = m.Root
+            local rel = Vector3.new(r.Position.X - bpos.X, 0, r.Position.Z - bpos.Z)
+            local along = rel:Dot(gd)
+            if along > 1 and along < len - 2 then
+                local lat = math.abs(rel:Dot(right) - off)
+                if lat < 4.0 then score = math.min(score, lat) end
+            end
+        end
+        if score > bestScore then best, bestOff, bestScore = cand, off, score end
+    end
+    return best, bestOff
+end
+
+local function getAim(ball, goal)
+    if aimCache and os.clock() - aimT < 0.15 then return aimCache, aimOff end
+    aimCache, aimOff = clearAim(ball, goal)
+    aimT = os.clock()
+    return aimCache, aimOff
+end
+
+local function applyAim(rig, root, target)
+    local cam = workspace.CurrentCamera
+    if cam then
+        local from = cam.CFrame.Position
+        if (target - from).Magnitude > 0.5 then
+            cam.CFrame = CFrame.lookAt(from, target)
+        end
+    end
+    local rp = root.Position
+    local f = Vector3.new(target.X, rp.Y, target.Z)
+    if (f - rp).Magnitude > 0.3 then
+        root.CFrame = CFrame.lookAt(rp, f)
+    end
+end
+
+local function findShoot()
+    local list = {}
+    for _, d in ipairs(pg:GetDescendants()) do
+        if d:IsA("GuiButton") then
+            local full = d:GetFullName()
+            local n = d.Name:lower()
+            local t = (d:IsA("TextButton") and d.Text or ""):lower()
+            if n:find("shoot") or n:find("kick") or t:find("kick") or t:find("shoot") then
+                local score = 0
+                if d.Visible then score = score + 50 else score = score - 40 end
+                if d.AbsoluteSize.X > 20 and d.AbsoluteSize.Y > 20 then score = score + 20 else score = score - 20 end
+                if n:find("shoot") then score = score + 15 end
+                if full:find("Clubs") or full:find("Chips") or full:find("Lessons") then score = score - 30 end
+                table.insert(list, { b = d, s = score })
+            end
+        end
+    end
+    table.sort(list, function(a, b) return a.s > b.s end)
+    return list[1] and list[1].b or nil
+end
+
+local function armButton()
+    shootBtn = findShoot()
+    if not shootBtn then say("no shoot button"); return false end
+    shootConns = {}
+    for _, c in ipairs(getconnections(shootBtn.InputBegan)) do
+        if c.Enabled then table.insert(shootConns, c) end
+    end
+    return true
+end
+
+local function ensureButton()
+    if shootBtn and shootBtn.Parent and shootBtn.Visible then return true end
+    return armButton()
+end
+
+local function overButton(pos)
+    if not shootBtn or not shootBtn.Parent then return false end
+    local ap, as = shootBtn.AbsolutePosition, shootBtn.AbsoluteSize
+    return pos.X >= ap.X and pos.X <= ap.X + as.X and pos.Y >= ap.Y and pos.Y <= ap.Y + as.Y
+end
+
+local function btnCenter()
+    if not shootBtn or not shootBtn.Parent then return nil end
+    return shootBtn.AbsolutePosition + shootBtn.AbsoluteSize / 2
+end
+
+local function fillFrac()
+    local km
+    local g = pg:FindFirstChild("GameUI")
+    if g then km = g:FindFirstChild("KickMeter") end
+    if not km then
+        for _, d in ipairs(pg:GetDescendants()) do
+            if d.Name == "KickMeter" then km = d; break end
+        end
+    end
+    if not km then return nil end
+    local tube = km:FindFirstChild("Tube")
+    local track = tube and tube:FindFirstChild("Track")
+    local fill = track and track:FindFirstChild("Fill")
+    if not fill then return nil end
+    local th = track.AbsoluteSize.Y
+    if th <= 0 then return nil end
+    return math.clamp(fill.AbsoluteSize.Y / th, 0, 1)
+end
+
+local function press()
+    if REL == "BTN" then
+        if not botInput then return false end
+        for _, c in ipairs(shootConns) do pcall(function() c:Fire(botInput) end) end
+        return true
+    end
+    local c = btnCenter()
+    if not c then return false end
+    if REL == "MOUSE" then
+        pcall(function() VIM:SendMouseButtonEvent(c.X, c.Y, 0, true, nil, 0) end)
+    else
+        pcall(function() VIM:SendTouchEvent(Enum.UserInputType.Touch, Enum.UserInputState.Begin, c, Vector2.new(0, 0)) end)
+    end
+    return true
+end
+
+local function lift()
+    if REL == "BTN" then
+        if not botInput then return end
+        if shootBtn then
+            for _, c in ipairs(getconnections(shootBtn.InputEnded)) do
+                pcall(function() if c.Enabled then c:Fire(botInput) end end)
+            end
+        end
+        pcall(function() UIS.InputEnded:Fire(botInput) end)
+        return
+    end
+    local c = btnCenter()
+    if not c then return end
+    if REL == "MOUSE" then
+        pcall(function() VIM:SendMouseButtonEvent(c.X, c.Y, 0, false, nil, 0) end)
+    else
+        pcall(function() VIM:SendTouchEvent(Enum.UserInputType.Touch, Enum.UserInputState.End, c, Vector2.new(0, 0)) end)
+    end
+end
+
+local function powerFrac(dg)
+    if MODE == "FULL" then return 1.0 end
+    return math.clamp(0.42 + dg / 110 + TRIM, 0.45, MAX_FRAC)
+end
+
+UIS.InputBegan:Connect(function(i)
+    if i.UserInputType == Enum.UserInputType.Touch and overButton(i.Position) then botInput = i end
+end)
+
+local function finishShot(tag)
+    lift()
+    say(tag)
+    botState = "cooldown"
+    cooldownUntil = os.clock() + COOLDOWN
+end
+
+local function beginCharge(dg)
+    if not ensureButton() then botState = "idle"; retryAt = os.clock() + 1; return end
+    if REL == "BTN" and not botInput then botState = "arm"; say("tap KICK once"); return end
+    chargeStart = os.clock()
+    lastGrow = os.clock()
+    tgtFrac = powerFrac(dg)
+    peak = 0
+    if not press() then botState = "idle"; retryAt = os.clock() + 1; return end
+    botState = "charge"
+end
+
+local function botStep()
+    local rig, base = getRig()
+    local ball = getBall()
+    if not rig or not ball then return end
+    local root = rig:FindFirstChild("Root") or base
+    local bp, rp = ball.Position, root.Position
+    if not attackX then
+        attackX = rp.X >= 0 and -185.0 or 191.5
+        say("goal  ·  x=" .. tostring(attackX))
+    end
+    local d = flat(bp, rp)
+    local goal = goalPoint(bp)
+    local dg = flat(bp, goal)
+    local aim = getAim(ball, goal)
+
+    if state.aimbot then applyAim(rig, root, aim) end
+
+    if checkAt > 0 and os.clock() >= checkAt and checkBall and checkBall.Parent and checkFrom then
+        local moved = flat(checkBall.Position, checkFrom)
+        local gdir = (Vector3.new(goal.X, 0, goal.Z) - Vector3.new(checkFrom.X, 0, checkFrom.Z)).Unit
+        local td = Vector3.new(checkBall.Position.X - checkFrom.X, 0, checkBall.Position.Z - checkFrom.Z)
+        local toward = td.Magnitude > 0.1 and td.Unit:Dot(gdir) or 0
+        say(string.format("shot  ·  %.0f studs  %+.2f", moved, toward))
+        checkAt, checkBall, checkFrom = 0, nil, nil
+    end
+
+    if botState == "cooldown" then
+        if os.clock() < cooldownUntil then return end
+        botState = "idle"
+    end
+
+    if botState == "charge" then
+        if d > DRIFT_ABORT then finishShot("shot  ·  drifted"); return end
+        local now = os.clock()
+        local f = fillFrac()
+        if f then
+            if f > peak + SAT_GROW then peak = f; lastGrow = now
+            elseif f > peak then peak = f end
+        end
+        if maxPeak > 0 and peak >= tgtFrac * maxPeak then
+            checkAt, checkBall, checkFrom = now + 0.45, ball, ball.Position
+            finishShot(string.format("shot  ·  %.0f%%", peak / maxPeak * 100))
+            return
+        end
+        if peak > 0 and now - lastGrow > SAT_TIME then
+            if peak > maxPeak then maxPeak = peak end
+            checkAt, checkBall, checkFrom = now + 0.45, ball, ball.Position
+            finishShot(string.format("shot  ·  max %.2f", peak))
+            return
+        end
+        if now - chargeStart > CHARGE_MAX then finishShot("shot  ·  timeout") end
+        return
+    end
+
+    if botState == "arm" then
+        if botInput then botState = "settle"; settleUntil = os.clock() end
+        return
+    end
+
+    if not state.autoShoot then
+        botState = "idle"
+        return
+    end
+
+    if botState == "settle" then
+        if os.clock() > settleUntil then
+            if d > KICK_RANGE or dg > SHOOT_G then botState = "idle" else beginCharge(dg) end
+        end
+        return
+    end
+
+    if botState == "idle" and os.clock() < retryAt then return end
+
+    if d <= KICK_RANGE and dg <= SHOOT_G then
+        botState = "settle"
+        settleUntil = os.clock() + SETTLE
+    end
+end
+
+RunService:UnbindFromRenderStep("CizzleRS_bot")
+RunService:BindToRenderStep("CizzleRS_bot", Enum.RenderPriority.Camera.Value + 1, function()
+    if not state.aimbot and not state.autoShoot then return end
+    botStep()
+end)
+
+gui.Destroying:Connect(function()
+    pcall(function() RunService:UnbindFromRenderStep("CizzleRS_bot") end)
+end)
+
 --// tabs
 local tabs = {}
 
@@ -1114,9 +1449,11 @@ end
 
 build("Attack", function()
     local a1 = grp("Attack", "Attack")
-    btn(a1, "Shot Aimbot", 2, nil, "shotAimbot")
+    tog(a1, "Aimbot", "aimbot", 2)
     tog(a1, "Post Check", "postCheck", 3)
-    tog(a1, "Auto Shoot", "autoShoot", 4)
+    tog(a1, "Trigger Bot", "autoShoot", 4, function(on)
+        if not on then botState = "off" end
+    end)
     tog(a1, "Pass Assist", "passAssist", 5)
     pair(a1, "Ball Reach", nil, "Through Ball", nil, 6)
     pair(a1, "First Time", nil, "Aim Indicator", nil, 7)
@@ -1124,6 +1461,10 @@ build("Attack", function()
     sld(a2, "Shot Delay", "shotDelay", 0, 300, 2)
     sld(a2, "Charge Hold", "chargeHold", 0, 100, 3)
     sld(a2, "Reach Range", "reachRange", 5, 60, 4)
+    btn(a2, "Flip Goal Side", 5, function()
+        attackX = (attackX and attackX > 0) and -185.0 or 191.5
+        say("goal  ·  x=" .. tostring(attackX))
+    end, nil)
 end)
 
 build("Keeper", function()
