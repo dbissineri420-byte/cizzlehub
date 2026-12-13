@@ -1,4 +1,4 @@
---// CizzleHUB · Ragdoll Soccer — v1.1
+--// CizzleHUB · Ragdoll Soccer — v1.3
 local hub = ...
 local plr = game:GetService("Players").LocalPlayer
 local pg = plr:WaitForChild("PlayerGui")
@@ -7,7 +7,7 @@ local TS = game:GetService("TweenService")
 local RunService = game:GetService("RunService")
 
 local LOGO    = "rbxassetid://126551699543223"
-local VERSION = "1.1"
+local VERSION = "1.3"
 local DISCORD = (hub and hub.discord) or "https://discord.gg/Qwq7BKEmyZ"
 local CFG_DIR = "CizzleRS"
 local THEME_FILE = "cizzle_rs_theme.txt"
@@ -1064,7 +1064,7 @@ local function keyRow(parent, order)
     return r
 end
 
---// aimbot / trigger bot engine
+--// shared engine
 local VIM = game:GetService("VirtualInputManager")
 
 local TRIM        = 0.0
@@ -1388,36 +1388,17 @@ local function botStep()
     end
 end
 
---// keeper engine
-local GOAL_W_X   = 191.5
-local GOAL_E_X   = -185.0
-local GOAL_Z     = 25.304
-local MOUTH_Z    = 40.18
-local MOUTH_LO   = GOAL_Z - MOUTH_Z / 2 + 3
-local MOUTH_HI   = GOAL_Z + MOUTH_Z / 2 - 3
-local DIVE_REACH = 11
-local DIVE_CD    = 0.5
-local LOCK_HZ    = 0.35
-
-local defendX = nil
-local lockBtn, lockAt, diveAt = nil, 0, 0
+--// movement (shared by keeper + chase)
 local kv, kvAtt = nil, nil
-local kRead = {}
 
-local function keeperRoot()
-    local rig, base = getRig()
-    if not rig then return nil, nil end
-    return rig, rig:FindFirstChild("Root") or base
-end
-
-local function stopKeeper()
+local function stopMove()
     if kv then kv:Destroy(); kv = nil end
     if kvAtt then kvAtt:Destroy(); kvAtt = nil end
 end
 
-local function pushKeeper(root, dir, speed)
+local function pushRig(root, dir, speed, dt)
     if root.Anchored then
-        root.CFrame = root.CFrame + dir * (speed / 60)
+        root.CFrame = root.CFrame + dir * (speed * dt)
         return
     end
     if not kv then
@@ -1442,12 +1423,31 @@ local function tapButton(b)
     end)
 end
 
-local function findLock()
+local function findMobile(name)
     local g = pg:FindFirstChild("GameUI")
     local m = g and g:FindFirstChild("Mobile")
     local b = m and m:FindFirstChild("Buttons")
-    return b and b:FindFirstChild("Lock") or nil
+    local found = b and b:FindFirstChild(name)
+    if found then return found end
+    for _, d in ipairs(pg:GetDescendants()) do
+        if d:IsA("GuiButton") and d.Name == name and d.Visible then return d end
+    end
+    return nil
 end
+
+--// keeper engine
+local GOAL_W_X   = 191.5
+local GOAL_E_X   = -185.0
+local GOAL_Z     = 25.304
+local MOUTH_Z    = 40.18
+local MOUTH_LO   = GOAL_Z - MOUTH_Z / 2 + 3
+local MOUTH_HI   = GOAL_Z + MOUTH_Z / 2 - 3
+local DIVE_REACH = 11
+local DIVE_CD    = 0.5
+local LOCK_HZ    = 0.35
+
+local defendX = nil
+local lockBtn, lockAt, diveAt = nil, 0, 0
 
 local function dive()
     if not ensureButton() then return end
@@ -1456,10 +1456,10 @@ local function dive()
     diveAt = os.clock()
 end
 
-local function keeperStep()
-    local rig, root = keeperRoot()
+local function keeperStep(dt)
+    local rig, root = getRig()
     local ball = getBall()
-    if not rig or not ball then stopKeeper(); return end
+    if not rig or not ball then stopMove(); return end
     local bp, rp = ball.Position, root.Position
     if not defendX then
         defendX = rp.X >= 0 and GOAL_W_X or GOAL_E_X
@@ -1491,29 +1491,24 @@ local function keeperStep()
         targetZ = bp.Z
     end
 
-    kRead.z = targetZ
-    kRead.x = targetX
-    kRead.cross = crossZ
-    kRead.eta = eta
-
     if state.autoPos then
         local dir = Vector3.new(targetX - rp.X, 0, targetZ - rp.Z)
         if dir.Magnitude > 0.6 then
-            pushKeeper(root, dir.Unit, math.clamp(dir.Magnitude * 6, 12, 46))
+            pushRig(root, dir.Unit, math.clamp(dir.Magnitude * 6, 12, 46), dt)
         else
-            stopKeeper()
+            stopMove()
         end
         local face = Vector3.new(bp.X, rp.Y, bp.Z)
         if (face - rp).Magnitude > 0.3 then
             root.CFrame = CFrame.lookAt(rp, face)
         end
     else
-        stopKeeper()
+        stopMove()
     end
 
     if os.clock() - lockAt > LOCK_HZ and flat(bp, rp) < 55 then
         lockAt = os.clock()
-        if not lockBtn or not lockBtn.Parent then lockBtn = findLock() end
+        if not lockBtn or not lockBtn.Parent then lockBtn = findMobile("Lock") end
         tapButton(lockBtn)
     end
 
@@ -1528,15 +1523,120 @@ local function keeperStep()
     dive()
 end
 
+--// defend engine
+local HAVE_BALL     = 8.0
+local TACKLE_RANGE  = 7.0
+local SLIDE_RANGE   = 12.0
+local TACKLE_CD     = 0.9
+local SLIDE_CD      = 1.4
+local RESET_CD      = 2.5
+
+local tackleAt, slideAt, resetAt = 0, 0, 0
+local stuckT = 0
+local myPoss, possVotes = nil, {}
+
+local function inOwnBox(pos)
+    if not defendX then return false end
+    local nearX = math.abs(pos.X - defendX) < 30
+    local nearZ = pos.Z > GOAL_Z - 26 and pos.Z < GOAL_Z + 26
+    return nearX and nearZ
+end
+
+local function nearestOpp(pos)
+    local best, bestD = nil, 1e9
+    for _, m in ipairs(others()) do
+        local r = m:FindFirstChild("Root")
+        if r then
+            local dd = flat(r.Position, pos)
+            if dd < bestD then best, bestD = r, dd end
+        end
+    end
+    return best, bestD
+end
+
+local function defStep(dt)
+    local rig, root = getRig()
+    local ball = getBall()
+    if not rig or not ball then stopMove(); return end
+    local bp, rp = ball.Position, root.Position
+    if not defendX then defendX = rp.X >= 0 and GOAL_W_X or GOAL_E_X end
+    local d = flat(bp, rp)
+
+    -- learn our own possessor id so we don't tackle ourselves
+    local carrier = ball:GetAttribute("Possessor")
+    local cstr = carrier ~= nil and tostring(carrier) or "0"
+    if d < 2.5 and cstr ~= "0" then
+        possVotes[cstr] = (possVotes[cstr] or 0) + 1
+        if (possVotes[cstr] or 0) >= 4 then myPoss = cstr end
+    end
+    local live = cstr ~= "0" and cstr ~= tostring(myPoss)
+
+    if state.autoReset then
+        local bs = rig:GetAttribute("BodyState")
+        local speed = (Vector3.new(root.AssemblyLinearVelocity.X, 0, root.AssemblyLinearVelocity.Z)).Magnitude
+        if bs and bs ~= "Animated" and speed < 3 then
+            stuckT = stuckT + dt
+        else
+            stuckT = math.max(stuckT - dt * 2, 0)
+        end
+        if stuckT > 0.9 and os.clock() - resetAt > RESET_CD then
+            resetAt = os.clock()
+            stuckT = 0
+            tapButton(findMobile("Reset"))
+            say("reset")
+        end
+    end
+
+    local opp, oppD = nearestOpp(rp)
+
+    if live and opp and oppD < SLIDE_RANGE then
+        if inOwnBox(rp) then
+            if state.autoTackle and oppD < TACKLE_RANGE and os.clock() - tackleAt > TACKLE_CD then
+                tackleAt = os.clock()
+                task.delay((state.tackleDelay or 0) / 1000, function()
+                    tapButton(findMobile("Poke"))
+                end)
+                say("poke  ·  in box")
+            end
+        else
+            if state.autoSlide and os.clock() - slideAt > SLIDE_CD then
+                slideAt = os.clock()
+                tapButton(findMobile("Slide"))
+                say("slide")
+            elseif state.autoTackle and oppD < TACKLE_RANGE and os.clock() - tackleAt > TACKLE_CD then
+                tackleAt = os.clock()
+                task.delay((state.tackleDelay or 0) / 1000, function()
+                    tapButton(findMobile("Slide"))
+                end)
+                say("tackle")
+            end
+        end
+    end
+
+    if not state.ballChase or state.autoGK then return end
+    local range = state.chaseRange or 0
+    if range < 5 then range = 30 end
+    if d > range or d < HAVE_BALL then
+        if d < HAVE_BALL then stopMove() end
+        return
+    end
+    local dir = Vector3.new(bp.X - rp.X, 0, bp.Z - rp.Z)
+    if dir.Magnitude < 0.5 then stopMove(); return end
+    pushRig(root, dir.Unit, math.clamp(d * 2.2, 14, 44), dt)
+    local face = Vector3.new(bp.X, rp.Y, bp.Z)
+    if (face - rp).Magnitude > 0.3 then root.CFrame = CFrame.lookAt(rp, face) end
+end
+
 RunService:UnbindFromRenderStep("CizzleRS_bot")
-RunService:BindToRenderStep("CizzleRS_bot", Enum.RenderPriority.Camera.Value + 1, function()
-    if state.autoGK then keeperStep() end
+RunService:BindToRenderStep("CizzleRS_bot", Enum.RenderPriority.Camera.Value + 1, function(dt)
+    if state.autoGK then keeperStep(dt) end
     if state.aimbot or state.autoShoot then botStep() end
+    if state.ballChase or state.autoTackle or state.autoSlide or state.autoReset then defStep(dt) end
 end)
 
 gui.Destroying:Connect(function()
     pcall(function() RunService:UnbindFromRenderStep("CizzleRS_bot") end)
-    stopKeeper()
+    stopMove()
 end)
 
 --// tabs
@@ -1611,7 +1711,7 @@ end)
 build("Keeper", function()
     local k1 = grp("Keeper", "Keeper")
     tog(k1, "Auto GK", "autoGK", 2, function(on)
-        if not on then stopKeeper() end
+        if not on then stopMove() end
     end)
     tog(k1, "Auto Dive", "autoDive", 3)
     tog(k1, "Auto Smother", "autoSmother", 4)
@@ -1630,7 +1730,7 @@ end)
 
 build("Defend", function()
     local d1 = grp("Defend", "Defending")
-    tog(d1, "Auto Tackle", "autoTackle", 2)
+    tog(d1, "Auto Tackle  ·  slide", "autoTackle", 2)
     tog(d1, "Auto Slide  ·  box safety", "autoSlide", 3)
     tog(d1, "Ball Chase", "ballChase", 4)
     local d2 = grp("Defend", "Tackle")
@@ -1639,6 +1739,7 @@ build("Defend", function()
     local d3 = grp("Defend", "Safety")
     pair(d3, "Box Only", nil, "Avoid Own Goal", nil, 2)
     tog(d3, "Back Off On Slide", "backOff", 3)
+    tog(d3, "Auto Reset  ·  when floored", "autoReset", 4)
 end)
 
 build("Utility", function()
