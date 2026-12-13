@@ -1,4 +1,4 @@
---// CizzleHUB · Ragdoll Soccer — v1.3
+--// CizzleHUB · Ragdoll Soccer — v1.5
 local hub = ...
 local plr = game:GetService("Players").LocalPlayer
 local pg = plr:WaitForChild("PlayerGui")
@@ -7,7 +7,7 @@ local TS = game:GetService("TweenService")
 local RunService = game:GetService("RunService")
 
 local LOGO    = "rbxassetid://126551699543223"
-local VERSION = "1.3"
+local VERSION = "1.5"
 local DISCORD = (hub and hub.discord) or "https://discord.gg/Qwq7BKEmyZ"
 local CFG_DIR = "CizzleRS"
 local THEME_FILE = "cizzle_rs_theme.txt"
@@ -294,6 +294,29 @@ task.spawn(function()
     end
 end)
 
+--// keybind hud
+local kbHud = Instance.new("TextLabel")
+kbHud.Size = UDim2.fromOffset(150, 20)
+kbHud.Position = UDim2.new(0, 10, 1, -30)
+kbHud.BackgroundColor3 = TH.card
+kbHud.BackgroundTransparency = 0.15
+kbHud.BorderSizePixel = 0
+kbHud.Font = Enum.Font.Code
+kbHud.TextSize = 10
+kbHud.TextXAlignment = Enum.TextXAlignment.Left
+kbHud.TextColor3 = TH.accent
+kbHud.Text = "  —"
+kbHud.Visible = false
+kbHud.ZIndex = 2000000
+kbHud.Parent = gui
+add("accent", kbHud)
+Instance.new("UICorner", kbHud).CornerRadius = UDim.new(0, 5)
+local kbStroke = Instance.new("UIStroke")
+kbStroke.Color = TH.accent
+kbStroke.Transparency = 0.5
+kbStroke.Parent = kbHud
+add("accent", kbStroke)
+
 --// header
 local head = Instance.new("Frame")
 head.Size = UDim2.new(1, 0, 0, 28)
@@ -484,6 +507,7 @@ local function refreshCount()
     chip.Text = n .. " ON"
     chip.TextColor3 = n > 0 and TH.ink or TH.accent
     chip.BackgroundColor3 = n > 0 and TH.accent or TH.plate2
+    if kbHud.Visible then kbHud.Text = "  " .. keybind.Name .. "  ·  " .. n .. " on" end
 end
 
 --// theme
@@ -1057,6 +1081,7 @@ local function keyRow(parent, order)
         if kc then
             keybind = kc
             kb.Text = kc.Name
+            refreshCount()
             if not silent then say("keybind  ·  " .. kc.Name) end
         end
     end
@@ -1070,6 +1095,7 @@ local VIM = game:GetService("VirtualInputManager")
 local TRIM        = 0.0
 local MODE        = "DIST"
 local REL         = "MOUSE"
+local SHOT        = "KICK"
 local SHOOT_G     = 58
 local KICK_RANGE  = 9.0
 local COOLDOWN    = 1.4
@@ -1084,7 +1110,7 @@ local botState = "off"
 local attackX = nil
 local botInput, shootBtn, shootConns = nil, nil, {}
 local chargeStart, peak, tgtFrac, lastGrow, maxPeak = 0, 0, 0, 0, 0
-local settleUntil, cooldownUntil, retryAt = 0, 0, 0
+local settleUntil, cooldownUntil, retryAt, passAt = 0, 0, 0, 0
 local ballCache, ballT = nil, 0
 local aimCache, aimT, aimOff = nil, 0, 0
 local checkAt, checkBall, checkFrom = 0, nil, nil
@@ -1123,6 +1149,11 @@ local function goalPoint(bp)
     return Vector3.new(attackX or 191.5, 3, z)
 end
 
+local function teamOf(c)
+    if not c then return nil end
+    return c.B > c.R and "blue" or "red"
+end
+
 local function others()
     local t = {}
     for _, m in ipairs(workspace:GetChildren()) do
@@ -1131,6 +1162,11 @@ local function others()
         end
     end
     return t
+end
+
+local function myTeam()
+    local ch = plr.Character
+    return ch and teamOf(ch:GetAttribute("KitColor")) or nil
 end
 
 local function clearAim(ball, goal)
@@ -1222,9 +1258,9 @@ local function overButton(pos)
     return pos.X >= ap.X and pos.X <= ap.X + as.X and pos.Y >= ap.Y and pos.Y <= ap.Y + as.Y
 end
 
-local function btnCenter()
-    if not shootBtn or not shootBtn.Parent then return nil end
-    return shootBtn.AbsolutePosition + shootBtn.AbsoluteSize / 2
+local function btnCenter(b)
+    if not b or not b.Parent then return nil end
+    return b.AbsolutePosition + b.AbsoluteSize / 2
 end
 
 local function fillFrac()
@@ -1252,7 +1288,7 @@ local function press()
         for _, c in ipairs(shootConns) do pcall(function() c:Fire(botInput) end) end
         return true
     end
-    local c = btnCenter()
+    local c = btnCenter(shootBtn)
     if not c then return false end
     if REL == "MOUSE" then
         pcall(function() VIM:SendMouseButtonEvent(c.X, c.Y, 0, true, nil, 0) end)
@@ -1273,7 +1309,7 @@ local function lift()
         pcall(function() UIS.InputEnded:Fire(botInput) end)
         return
     end
-    local c = btnCenter()
+    local c = btnCenter(shootBtn)
     if not c then return end
     if REL == "MOUSE" then
         pcall(function() VIM:SendMouseButtonEvent(c.X, c.Y, 0, false, nil, 0) end)
@@ -1285,6 +1321,27 @@ end
 local function powerFrac(dg)
     if MODE == "FULL" then return 1.0 end
     return math.clamp(0.42 + dg / 110 + TRIM, 0.45, MAX_FRAC)
+end
+
+local function tapButton(b)
+    if not b or not b.Parent then return end
+    local c = b.AbsolutePosition + b.AbsoluteSize / 2
+    pcall(function() VIM:SendMouseButtonEvent(c.X, c.Y, 0, true, nil, 0) end)
+    task.delay(0.07, function()
+        pcall(function() VIM:SendMouseButtonEvent(c.X, c.Y, 0, false, nil, 0) end)
+    end)
+end
+
+local function findMobile(name)
+    local g = pg:FindFirstChild("GameUI")
+    local m = g and g:FindFirstChild("Mobile")
+    local b = m and m:FindFirstChild("Buttons")
+    local found = b and b:FindFirstChild(name)
+    if found then return found end
+    for _, d in ipairs(pg:GetDescendants()) do
+        if d:IsA("GuiButton") and d.Name == name and d.Visible then return d end
+    end
+    return nil
 end
 
 UIS.InputBegan:Connect(function(i)
@@ -1300,6 +1357,16 @@ end
 
 local function beginCharge(dg)
     if not ensureButton() then botState = "idle"; retryAt = os.clock() + 1; return end
+    if SHOT ~= "KICK" then
+        local b = findMobile(SHOT == "POKE" and "Poke" or "Lob")
+        if b then
+            tapButton(b)
+            say("shot  ·  " .. SHOT)
+            botState = "cooldown"
+            cooldownUntil = os.clock() + COOLDOWN
+            return
+        end
+    end
     if REL == "BTN" and not botInput then botState = "arm"; say("tap KICK once"); return end
     chargeStart = os.clock()
     lastGrow = os.clock()
@@ -1307,6 +1374,29 @@ local function beginCharge(dg)
     peak = 0
     if not press() then botState = "idle"; retryAt = os.clock() + 1; return end
     botState = "charge"
+end
+
+local function openTeammate(from)
+    local team = myTeam()
+    if not team then return nil end
+    local best, bestScore = nil, -1e9
+    for _, m in ipairs(others()) do
+        local r = m:FindFirstChild("Root")
+        if r and teamOf(m:GetAttribute("KitColor")) == team then
+            local dd = flat(r.Position, from)
+            if dd > 6 then
+                local score = -dd
+                for _, o in ipairs(others()) do
+                    local orr = o:FindFirstChild("Root")
+                    if orr and teamOf(o:GetAttribute("KitColor")) ~= team then
+                        if flat(orr.Position, r.Position) < 7 then score = score - 40 end
+                    end
+                end
+                if score > bestScore then best, bestScore = r, score end
+            end
+        end
+    end
+    return best
 end
 
 local function botStep()
@@ -1373,6 +1463,22 @@ local function botStep()
         return
     end
 
+    if state.passAssist and d <= KICK_RANGE and dg > SHOOT_G and os.clock() - passAt > 1.6 then
+        local mate = openTeammate(rp)
+        if mate then
+            passAt = os.clock()
+            applyAim(rig, root, mate.Position)
+            local pb = findMobile("Pass")
+            if pb then
+                tapButton(pb)
+                say("pass")
+                botState = "cooldown"
+                cooldownUntil = os.clock() + 0.8
+                return
+            end
+        end
+    end
+
     if botState == "settle" then
         if os.clock() > settleUntil then
             if d > KICK_RANGE or dg > SHOOT_G then botState = "idle" else beginCharge(dg) end
@@ -1388,7 +1494,7 @@ local function botStep()
     end
 end
 
---// movement (shared by keeper + chase)
+--// movement
 local kv, kvAtt = nil, nil
 
 local function stopMove()
@@ -1414,28 +1520,7 @@ local function pushRig(root, dir, speed, dt)
     kv.VectorVelocity = dir * speed
 end
 
-local function tapButton(b)
-    if not b or not b.Parent then return end
-    local c = b.AbsolutePosition + b.AbsoluteSize / 2
-    pcall(function() VIM:SendMouseButtonEvent(c.X, c.Y, 0, true, nil, 0) end)
-    task.delay(0.07, function()
-        pcall(function() VIM:SendMouseButtonEvent(c.X, c.Y, 0, false, nil, 0) end)
-    end)
-end
-
-local function findMobile(name)
-    local g = pg:FindFirstChild("GameUI")
-    local m = g and g:FindFirstChild("Mobile")
-    local b = m and m:FindFirstChild("Buttons")
-    local found = b and b:FindFirstChild(name)
-    if found then return found end
-    for _, d in ipairs(pg:GetDescendants()) do
-        if d:IsA("GuiButton") and d.Name == name and d.Visible then return d end
-    end
-    return nil
-end
-
---// keeper engine
+--// keeper
 local GOAL_W_X   = 191.5
 local GOAL_E_X   = -185.0
 local GOAL_Z     = 25.304
@@ -1499,9 +1584,7 @@ local function keeperStep(dt)
             stopMove()
         end
         local face = Vector3.new(bp.X, rp.Y, bp.Z)
-        if (face - rp).Magnitude > 0.3 then
-            root.CFrame = CFrame.lookAt(rp, face)
-        end
+        if (face - rp).Magnitude > 0.3 then root.CFrame = CFrame.lookAt(rp, face) end
     else
         stopMove()
     end
@@ -1523,13 +1606,14 @@ local function keeperStep(dt)
     dive()
 end
 
---// defend engine
+--// defend
 local HAVE_BALL     = 8.0
 local TACKLE_RANGE  = 7.0
 local SLIDE_RANGE   = 12.0
 local TACKLE_CD     = 0.9
 local SLIDE_CD      = 1.4
 local RESET_CD      = 2.5
+local weaveT        = 0
 
 local tackleAt, slideAt, resetAt = 0, 0, 0
 local stuckT = 0
@@ -1537,9 +1621,7 @@ local myPoss, possVotes = nil, {}
 
 local function inOwnBox(pos)
     if not defendX then return false end
-    local nearX = math.abs(pos.X - defendX) < 30
-    local nearZ = pos.Z > GOAL_Z - 26 and pos.Z < GOAL_Z + 26
-    return nearX and nearZ
+    return math.abs(pos.X - defendX) < 30 and pos.Z > GOAL_Z - 26 and pos.Z < GOAL_Z + 26
 end
 
 local function nearestOpp(pos)
@@ -1562,7 +1644,6 @@ local function defStep(dt)
     if not defendX then defendX = rp.X >= 0 and GOAL_W_X or GOAL_E_X end
     local d = flat(bp, rp)
 
-    -- learn our own possessor id so we don't tackle ourselves
     local carrier = ball:GetAttribute("Possessor")
     local cstr = carrier ~= nil and tostring(carrier) or "0"
     if d < 2.5 and cstr ~= "0" then
@@ -1614,6 +1695,21 @@ local function defStep(dt)
     end
 
     if not state.ballChase or state.autoGK then return end
+
+    if state.weave and d < HAVE_BALL then
+        weaveT = weaveT + dt
+        local gx = attackX or (rp.X >= 0 and -185.0 or 191.5)
+        local gdir = Vector3.new(gx - rp.X, 0, 25.3 - rp.Z)
+        if gdir.Magnitude > 1 then
+            gdir = gdir.Unit
+            local perp = Vector3.new(-gdir.Z, 0, gdir.X)
+            local dir = (gdir + perp * math.sin(weaveT * math.pi * 2 * 1.5) * 0.6).Unit
+            pushRig(root, dir, 24, dt)
+            root.CFrame = CFrame.lookAt(rp, Vector3.new(rp.X + gdir.X, rp.Y, rp.Z + gdir.Z))
+            return
+        end
+    end
+
     local range = state.chaseRange or 0
     if range < 5 then range = 30 end
     if d > range or d < HAVE_BALL then
@@ -1623,20 +1719,158 @@ local function defStep(dt)
     local dir = Vector3.new(bp.X - rp.X, 0, bp.Z - rp.Z)
     if dir.Magnitude < 0.5 then stopMove(); return end
     pushRig(root, dir.Unit, math.clamp(d * 2.2, 14, 44), dt)
-    local face = Vector3.new(bp.X, rp.Y, bp.Z)
-    if (face - rp).Magnitude > 0.3 then root.CFrame = CFrame.lookAt(rp, face) end
+    root.CFrame = CFrame.lookAt(rp, Vector3.new(bp.X, rp.Y, bp.Z))
+end
+
+--// visuals
+local visFolder, trailObj = nil, nil
+local ringPart, linePart = nil, nil
+
+local function ensureVis()
+    if visFolder and visFolder.Parent then return visFolder end
+    visFolder = Instance.new("Folder")
+    visFolder.Name = "CizzleRS_Vis"
+    visFolder.Parent = workspace
+    return visFolder
+end
+
+local function makeVis()
+    if ringPart and ringPart.Parent then return end
+    local f = ensureVis()
+    ringPart = Instance.new("Part")
+    ringPart.Name = "ReachRing"
+    ringPart.Shape = Enum.PartType.Cylinder
+    ringPart.Size = Vector3.new(0.2, KICK_RANGE * 2, KICK_RANGE * 2)
+    ringPart.Anchored = true
+    ringPart.CanCollide = false
+    ringPart.Material = Enum.Material.Neon
+    ringPart.Color = TH.accent
+    ringPart.Transparency = 0.8
+    ringPart.Parent = f
+
+    linePart = Instance.new("Part")
+    linePart.Name = "AimLine"
+    linePart.Anchored = true
+    linePart.CanCollide = false
+    linePart.Material = Enum.Material.Neon
+    linePart.Color = TH.accent
+    linePart.Transparency = 0.55
+    linePart.Size = Vector3.new(0.15, 0.15, 1)
+    linePart.Parent = f
+end
+
+local function clearVis()
+    if ringPart then ringPart:Destroy(); ringPart = nil end
+    if linePart then linePart:Destroy(); linePart = nil end
+    if trailObj then trailObj:Destroy(); trailObj = nil end
+end
+
+local function visStep()
+    local ball = getBall()
+    if not ball then return end
+    if state.reachRing or state.aimLine then makeVis() end
+    if ringPart and state.reachRing then
+        ringPart.CFrame = CFrame.new(ball.Position) * CFrame.Angles(0, 0, math.rad(90))
+    elseif ringPart then
+        ringPart.CFrame = CFrame.new(0, -500, 0)
+    end
+    if linePart then
+        if state.aimLine then
+            local goal = goalPoint(ball.Position)
+            local mid = (ball.Position + goal) / 2
+            local len = (goal - ball.Position).Magnitude
+            linePart.Size = Vector3.new(0.15, 0.15, len)
+            linePart.CFrame = CFrame.lookAt(mid, goal)
+        else
+            linePart.CFrame = CFrame.new(0, -500, 0)
+        end
+    end
+    if state.ballTrail then
+        if not trailObj or not trailObj.Parent or trailObj.Parent ~= ball then
+            if trailObj then trailObj:Destroy() end
+            local a0 = ball:FindFirstChild("CizzleA0") or Instance.new("Attachment")
+            a0.Name = "CizzleA0"
+            a0.Position = Vector3.new(0, 0.4, 0)
+            a0.Parent = ball
+            local a1 = ball:FindFirstChild("CizzleA1") or Instance.new("Attachment")
+            a1.Name = "CizzleA1"
+            a1.Position = Vector3.new(0, -0.4, 0)
+            a1.Parent = ball
+            trailObj = Instance.new("Trail")
+            trailObj.Attachment0 = a0
+            trailObj.Attachment1 = a1
+            trailObj.Lifetime = 0.5
+            trailObj.Color = ColorSequence.new(TH.accent)
+            trailObj.Parent = ball
+        end
+    elseif trailObj then
+        trailObj:Destroy()
+        trailObj = nil
+    end
+end
+
+--// economy
+local upgAt = 0
+
+local function tryUpgrade()
+    local _, root = getRig()
+    if not root then return false end
+    for _, d in ipairs(workspace:GetDescendants()) do
+        if d:IsA("ProximityPrompt") and d.Enabled then
+            local p = d.Parent
+            if p and p:IsA("BasePart") and flat(p.Position, root.Position) < (state.upgRange or 20) then
+                pcall(function()
+                    d:InputHoldBegin()
+                    task.delay(0.12, function() pcall(function() d:InputHoldEnd() end) end)
+                end)
+                return true
+            end
+        end
+    end
+    return false
+end
+
+local function claimCoins()
+    local g = pg:FindFirstChild("GameUI")
+    local fc = g and g:FindFirstChild("FreeCoins")
+    if not fc then return say("no coin panel") end
+    for _, d in ipairs(fc:GetDescendants()) do
+        if d:IsA("TextButton") then
+            local n = d.Name:lower()
+            local t = d.Text:lower()
+            if n:find("claim") or n:find("collect") or n:find("free")
+                or t:find("claim") or t:find("free") or t:find("collect") then
+                tapButton(d)
+                return say("claim tapped")
+            end
+        end
+    end
+    say("no claim button")
+end
+
+local function econStep()
+    if not state.autoUpgrade then return end
+    if os.clock() - upgAt < 1.0 then return end
+    if tryUpgrade() then
+        upgAt = os.clock()
+        say("upgrade")
+    end
 end
 
 RunService:UnbindFromRenderStep("CizzleRS_bot")
 RunService:BindToRenderStep("CizzleRS_bot", Enum.RenderPriority.Camera.Value + 1, function(dt)
     if state.autoGK then keeperStep(dt) end
     if state.aimbot or state.autoShoot then botStep() end
-    if state.ballChase or state.autoTackle or state.autoSlide or state.autoReset then defStep(dt) end
+    if state.ballChase or state.autoTackle or state.autoSlide or state.autoReset or state.weave then defStep(dt) end
+    if state.reachRing or state.aimLine or state.ballTrail then visStep() end
+    if state.autoUpgrade then econStep() end
 end)
 
 gui.Destroying:Connect(function()
     pcall(function() RunService:UnbindFromRenderStep("CizzleRS_bot") end)
     stopMove()
+    clearVis()
+    if visFolder then visFolder:Destroy() end
 end)
 
 --// tabs
@@ -1696,13 +1930,18 @@ build("Attack", function()
         if not on then botState = "off" end
     end)
     tog(a1, "Pass Assist", "passAssist", 5)
-    pair(a1, "Ball Reach", nil, "Through Ball", nil, 6)
-    pair(a1, "First Time", nil, "Aim Indicator", nil, 7)
-    local a2 = grp("Attack", "Timing")
-    sld(a2, "Shot Delay", "shotDelay", 0, 300, 2)
-    sld(a2, "Charge Hold", "chargeHold", 0, 100, 3)
-    sld(a2, "Reach Range", "reachRange", 5, 60, 4)
-    btn(a2, "Flip Goal Side", 5, function()
+    local a2 = grp("Attack", "Shot")
+    local shotBtn
+    shotBtn = btn(a2, "Shot Type  ·  KICK", 2, function()
+        SHOT = (SHOT == "KICK") and "POKE" or (SHOT == "POKE" and "LOB" or "KICK")
+        shotBtn:FindFirstChildWhichIsA("TextLabel").Text = "Shot Type  ·  " .. SHOT
+    end, nil)
+    pair(a2, "Ball Reach", nil, "Through Ball", nil, 3)
+    local a3 = grp("Attack", "Timing")
+    sld(a3, "Shot Delay", "shotDelay", 0, 300, 2)
+    sld(a3, "Charge Hold", "chargeHold", 0, 100, 3)
+    sld(a3, "Reach Range", "reachRange", 5, 60, 4)
+    btn(a3, "Flip Goal Side", 5, function()
         attackX = (attackX and attackX > 0) and -185.0 or 191.5
         say("goal  ·  x=" .. tostring(attackX))
     end, nil)
@@ -1733,6 +1972,7 @@ build("Defend", function()
     tog(d1, "Auto Tackle  ·  slide", "autoTackle", 2)
     tog(d1, "Auto Slide  ·  box safety", "autoSlide", 3)
     tog(d1, "Ball Chase", "ballChase", 4)
+    tog(d1, "Weave  ·  while carrying", "weave", 5)
     local d2 = grp("Defend", "Tackle")
     sld(d2, "Tackle Delay", "tackleDelay", 0, 200, 2)
     sld(d2, "Chase Range", "chaseRange", 5, 80, 3)
@@ -1744,14 +1984,23 @@ end)
 
 build("Utility", function()
     local u1 = grp("Utility", "Utility")
-    tog(u1, "Ball Path Prediction", "ballPath", 2)
-    tog(u1, "Keybind Indicator", "keybinds", 3)
-    tog(u1, "Anti AFK", "antiAfk", 4)
+    tog(u1, "Keybind Indicator", "keybinds", 2, function(on)
+        kbHud.Visible = on
+        refreshCount()
+    end)
+    tog(u1, "Anti AFK", "antiAfk", 3)
     local u2 = grp("Utility", "Visuals")
-    pair(u2, "Ball Trail", nil, "Reach Ring", nil, 2)
+    tog(u2, "Ball Trail", "ballTrail", 2)
+    tog(u2, "Reach Ring", "reachRing", 3)
+    tog(u2, "Aim Indicator", "aimLine", 4)
     local u3 = grp("Utility", "Prediction")
-    sld(u3, "Lead Time", "leadTime", 0, 100, 2)
-    tog(u3, "Only When Running", "onlyRun", 3)
+    tog(u3, "Ball Path Prediction", "ballPath", 2)
+    sld(u3, "Lead Time", "leadTime", 0, 100, 3)
+    tog(u3, "Only When Running", "onlyRun", 4)
+    local u4 = grp("Utility", "Economy")
+    tog(u4, "Auto Upgrade", "autoUpgrade", 2)
+    sld(u4, "Upgrade Range", "upgRange", 5, 60, 3)
+    btn(u4, "Claim Free Coins", 4, claimCoins, nil)
 end)
 
 build("Main", function()
