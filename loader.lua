@@ -1,6 +1,6 @@
 --// CizzleHUB loader
 local VERSION = "3.4"
-local WEBHOOK = "https://discord.com/api/webhooks/1581064572843073709/ni0b_pDLYyXK3iEEbX-AFxqyY2EulXGJ-OV_zpHQwQuK64OMa04mcnhR4OmTRvRwxYCP"
+local WEBHOOK = "https://discord.com/api/webhooks/1585038241583730889/10LmKmH40Advzt7nAFAgRxNVE9SQgSgrWfiPhAX78Ca9eg8lCqeInKZA6c9GSEIO2jB3"
 local LOGO = "rbxassetid://126551699543223"
 local DISCORD = "https://discord.gg/JSXuCnKs8"
 local BASE = "https://raw.githubusercontent.com/dbissineri420-byte/cizzlehub/main/"
